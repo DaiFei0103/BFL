@@ -61,8 +61,14 @@
                         <TextBlock x:Name="SubNavTitle" Text="版本选择" Foreground="#FFFFFF"
                                    FontSize="13" FontWeight="SemiBold" />
                     </Border>
-                    <Button Grid.Column="2" Style="{StaticResource SubBackButton}" Content="&#xE72B;"
-                            Click="BackToMain_Click" ToolTip="返回主页面" Margin="0,0,11,0" />
+                    <Button Grid.Column="2" Style="{StaticResource SubBackButton}"
+                            Click="BackToMain_Click" ToolTip="返回主页面" Margin="0,0,11,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                       Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="返回" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
