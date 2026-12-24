@@ -55,7 +55,8 @@
                     <Border Background="{DynamicResource Accent}" CornerRadius="6" Height="32"
                             Padding="14,0" HorizontalAlignment="Left">
                         <TextBlock x:Name="SubNavTitle" Text="版本选择" Foreground="#FFFFFF"
-                                   FontSize="13" FontWeight="SemiBold" />
+                                   FontSize="13" FontWeight="SemiBold"
+                                   HorizontalAlignment="Left" VerticalAlignment="Center" />
                     </Border>
                 </Grid>
 
