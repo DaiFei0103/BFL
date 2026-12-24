@@ -229,6 +229,19 @@
                     <StackPanel x:Name="GameFamilyTabs" Margin="0,16,0,0" />
                 </Grid>
 
+                <!-- A 区 · 版本设置：只显示「版本选择」当前选中的版本，不提供重新选游戏 -->
+                <Grid x:Name="VersionSettingsRail" Visibility="Collapsed">
+                    <StackPanel Margin="0,16,0,0">
+                        <TextBlock Text="当前配置版本" Foreground="{DynamicResource RailTextDim}"
+                                   FontSize="11.5" Margin="20,0,16,10" />
+                        <RadioButton IsChecked="True" Style="{StaticResource RailItemRadio}">
+                            <TextBlock x:Name="VersionSettingsName" Text="战地 1" />
+                        </RadioButton>
+                        <TextBlock Text="由「版本选择」指定" Foreground="{DynamicResource RailTextDim}"
+                                   FontSize="11" Margin="24,6,16,0" />
+                    </StackPanel>
+                </Grid>
+
                 <!-- A 区 · 用户信息占位 -->
                 <Grid x:Name="UserInfoRail" Visibility="Collapsed">
                     <TextBlock Text="用户信息（占位）" Foreground="{DynamicResource RailTextDim}"

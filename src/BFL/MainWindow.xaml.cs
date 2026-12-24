@@ -138,6 +138,7 @@ public partial class MainWindow : Window
         {
             return;
         }
+        VersionSettingsName.Text = FamilyNames[_selectedFamily];
         if (_launchSubView == "用户信息")
         {
             PrimaryContent.Content = new PlaceholderPage();
@@ -145,7 +146,9 @@ public partial class MainWindow : Window
         }
         var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
             ?? new GameProfile { Family = _selectedFamily, Name = FamilyNames[_selectedFamily] };
-        PrimaryContent.Content = new GameDetailPage(_selectedFamily, profile, SaveProfile);
+        PrimaryContent.Content = _launchSubView == "版本设置"
+            ? new ProfileSettingsPage(_selectedFamily, profile, SaveProfile, () => EnterLaunchSubView("版本选择"))
+            : new GameDetailPage(_selectedFamily, profile, SaveProfile);
     }
 
     private void SaveProfile(GameProfile profile)
@@ -169,13 +172,14 @@ public partial class MainWindow : Window
         _launchSubView = subView;
         DefaultRail.Visibility = Visibility.Collapsed;
         SecondaryRail.Visibility = Visibility.Collapsed;
-        GameSelectRail.Visibility = subView == "用户信息" ? Visibility.Collapsed : Visibility.Visible;
+        GameSelectRail.Visibility = subView == "版本选择" ? Visibility.Visible : Visibility.Collapsed;
+        VersionSettingsRail.Visibility = subView == "版本设置" ? Visibility.Visible : Visibility.Collapsed;
         UserInfoRail.Visibility = subView == "用户信息" ? Visibility.Visible : Visibility.Collapsed;
         BrandBlock.Visibility = Visibility.Collapsed;
         SubNavBlock.Visibility = Visibility.Visible;
         SubNavTitle.Text = subView;
 
-        if (subView != "用户信息")
+        if (subView == "版本选择" || subView == "版本设置")
         {
             _suppressTabChecked = true;
             try
@@ -199,6 +203,7 @@ public partial class MainWindow : Window
         _launchSubView = null;
         DefaultRail.Visibility = Visibility.Visible;
         GameSelectRail.Visibility = Visibility.Collapsed;
+        VersionSettingsRail.Visibility = Visibility.Collapsed;
         UserInfoRail.Visibility = Visibility.Collapsed;
         SecondaryRail.Visibility = Visibility.Collapsed;
         BrandBlock.Visibility = Visibility.Visible;
@@ -234,6 +239,7 @@ public partial class MainWindow : Window
         BrandBlock.Visibility = Visibility.Visible;
         SubNavBlock.Visibility = Visibility.Collapsed;
         GameSelectRail.Visibility = Visibility.Collapsed;
+        VersionSettingsRail.Visibility = Visibility.Collapsed;
         UserInfoRail.Visibility = Visibility.Collapsed;
 
         if (isLaunch)
