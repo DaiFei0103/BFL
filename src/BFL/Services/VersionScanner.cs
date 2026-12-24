@@ -134,7 +134,7 @@ public static class VersionScanner
         return ValidateExecutable(exe, "寒霜 Mod 管理器");
     }
 
-    public static CheckResult ProbeSaveData(GameFamily family, string? manualPath)
+    public static CheckResult ProbeSaveData(GameFamily family, string? manualPath, string? gameDirectory = null)
     {
         var candidates = new List<string>();
         if (!string.IsNullOrWhiteSpace(manualPath))
@@ -145,7 +145,13 @@ public static class VersionScanner
         candidates.AddRange(family switch
         {
             GameFamily.BF1 => [Path.Combine(docs, "Battlefield 1", "save", "bf1stats_v2.bin")],
-            GameFamily.BF5 => [Path.Combine(docs, "Battlefield V", "save")],
+            GameFamily.BF5 => new[]
+            {
+                !string.IsNullOrWhiteSpace(gameDirectory)
+                    ? Path.Combine(gameDirectory, "plugins", "Tonga-Loadout", "data")
+                    : string.Empty,
+                Path.Combine(docs, "Battlefield V", "save"),
+            }.Where(p => !string.IsNullOrWhiteSpace(p)),
             _ => [],
         });
         var found = candidates.FirstOrDefault(p => File.Exists(p) || Directory.Exists(p));
@@ -172,7 +178,7 @@ public static class VersionScanner
             ValidateExecutable(gamePath, "游戏本体"),
             ValidateBase(basePath, profile.Family),
             ValidateFrosty(frostyPath),
-            ProbeSaveData(profile.Family, profile.SavePath),
+            ProbeSaveData(profile.Family, profile.SavePath, Path.GetDirectoryName(gamePath)),
             candidates);
     }
 

@@ -140,7 +140,8 @@ public partial class VersionOverviewPage : UserControl
         var save = _profile.SavePath;
         if (string.IsNullOrWhiteSpace(save))
         {
-            var detected = VersionScanner.ProbeSaveData(_profile.Family, null);
+            var detected = VersionScanner.ProbeSaveData(_profile.Family, null,
+                Path.GetDirectoryName(_profile.GameExecutable));
             save = detected.Path;
         }
         OpenDir(File.Exists(save) ? Path.GetDirectoryName(save) : save);
