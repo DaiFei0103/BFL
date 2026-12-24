@@ -56,6 +56,23 @@ public partial class ColorPickerDialog : Window
         UpdatePreview(color);
     }
 
+    private void Eyedropper_Click(object sender, RoutedEventArgs e)
+    {
+        var picked = EyedropperOverlay.Pick();
+        if (picked is null)
+        {
+            return;
+        }
+        var color = (Color)ColorConverter.ConvertFromString(picked);
+        _updating = true;
+        HexBox.Text = picked;
+        RedSlider.Value = color.R;
+        GreenSlider.Value = color.G;
+        BlueSlider.Value = color.B;
+        _updating = false;
+        UpdatePreview(color);
+    }
+
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
         if (!ThemeService.IsValidHex(HexBox.Text))

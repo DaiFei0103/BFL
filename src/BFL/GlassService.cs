@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
 
 namespace BFL;
 
@@ -48,10 +47,9 @@ public static class GlassService
             var radius = CornerRadius;
             DwmSetWindowAttribute(_hwnd, DWMWA_WINDOW_CORNER_RADIUS, ref radius, sizeof(int));
 
-            // 1px 描边（COLORREF = 0x00BBGGRR）
-            var borderHex = ThemeService.CurrentColors.TryGetValue("WindowBorder", out var hex) ? hex : "#D0D5DD";
-            var border = ParseColorRef(borderHex);
-            DwmSetWindowAttribute(_hwnd, DWMWA_BORDER_COLOR, ref border, sizeof(int));
+            // 关闭 DWM 自带描边，仅保留 XAML 单层细描边，避免拐角出现多重圆弧
+            var noBorder = unchecked((int)0xFFFFFFFF); // DWMWA_COLOR_NONE
+            DwmSetWindowAttribute(_hwnd, DWMWA_BORDER_COLOR, ref noBorder, sizeof(int));
 
             // 深色模式系统阴影
             var dark = ThemeService.IsDark ? 1 : 0;
@@ -67,11 +65,5 @@ public static class GlassService
         {
             // 系统不支持时保持原样
         }
-    }
-
-    private static int ParseColorRef(string hex)
-    {
-        var color = (Color)ColorConverter.ConvertFromString(hex);
-        return color.B << 16 | color.G << 8 | color.R;
     }
 }

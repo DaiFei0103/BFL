@@ -8,26 +8,94 @@
         Background="Transparent" FontFamily="Microsoft YaHei UI, Segoe UI">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0" GlassFrameThickness="0"
-                            ResizeBorderThickness="6" CornerRadius="12"
+                            ResizeBorderThickness="6" CornerRadius="0"
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="52" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="252" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <!-- 自定义背景图（旧版功能：铺满窗口，清晰度可调，三区颜色按透明度叠加） -->
-        <Image x:Name="BgWallpaper" Grid.ColumnSpan="2" Stretch="UniformToFill" IsHitTestVisible="False" Visibility="Collapsed">
+        <Image x:Name="BgWallpaper" Grid.RowSpan="2" Grid.ColumnSpan="2" Stretch="UniformToFill"
+               IsHitTestVisible="False" Visibility="Collapsed">
             <Image.Effect>
                 <BlurEffect x:Name="BgBlur" Radius="0" />
             </Image.Effect>
         </Image>
 
-        <!-- A 区：左侧栏。仅在 B 区=启动时显示默认主界面，否则显示二级标签 -->
-        <Border Grid.Column="0">
+        <!-- B 区：全宽顶部栏（含原 A 区顶部 52px），左侧放软件名，右侧黑白金徽标 -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{DynamicResource TopBg}"
+                MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
             <Grid>
-                <Border Background="{DynamicResource RailBg}" />
-                <Border Height="52" VerticalAlignment="Top" Background="{DynamicResource TopBg}" />
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="252" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="20,0,0,0">
+                    <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <RadioButton Tag="启动" GroupName="PrimaryTab" IsChecked="True"
+                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="启动" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Tag="修改器" GroupName="PrimaryTab"
+                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="修改器" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Tag="联机" GroupName="PrimaryTab"
+                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE770;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="联机" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Tag="下载" GroupName="PrimaryTab"
+                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="下载" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Tag="设置" GroupName="PrimaryTab"
+                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="设置" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource WindowButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="最小化" />
+                    <Button Style="{StaticResource WindowButton}" Content="&#xE711;" Click="Close_Click" ToolTip="关闭" />
+                    <!-- 黑白金 BFL 徽标：与上下及右边距等距（11px） -->
+                    <Image Source="pack://application:,,,/Assets/bfl_logo.png"
+                           Width="30" Height="30" Margin="12,0,11,0"
+                           VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- A 区：左侧栏。仅在 B 区=启动时显示默认主界面，否则显示二级标签 -->
+        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource RailBg}">
+            <Grid>
                 <!-- A 区 · 默认主界面 -->
                 <Grid x:Name="DefaultRail" Visibility="Visible">
                     <Grid.RowDefinitions>
@@ -36,15 +104,9 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Margin="16,18,16,0">
-                        <!-- 品牌 -->
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
-                            <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
-                        </StackPanel>
-
+                    <StackPanel Grid.Row="0" Margin="16,20,16,0">
                         <!-- 搜索框 -->
-                        <Border Margin="0,18,0,0" Height="34" CornerRadius="6" Background="#262C37"
+                        <Border Height="34" CornerRadius="6" Background="#262C37"
                                 BorderBrush="#343C4B" BorderThickness="1">
                             <Grid Margin="10,0">
                                 <Grid.ColumnDefinitions>
@@ -156,79 +218,12 @@
             </Grid>
         </Border>
 
-        <!-- 右侧：B 区（顶部一级页签） + C 区（主内容） -->
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="52" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <!-- C 区 -->
+        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource ContentBg}" />
+        <ContentControl x:Name="PrimaryContent" Grid.Row="1" Grid.Column="1" />
 
-            <!-- B 区 -->
-            <Border Grid.Row="0" Background="{DynamicResource TopBg}" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <!-- 黑白金 BFL 徽标：B 区上下居中 -->
-                    <Image Grid.Column="0" Source="pack://application:,,,/Assets/bfl_logo.png"
-                           Width="30" Height="30" Margin="16,0,0,0"
-                           HorizontalAlignment="Left" VerticalAlignment="Center"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                HorizontalAlignment="Center">
-                        <RadioButton Tag="启动" GroupName="PrimaryTab" IsChecked="True"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock Text="启动" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Tag="修改器" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock Text="修改器" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Tag="联机" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE770;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock Text="联机" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Tag="下载" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock Text="下载" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Tag="设置" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock Text="设置" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </RadioButton>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Style="{StaticResource WindowButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="最小化" />
-                        <Button Style="{StaticResource WindowButton}" Content="&#xE711;" Click="Close_Click" ToolTip="关闭" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- C 区 -->
-            <Border Grid.Row="1" Background="{DynamicResource ContentBg}" />
-            <ContentControl x:Name="PrimaryContent" Grid.Row="1" />
-        </Grid>
-
-        <!-- 边缘描边（WorkBuddy 风格） -->
-        <Border x:Name="WindowOutline" Grid.ColumnSpan="2" CornerRadius="12"
+        <!-- 单层细描边：颜色与顶栏一致，避免多重圆弧 -->
+        <Border x:Name="WindowOutline" Grid.RowSpan="2" Grid.ColumnSpan="2" CornerRadius="12"
                 BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1"
                 IsHitTestVisible="False" />
     </Grid>
