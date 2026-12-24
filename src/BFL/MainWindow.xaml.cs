@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BFL.Models;
 using BFL.Services;
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
     private string _primary = "启动";
     private string? _launchSubView;
     private string _versionSettingsSection = "概览";
+    private string? _archivePlayer;
     private GameFamily _selectedFamily = GameFamily.BF1;
     private int _wallpaperVersion = -1;
     private int _wallpaperClarity = -1;
@@ -182,7 +184,10 @@ public partial class MainWindow : Window
         VersionSettingsName.Text = FamilyNames[_selectedFamily];
         if (_launchSubView == "用户信息")
         {
-            PrimaryContent.Content = new PlaceholderPage();
+            var bf5 = _state.Profiles.FirstOrDefault(p => p.Family == GameFamily.BF5)
+                ?? new GameProfile { Family = GameFamily.BF5, Name = FamilyNames[GameFamily.BF5] };
+            PrimaryContent.Content = new PlayerProfilePage(bf5, _archivePlayer,
+                BuildUserInfoRail, () => EnterLaunchSubView("版本选择"));
             return;
         }
         var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
@@ -233,6 +238,62 @@ public partial class MainWindow : Window
     private void VersionSettings_Click(object sender, RoutedEventArgs e) => EnterLaunchSubView("版本设置");
 
     private void UserInfo_Click(object sender, MouseButtonEventArgs e) => EnterLaunchSubView("用户信息");
+
+    private void BuildUserInfoRail(IReadOnlyList<Bf5PlayerStats> players)
+    {
+        UserInfoTabs.Children.Clear();
+        var header = new TextBlock
+        {
+            Text = "战地 5 · 离线连队档案",
+            Foreground = (Brush)FindResource("RailTextDim"),
+            FontSize = 11.5,
+            Margin = new Thickness(20, 0, 16, 10),
+        };
+        UserInfoTabs.Children.Add(header);
+
+        if (players.Count == 0)
+        {
+            UserInfoTabs.Children.Add(new TextBlock
+            {
+                Text = "暂无玩家档案",
+                Foreground = (Brush)FindResource("RailTextDim"),
+                FontSize = 12,
+                Margin = new Thickness(20, 4, 16, 0),
+            });
+            return;
+        }
+
+        _suppressTabChecked = true;
+        try
+        {
+            foreach (var player in players)
+            {
+                var radio = new RadioButton
+                {
+                    Style = _railItemStyle,
+                    GroupName = "ArchivePlayer",
+                    Tag = player.Name,
+                    Content = player.Name,
+                    IsChecked = player.Name == _archivePlayer,
+                };
+                radio.Checked += ArchivePlayer_Checked;
+                UserInfoTabs.Children.Add(radio);
+            }
+        }
+        finally
+        {
+            _suppressTabChecked = false;
+        }
+    }
+
+    private void ArchivePlayer_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_initialized && !_suppressTabChecked && sender is RadioButton { Tag: string name })
+        {
+            _archivePlayer = name;
+            ShowLaunchSubContent();
+        }
+    }
 
     private void EnterLaunchSubView(string subView)
     {

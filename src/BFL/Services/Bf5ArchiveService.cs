@@ -81,6 +81,13 @@ public static class Bf5ArchiveService
             }
         }
 
+        // 用户尚未在 BFL 里配置版本时，用只读扫描兜底定位游戏目录
+        foreach (var exe in VersionScanner.ScanGameCandidates(profile.Family))
+        {
+            candidates.Add(Path.Combine(Path.GetDirectoryName(exe) ?? string.Empty,
+                "plugins", "Tonga-Loadout", "data"));
+        }
+
         return candidates
             .Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -350,6 +357,32 @@ public static class Bf5ArchiveService
         {
             roots.Add(current);
             current = Path.GetDirectoryName(current);
+        }
+        foreach (var scanned in VersionScanner.ScanBaseCandidates(GameFamily.BF5,
+                     Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(dataDirectory)))))
+        {
+            explicitProbes.Add(Path.Combine(scanned, "app", "names_zh.py"));
+            var parent = Path.GetDirectoryName(scanned.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (!string.IsNullOrWhiteSpace(parent))
+            {
+                explicitProbes.Add(Path.Combine(parent, "app", "names_zh.py"));
+            }
+        }
+        // 离线连队工作台常与游戏/底座放在同一盘符下，只读探测一级与二级目录中的译名表
+        foreach (var drive in Environment.GetLogicalDrives())
+        {
+            try
+            {
+                foreach (var dir in Directory.EnumerateDirectories(drive))
+                {
+                    explicitProbes.Add(Path.Combine(dir, "BFV-Offline-Company-main", "app", "names_zh.py"));
+                    explicitProbes.Add(Path.Combine(dir, "app", "names_zh.py"));
+                }
+            }
+            catch
+            {
+                // 跳过无权限盘符
+            }
         }
 
         string? found = explicitProbes.FirstOrDefault(File.Exists);

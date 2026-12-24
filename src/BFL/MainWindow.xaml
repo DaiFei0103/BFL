@@ -246,10 +246,9 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- A 区 · 用户信息占位 -->
+                <!-- A 区 · 用户信息 / 档案玩家列表 -->
                 <Grid x:Name="UserInfoRail" Visibility="Collapsed">
-                    <TextBlock Text="用户信息（占位）" Foreground="{DynamicResource RailTextDim}"
-                               FontSize="13" Margin="20,20,16,0" />
+                    <StackPanel x:Name="UserInfoTabs" Margin="0,16,0,0" />
                 </Grid>
 
                 <!-- A 区 · 二级标签页 -->
