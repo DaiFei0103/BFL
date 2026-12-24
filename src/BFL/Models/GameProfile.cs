@@ -4,6 +4,7 @@ namespace BFL.Models;
 public enum GameFamily
 {
     BF1,
+    BF4,
     BF5,
     Other,
 }
@@ -20,8 +21,13 @@ public sealed class GameProfile
     public string GameExecutable { get; set; } = string.Empty;
     public string BaseDirectory { get; set; } = string.Empty;
     public string BaseExecutable { get; set; } = string.Empty;
+    public string FrostyPath { get; set; } = string.Empty;
+    public string SavePath { get; set; } = string.Empty;
     public string LaunchArguments { get; set; } = string.Empty;
     public string WorkingDirectory { get; set; } = string.Empty;
+    public bool GamePathManual { get; set; }
+    public bool BasePathManual { get; set; }
+    public bool FrostyPathManual { get; set; }
     public string Notes { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
     public DateTimeOffset? LastLaunchedAt { get; set; }
