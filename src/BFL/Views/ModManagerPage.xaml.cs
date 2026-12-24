@@ -24,6 +24,7 @@ public partial class ModManagerPage : UserControl
     private string _filter = "全部";
     private string _savedSnapshot = string.Empty;
     private bool _suppressEvents;
+    private bool _initialized;
 
     public ModManagerPage(GameProfile profile, ModState modState, Action onChanged, Action? openVersionSelect = null)
     {
@@ -36,6 +37,7 @@ public partial class ModManagerPage : UserControl
         _modState.ActivePlans[_profile.Id] = _activePlan;
         NormalizeOrders();
         TakeSnapshot();
+        _initialized = true;
         Refresh();
     }
 
@@ -350,7 +352,8 @@ public partial class ModManagerPage : UserControl
 
     private void Filter_Checked(object sender, RoutedEventArgs e)
     {
-        if (_suppressEvents)
+        // XAML 中 IsChecked="True" 会在构造函数赋值前触发，需等初始化完成
+        if (!_initialized || _suppressEvents)
         {
             return;
         }
@@ -359,7 +362,13 @@ public partial class ModManagerPage : UserControl
         else if (sender == FilterPending) SetFilter("待检查");
     }
 
-    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => Refresh();
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_initialized)
+        {
+            Refresh();
+        }
+    }
 
     private void PlanBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
