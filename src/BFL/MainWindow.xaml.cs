@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private string? _launchHint;
     private string _primary = "启动";
     private string? _launchSubView;
+    private string _versionSettingsSection = "概览";
     private GameFamily _selectedFamily = GameFamily.BF1;
     private int _wallpaperVersion = -1;
     private int _wallpaperClarity = -1;
@@ -184,9 +185,34 @@ public partial class MainWindow : Window
         }
         var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
             ?? new GameProfile { Family = _selectedFamily, Name = FamilyNames[_selectedFamily] };
-        PrimaryContent.Content = _launchSubView == "版本设置"
-            ? new ProfileSettingsPage(_selectedFamily, profile, SaveProfile, () => EnterLaunchSubView("版本选择"))
-            : new GameDetailPage(_selectedFamily, profile, SaveProfile);
+        if (_launchSubView == "版本设置")
+        {
+            SelectVersionSettingsSection(profile);
+            return;
+        }
+        PrimaryContent.Content = new GameDetailPage(_selectedFamily, profile, SaveProfile);
+    }
+
+    private void VersionSettingsTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_initialized && !_suppressTabChecked && sender is RadioButton { Content: string section })
+        {
+            _versionSettingsSection = section;
+            if (_launchSubView == "版本设置")
+            {
+                ShowLaunchSubContent();
+            }
+        }
+    }
+
+    private void SelectVersionSettingsSection(GameProfile profile)
+    {
+        PrimaryContent.Content = _versionSettingsSection switch
+        {
+            "设置" => new ProfileSettingsPage(_selectedFamily, profile, SaveProfile, () => EnterLaunchSubView("版本选择")),
+            "Mod 管理" => new PlaceholderPage(),
+            _ => new VersionOverviewPage(_selectedFamily, FamilyNames[_selectedFamily], profile),
+        };
     }
 
     private void SaveProfile(GameProfile profile)
@@ -226,6 +252,14 @@ public partial class MainWindow : Window
                 foreach (var radio in GameFamilyTabs.Children.OfType<RadioButton>())
                 {
                     radio.IsChecked = radio.Tag is GameFamily tagged && tagged == _selectedFamily;
+                }
+                if (subView == "版本设置")
+                {
+                    _versionSettingsSection = "概览";
+                    foreach (var radio in VersionSettingsTabs.Children.OfType<RadioButton>())
+                    {
+                        radio.IsChecked = radio.Content as string == "概览";
+                    }
                 }
             }
             finally
