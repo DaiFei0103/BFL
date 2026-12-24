@@ -100,7 +100,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        SecondaryTitle.Text = module;
         var sections = SecondaryTabsByModule.TryGetValue(module, out var list) ? list : [];
         SecondaryTabs.ItemsSource = sections;
         if (sections.Length > 0)

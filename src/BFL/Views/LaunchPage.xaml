@@ -3,9 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,24,28,28">
-            <TextBlock Text="启动" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-            <TextBlock Text="离线游戏启动与基础配置" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,20" />
-
             <!-- 运行状态 -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>

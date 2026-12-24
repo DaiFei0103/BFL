@@ -200,13 +200,7 @@
 
                 <!-- A 区 · 二级标签页 -->
                 <Grid x:Name="SecondaryRail" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock x:Name="SecondaryTitle" Grid.Row="0" Text="模块" Foreground="#FFFFFF"
-                               FontSize="17" FontWeight="SemiBold" Margin="20,20,16,16" />
-                    <ItemsControl x:Name="SecondaryTabs" Grid.Row="1">
+                    <ItemsControl x:Name="SecondaryTabs" Margin="0,16,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <RadioButton Content="{Binding}" GroupName="SecondaryTab"

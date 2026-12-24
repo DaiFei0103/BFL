@@ -3,10 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,24,28,28">
-            <TextBlock Text="外观" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-            <TextBlock Text="主题配色与毛玻璃调整，修改即时生效并自动保存" FontSize="12.5"
-                       Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,20" />
-
             <!-- 预设主题 -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
