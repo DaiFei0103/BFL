@@ -3,28 +3,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,24,28,28">
-            <TextBlock Text="启动" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-            <TextBlock Text="离线游戏启动与基础配置" FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,4,0,20" />
+            <TextBlock Text="启动" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+            <TextBlock Text="离线游戏启动与基础配置" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,20" />
 
             <!-- 运行状态 -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="运行状态" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock Text="运行状态" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource Warn}" VerticalAlignment="Center" />
-                        <TextBlock Text="未运行" FontSize="13" Foreground="{StaticResource TextPrimary}" Margin="8,0,0,0" />
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource Warn}" VerticalAlignment="Center" />
+                        <TextBlock Text="未运行" FontSize="13" Foreground="{DynamicResource TextPrimary}" Margin="8,0,0,0" />
                     </StackPanel>
-                    <TextBlock Text="修改器运行情况 / 自动接入提示" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="16,4,0,0" />
+                    <TextBlock Text="修改器运行情况 / 自动接入提示" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="16,4,0,0" />
                 </StackPanel>
             </Border>
 
             <!-- 本机人机人数 -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="本机人机人数" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock Text="本机人机人数" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <TextBox Width="84" Height="32" Text="0" FontSize="14" VerticalContentAlignment="Center"
-                                 Padding="8,0" BorderBrush="{StaticResource CardBorder}" />
+                                 Padding="8,0" BorderBrush="{DynamicResource CardBorder}" />
                         <Button Content="0" Style="{StaticResource QuickChip}" Margin="10,0,0,0" />
                         <Button Content="32" Style="{StaticResource QuickChip}" Margin="6,0,0,0" />
                         <Button Content="63" Style="{StaticResource QuickChip}" Margin="6,0,0,0" />
@@ -44,8 +44,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="日志" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-                        <TextBlock Text="启动日志、底座日志、模组部署日志" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,6,0,0" />
+                        <TextBlock Text="日志" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="启动日志、底座日志、模组部署日志" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="打开日志文件夹" Style="{StaticResource SubtleButton}" VerticalAlignment="Center" />
                 </Grid>
@@ -54,13 +54,13 @@
             <!-- 配置文件 -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="配置文件" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock Text="配置文件" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <Button Content="打开 config.txt" Style="{StaticResource SubtleButton}" />
                         <CheckBox Content="独立服务器模式" VerticalAlignment="Center" Margin="18,0,0,0"
-                                  Foreground="{StaticResource TextPrimary}" FontSize="13" />
+                                  Foreground="{DynamicResource TextPrimary}" FontSize="13" />
                     </StackPanel>
-                    <TextBlock Text="当前底座 config.txt：未配置" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,10,0,0" />
+                    <TextBlock Text="当前底座 config.txt：未配置" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,0" />
                 </StackPanel>
             </Border>
         </StackPanel>

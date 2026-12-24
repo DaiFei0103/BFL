@@ -23,6 +23,47 @@ public partial class MainWindow : Window
         ThemeService.Load();
         InitializeComponent();
         SelectPrimary("启动");
+        ThemeService.Changed += ApplyThemeVisuals;
+        ApplyThemeVisuals();
+    }
+
+    private void Window_SourceInitialized(object? sender, EventArgs e)
+    {
+        GlassService.Attach(this);
+    }
+
+    private void ApplyThemeVisuals()
+    {
+        if (BgWallpaper is null)
+        {
+            return;
+        }
+        try
+        {
+            if (ThemeService.HasBackgroundImage)
+            {
+                var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bmp.UriSource = new Uri(ThemeService.BackgroundImage!);
+                bmp.EndInit();
+                BgWallpaper.Source = bmp;
+                BgWallpaper.Visibility = System.Windows.Visibility.Visible;
+                // 清晰度 100 -> 无模糊；0 -> 强模糊（旧版逻辑）
+                BgBlur.Radius = (100 - ThemeService.Clarity) * 0.18;
+            }
+            else
+            {
+                BgWallpaper.Source = null;
+                BgWallpaper.Visibility = System.Windows.Visibility.Collapsed;
+                BgBlur.Radius = 0;
+            }
+        }
+        catch
+        {
+            BgWallpaper.Visibility = System.Windows.Visibility.Collapsed;
+        }
+        GlassService.Apply();
     }
 
     private void PrimaryTab_Checked(object sender, RoutedEventArgs e)

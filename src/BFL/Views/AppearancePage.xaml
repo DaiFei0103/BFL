@@ -3,17 +3,75 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,24,28,28">
-            <TextBlock Text="外观" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-            <TextBlock Text="主题配色调整，修改即时生效并自动保存" FontSize="12.5"
-                       Foreground="{StaticResource TextSecondary}" Margin="0,4,0,20" />
+            <TextBlock Text="外观" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+            <TextBlock Text="主题配色与毛玻璃调整，修改即时生效并自动保存" FontSize="12.5"
+                       Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,20" />
 
             <!-- 预设主题 -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="预设主题" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock Text="预设主题" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                     <WrapPanel x:Name="PresetPanel" Margin="0,12,0,0" />
                     <TextBlock Text="选择预设后会覆盖下方所有颜色，可再逐项微调" FontSize="11.5"
-                               Foreground="{StaticResource TextSecondary}" Margin="0,10,0,0" />
+                               Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- 毛玻璃与背景图片 -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="毛玻璃与背景图片" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                        <CheckBox x:Name="GlassToggle" Grid.Column="1" Content="启用三区毛玻璃"
+                                  VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}"
+                                  Checked="GlassToggle_Changed" Unchecked="GlassToggle_Changed" />
+                    </Grid>
+                    <TextBlock Text="背景图铺满整个窗口；A/B/C 三区颜色按各自透明度叠加显示。"
+                               FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,8,0,12" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button Content="选择背景图片" Style="{StaticResource SubtleButton}" Click="PickImage_Click" />
+                        <Button Content="移除背景" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" Click="RemoveImage_Click" />
+                        <TextBlock x:Name="ImageNameText" Text="未设置背景图片" VerticalAlignment="Center"
+                                   Margin="12,0,0,0" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="ClarityRow" Margin="0,0,0,8">
+                        <TextBlock x:Name="ClarityLabel" Text="背景清晰度 72%" FontSize="12"
+                                   Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
+                        <Slider x:Name="ClaritySlider" Minimum="0" Maximum="100" Value="72"
+                                ValueChanged="ClaritySlider_ValueChanged" />
+                    </StackPanel>
+
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock x:Name="RailOpacityLabel" Text="A 区不透明度 88%" FontSize="11.5"
+                                       Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
+                            <Slider x:Name="RailOpacitySlider" Minimum="20" Maximum="100" Value="88"
+                                    ValueChanged="RailOpacity_ValueChanged" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="5,0,5,0">
+                            <TextBlock x:Name="TopOpacityLabel" Text="B 区不透明度 88%" FontSize="11.5"
+                                       Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
+                            <Slider x:Name="TopOpacitySlider" Minimum="20" Maximum="100" Value="88"
+                                    ValueChanged="TopOpacity_ValueChanged" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="10,0,0,0">
+                            <TextBlock x:Name="ContentOpacityLabel" Text="C 区不透明度 94%" FontSize="11.5"
+                                       Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
+                            <Slider x:Name="ContentOpacitySlider" Minimum="20" Maximum="100" Value="94"
+                                    ValueChanged="ContentOpacity_ValueChanged" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
 
@@ -25,7 +83,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="自定义颜色" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                        <TextBlock Text="自定义颜色" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                         <Button Grid.Column="1" Content="恢复默认" Style="{StaticResource SubtleButton}" Click="Reset_Click" />
                     </Grid>
                     <StackPanel x:Name="ColorRows" Margin="0,12,0,0" />

@@ -4,11 +4,11 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="BFL" Width="1120" Height="720" MinWidth="960" MinHeight="620"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
-        WindowStartupLocation="CenterScreen"
-        Background="{StaticResource ContentBg}" FontFamily="Microsoft YaHei UI, Segoe UI">
+        WindowStartupLocation="CenterScreen" SourceInitialized="Window_SourceInitialized"
+        Background="Transparent" FontFamily="Microsoft YaHei UI, Segoe UI">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0" GlassFrameThickness="0"
-                            ResizeBorderThickness="6" CornerRadius="0"
+                            ResizeBorderThickness="6" CornerRadius="12"
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
     <Grid>
@@ -16,12 +16,18 @@
             <ColumnDefinition Width="252" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+        <!-- 自定义背景图（旧版功能：铺满窗口，清晰度可调，三区颜色按透明度叠加） -->
+        <Image x:Name="BgWallpaper" Grid.ColumnSpan="2" Stretch="UniformToFill" IsHitTestVisible="False" Visibility="Collapsed">
+            <Image.Effect>
+                <BlurEffect x:Name="BgBlur" Radius="0" />
+            </Image.Effect>
+        </Image>
 
         <!-- A 区：左侧栏。仅在 B 区=启动时显示默认主界面，否则显示二级标签 -->
         <Border Grid.Column="0">
             <Grid>
-                <Border Background="{StaticResource RailBg}" />
-                <Border Height="52" VerticalAlignment="Top" Background="{StaticResource TopBg}" />
+                <Border Background="{DynamicResource RailBg}" />
+                <Border Height="52" VerticalAlignment="Top" Background="{DynamicResource TopBg}" />
                 <!-- A 区 · 默认主界面 -->
                 <Grid x:Name="DefaultRail" Visibility="Visible">
                     <Grid.RowDefinitions>
@@ -32,13 +38,9 @@
 
                     <StackPanel Grid.Row="0" Margin="16,18,16,0">
                         <!-- 品牌 -->
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Image Source="pack://application:,,,/Assets/bfl_logo.png"
-                                   Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
-                                <TextBlock Text="Battlefield Launcher" Foreground="{StaticResource RailTextDim}" FontSize="10" />
-                            </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
+                            <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
                         </StackPanel>
 
                         <!-- 搜索框 -->
@@ -50,9 +52,9 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                           Foreground="{StaticResource RailTextDim}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource RailTextDim}" VerticalAlignment="Center" />
                                 <Grid Grid.Column="1" Margin="8,0,0,0">
-                                    <TextBlock Text="搜索功能 / 模组 / 版本" Foreground="{StaticResource RailTextDim}"
+                                    <TextBlock Text="搜索功能 / 模组 / 版本" Foreground="{DynamicResource RailTextDim}"
                                                FontSize="12.5" VerticalAlignment="Center" IsHitTestVisible="False">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -66,7 +68,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <TextBox x:Name="SearchInput" Background="Transparent" BorderThickness="0"
-                                             Foreground="{StaticResource RailText}" CaretBrush="#FFFFFF"
+                                             Foreground="{DynamicResource RailText}" CaretBrush="#FFFFFF"
                                              FontSize="12.5" VerticalContentAlignment="Center" Padding="0" />
                                 </Grid>
                             </Grid>
@@ -103,11 +105,11 @@
                             <TextBlock Text="阿" Foreground="#FFFFFF" FontSize="24" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="倔强的阿飞" Foreground="{StaticResource RailText}" FontSize="14"
+                        <TextBlock Text="倔强的阿飞" Foreground="{DynamicResource RailText}" FontSize="14"
                                    FontWeight="Medium" HorizontalAlignment="Center" Margin="0,12,0,0" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
-                            <Ellipse Width="6" Height="6" Fill="{StaticResource Success}" VerticalAlignment="Center" />
-                            <TextBlock Text="离线账户" Foreground="{StaticResource RailTextDim}" FontSize="11" Margin="5,0,0,0" />
+                            <Ellipse Width="6" Height="6" Fill="{DynamicResource Success}" VerticalAlignment="Center" />
+                            <TextBlock Text="离线账户" Foreground="{DynamicResource RailTextDim}" FontSize="11" Margin="5,0,0,0" />
                         </StackPanel>
                     </StackPanel>
 
@@ -116,9 +118,9 @@
                         <Button Style="{StaticResource LaunchPrimaryButton}" Height="56" ToolTip="待实现">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <TextBlock Text="启动游戏" FontSize="15" FontWeight="SemiBold"
-                                           Foreground="{StaticResource Accent}" HorizontalAlignment="Center" />
+                                           Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
                                 <TextBlock Text="战地 1 · 未选择版本" FontSize="11"
-                                           Foreground="{StaticResource TextSecondary}" Margin="0,3,0,0" HorizontalAlignment="Center" />
+                                           Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Grid Margin="0,10,0,0">
@@ -162,13 +164,19 @@
             </Grid.RowDefinitions>
 
             <!-- B 区 -->
-            <Border Grid.Row="0" Background="{StaticResource TopBg}" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+            <Border Grid.Row="0" Background="{DynamicResource TopBg}" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
+                    <!-- 黑白金 BFL 徽标：B 区上下居中 -->
+                    <Image Grid.Column="0" Source="pack://application:,,,/Assets/bfl_logo.png"
+                           Width="30" Height="30" Margin="16,0,0,0"
+                           HorizontalAlignment="Left" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                                 HorizontalAlignment="Center">
                         <RadioButton Tag="启动" GroupName="PrimaryTab" IsChecked="True"
@@ -215,7 +223,13 @@
             </Border>
 
             <!-- C 区 -->
+            <Border Grid.Row="1" Background="{DynamicResource ContentBg}" />
             <ContentControl x:Name="PrimaryContent" Grid.Row="1" />
         </Grid>
+
+        <!-- 边缘描边（WorkBuddy 风格） -->
+        <Border x:Name="WindowOutline" Grid.ColumnSpan="2" CornerRadius="12"
+                BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1"
+                IsHitTestVisible="False" />
     </Grid>
 </Window>
