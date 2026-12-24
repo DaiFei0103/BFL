@@ -13,64 +13,65 @@ public partial class ColorPickerDialog : Window
     public ColorPickerDialog(string initialHex)
     {
         InitializeComponent();
-        _updating = true;
-        var color = (Color)ColorConverter.ConvertFromString(initialHex);
-        RedSlider.Value = color.R;
-        GreenSlider.Value = color.G;
-        BlueSlider.Value = color.B;
-        HexBox.Text = initialHex.ToUpperInvariant();
-        UpdatePreview(color);
-        _updating = false;
+        var color = ThemeService.ColorFromHex(initialHex);
+        Preview.Background = new SolidColorBrush(color);
+        ApplyColor(color, updateHex: true, updateSliders: true);
     }
 
-    private void UpdatePreview(Color color)
+    private void ApplyColor(Color color, bool updateHex, bool updateSliders)
     {
-        Preview.Background = new SolidColorBrush(color);
+        _updating = true;
+        try
+        {
+            if (updateSliders)
+            {
+                RedSlider.Value = color.R;
+                GreenSlider.Value = color.G;
+                BlueSlider.Value = color.B;
+            }
+            if (updateHex)
+            {
+                HexBox.Text = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+            }
+            if (Preview.Background is SolidColorBrush brush)
+            {
+                brush.Color = color;
+            }
+            else
+            {
+                Preview.Background = new SolidColorBrush(color);
+            }
+        }
+        finally
+        {
+            _updating = false;
+        }
     }
 
     private void Slider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_updating)
+        if (!_updating)
         {
-            return;
+            ApplyColor(Color.FromRgb((byte)RedSlider.Value, (byte)GreenSlider.Value, (byte)BlueSlider.Value),
+                updateHex: true, updateSliders: false);
         }
-        var color = Color.FromRgb((byte)RedSlider.Value, (byte)GreenSlider.Value, (byte)BlueSlider.Value);
-        _updating = true;
-        HexBox.Text = "#" + color.R.ToString("X2") + color.G.ToString("X2") + color.B.ToString("X2");
-        _updating = false;
-        UpdatePreview(color);
     }
 
     private void HexBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_updating || !ThemeService.IsValidHex(HexBox.Text))
+        if (!_updating && ThemeService.IsValidHex(HexBox.Text))
         {
-            return;
+            ApplyColor(ThemeService.ColorFromHex(HexBox.Text), updateHex: false, updateSliders: true);
         }
-        var color = (Color)ColorConverter.ConvertFromString(HexBox.Text);
-        _updating = true;
-        RedSlider.Value = color.R;
-        GreenSlider.Value = color.G;
-        BlueSlider.Value = color.B;
-        _updating = false;
-        UpdatePreview(color);
     }
 
     private void Eyedropper_Click(object sender, RoutedEventArgs e)
     {
         var picked = EyedropperOverlay.Pick();
-        if (picked is null)
+        if (picked is not null)
         {
-            return;
+            ApplyColor(ThemeService.ColorFromHex(picked), updateHex: true, updateSliders: true);
         }
-        var color = (Color)ColorConverter.ConvertFromString(picked);
-        _updating = true;
-        HexBox.Text = picked;
-        RedSlider.Value = color.R;
-        GreenSlider.Value = color.G;
-        BlueSlider.Value = color.B;
-        _updating = false;
-        UpdatePreview(color);
     }
 
     private void Ok_Click(object sender, RoutedEventArgs e)

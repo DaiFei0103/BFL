@@ -9,6 +9,7 @@
     <RootNamespace>BFL</RootNamespace>
     <ApplicationTitle>BFL</ApplicationTitle>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\bfl_logo.png" />

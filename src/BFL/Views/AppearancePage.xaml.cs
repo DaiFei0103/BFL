@@ -9,6 +9,10 @@ namespace BFL.Views;
 
 public partial class AppearancePage : UserControl
 {
+    private static readonly SolidColorBrush OutlineBrush = ThemeService.BrushFor("#D5DAE3");
+    private static readonly SolidColorBrush GroupBrush = ThemeService.BrushFor("#6B7280");
+    private static readonly SolidColorBrush LabelBrush = ThemeService.BrushFor("#1D2430");
+
     private readonly Dictionary<string, TextBox> _hexInputs = new();
     private readonly Dictionary<string, Border> _swatches = new();
     private readonly Dictionary<string, Border> _presetCards = new();
@@ -36,11 +40,10 @@ public partial class AppearancePage : UserControl
                 Margin = new Thickness(0, 0, 10, 10),
                 Padding = new Thickness(10),
                 CornerRadius = new CornerRadius(6),
-                Background = Brushes.White,
-                BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D5DAE3")),
+                Background = ThemeService.BrushFor("#FFFFFF"),
+                BorderBrush = new SolidColorBrush(ThemeService.ColorFromHex("#D5DAE3")),
                 BorderThickness = new Thickness(1),
                 Cursor = Cursors.Hand,
-                Tag = name,
             };
 
             var stack = new StackPanel();
@@ -53,8 +56,8 @@ public partial class AppearancePage : UserControl
                     Height = 16,
                     Margin = new Thickness(0, 0, 4, 0),
                     CornerRadius = new CornerRadius(3),
-                    Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(palette[key])),
-                    BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D5DAE3")),
+                    Background = ThemeService.BrushFor(palette[key]),
+                    BorderBrush = OutlineBrush,
                     BorderThickness = new Thickness(0.5),
                 });
             }
@@ -64,7 +67,7 @@ public partial class AppearancePage : UserControl
                 Text = name,
                 FontSize = 12.5,
                 FontWeight = FontWeights.Medium,
-                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1D2430")),
+                Foreground = LabelBrush,
             });
             card.Child = stack;
             card.MouseLeftButtonUp += (_, _) => ThemeService.ApplyPreset(name);
@@ -78,15 +81,14 @@ public partial class AppearancePage : UserControl
         ColorRows.Children.Clear();
         _hexInputs.Clear();
         _swatches.Clear();
-        var groups = ThemeService.Items.GroupBy(i => i.Group);
-        foreach (var group in groups)
+        foreach (var group in ThemeService.Items.GroupBy(i => i.Group))
         {
             ColorRows.Children.Add(new TextBlock
             {
                 Text = group.Key,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#6B7280")),
+                Foreground = GroupBrush,
                 Margin = new Thickness(0, 4, 0, 8),
             });
 
@@ -97,7 +99,7 @@ public partial class AppearancePage : UserControl
                     Width = 38,
                     Height = 22,
                     CornerRadius = new CornerRadius(4),
-                    BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D5DAE3")),
+                    BorderBrush = OutlineBrush,
                     BorderThickness = new Thickness(1),
                     Cursor = Cursors.Hand,
                     Tag = item.Key,
@@ -112,7 +114,7 @@ public partial class AppearancePage : UserControl
                     FontSize = 12,
                     VerticalContentAlignment = VerticalAlignment.Center,
                     Padding = new Thickness(6, 0, 6, 0),
-                    BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D5DAE3")),
+                    BorderBrush = OutlineBrush,
                     Tag = item.Key,
                 };
                 hex.TextChanged += Hex_TextChanged;
@@ -130,7 +132,7 @@ public partial class AppearancePage : UserControl
                     Text = item.Name,
                     FontSize = 13,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1D2430")),
+                    Foreground = LabelBrush,
                 });
                 row.Children.Add(swatch);
                 row.Children.Add(hex);
@@ -152,7 +154,7 @@ public partial class AppearancePage : UserControl
                 }
                 if (_swatches.TryGetValue(key, out var swatch))
                 {
-                    swatch.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+                    SetBrushColor(swatch, "Background", hex);
                 }
             }
 
@@ -160,8 +162,7 @@ public partial class AppearancePage : UserControl
             {
                 var active = ThemeService.Presets.TryGetValue(name, out var p)
                     && p.All(kv => ThemeService.CurrentColors.TryGetValue(kv.Key, out var v) && v == kv.Value);
-                card.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
-                    active ? ThemeService.CurrentColors["Accent"] : "#D5DAE3"));
+                SetBrushColor(card, "BorderBrush", active ? ThemeService.CurrentColors["Accent"] : "#D5DAE3");
                 card.BorderThickness = new Thickness(active ? 2 : 1);
             }
 
@@ -185,13 +186,37 @@ public partial class AppearancePage : UserControl
         }
     }
 
+    // 原地更新画刷颜色，避免每次主题变化重复解析 hex 并分配新对象
+    private static void SetBrushColor(Border border, string property, string hex)
+    {
+        var color = ThemeService.ColorFromHex(hex);
+        if (property == "Background")
+        {
+            if (border.Background is SolidColorBrush bg)
+            {
+                bg.Color = color;
+            }
+            else
+            {
+                border.Background = new SolidColorBrush(color);
+            }
+        }
+        else if (border.BorderBrush is SolidColorBrush bb)
+        {
+            bb.Color = color;
+        }
+        else
+        {
+            border.BorderBrush = new SolidColorBrush(color);
+        }
+    }
+
     private void Hex_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_updating || sender is not TextBox { Tag: string key } box || !ThemeService.IsValidHex(box.Text))
+        if (!_updating && sender is TextBox { Tag: string key } box && ThemeService.IsValidHex(box.Text))
         {
-            return;
+            ThemeService.Set(key, box.Text);
         }
-        ThemeService.Set(key, box.Text);
     }
 
     private void Swatch_Click(object sender, MouseButtonEventArgs e)
@@ -219,35 +244,20 @@ public partial class AppearancePage : UserControl
         }
     }
 
-    private void RailOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void Slider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_updating)
+        if (_updating || sender is not Slider { Tag: string tag })
         {
-            ThemeService.SetOpacity("Rail", (int)RailOpacitySlider.Value);
+            return;
         }
-    }
-
-    private void TopOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!_updating)
+        var value = (int)e.NewValue;
+        if (tag == "Clarity")
         {
-            ThemeService.SetOpacity("Top", (int)TopOpacitySlider.Value);
+            ThemeService.SetClarity(value);
         }
-    }
-
-    private void ContentOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!_updating)
+        else
         {
-            ThemeService.SetOpacity("Content", (int)ContentOpacitySlider.Value);
-        }
-    }
-
-    private void ClaritySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!_updating)
-        {
-            ThemeService.SetClarity((int)ClaritySlider.Value);
+            ThemeService.SetOpacity(tag, value);
         }
     }
 
@@ -259,12 +269,9 @@ public partial class AppearancePage : UserControl
             Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.webp|所有文件|*.*",
             RestoreDirectory = true,
         };
-        if (dialog.ShowDialog() == true)
+        if (dialog.ShowDialog() == true && !ThemeService.SetBackgroundImage(dialog.FileName))
         {
-            if (!ThemeService.SetBackgroundImage(dialog.FileName))
-            {
-                MessageBox.Show("背景图片读取失败，请换一张图片。", "BFL", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+            MessageBox.Show("背景图片读取失败，请换一张图片。", "BFL", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

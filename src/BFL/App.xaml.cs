@@ -4,5 +4,10 @@ namespace BFL;
 
 public partial class App : Application
 {
-    public const string Version = "0.1";
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // 在任何窗口解析 XAML 前注入主题资源，保证 DynamicResource 生效
+        ThemeService.Load();
+        base.OnStartup(e);
+    }
 }

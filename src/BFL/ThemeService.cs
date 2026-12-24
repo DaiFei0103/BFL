@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -107,16 +106,44 @@ public static class ThemeService
     public static int Clarity { get; private set; } = 72;
     public static string? BackgroundImage { get; private set; }
 
-    public static bool HasBackgroundImage =>
-        !string.IsNullOrEmpty(BackgroundImage) && File.Exists(BackgroundImage);
+    private static bool _hasBackgroundImage;
+
+    public static bool HasBackgroundImage => _hasBackgroundImage;
+
+    /// <summary>背景图变更计数器，供界面判断是否需要重新解码图片。</summary>
+    public static int BackgroundVersion { get; private set; }
 
     public static bool IsDark
     {
         get
         {
-            var c = (Color)ColorConverter.ConvertFromString(Current["ContentBg"]);
+            var c = ColorFromHex(Current["ContentBg"]);
             return (c.R * 0.299 + c.G * 0.587 + c.B * 0.114) < 128;
         }
+    }
+
+    private static readonly Dictionary<string, SolidColorBrush> StaticBrushes = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly JsonSerializerOptions SaveOptions = new() { WriteIndented = true };
+
+    /// <summary>解析 #RRGGBB，供主题与界面复用，避免重复 ConvertFromString。</summary>
+    public static Color ColorFromHex(string hex)
+    {
+        return Color.FromRgb(
+            Convert.ToByte(hex.Substring(1, 2), 16),
+            Convert.ToByte(hex.Substring(3, 2), 16),
+            Convert.ToByte(hex.Substring(5, 2), 16));
+    }
+
+    /// <summary>获取可复用的冻结画刷（仅用于固定 UI 元素，不用于主题动态资源）。</summary>
+    public static SolidColorBrush BrushFor(string hex)
+    {
+        if (!StaticBrushes.TryGetValue(hex, out var brush))
+        {
+            brush = new SolidColorBrush(ColorFromHex(hex));
+            brush.Freeze();
+            StaticBrushes[hex] = brush;
+        }
+        return brush;
     }
 
     private static string ConfigDir =>
@@ -171,6 +198,8 @@ public static class ThemeService
                     if (!string.IsNullOrEmpty(path) && File.Exists(path))
                     {
                         BackgroundImage = path;
+                        _hasBackgroundImage = true;
+                        BackgroundVersion++;
                     }
                 }
             }
@@ -192,8 +221,22 @@ public static class ThemeService
 
     private static int Clamp(int v) => Math.Max(20, Math.Min(100, v));
 
-    public static bool IsValidHex(string? hex) =>
-        hex is not null && System.Text.RegularExpressions.Regex.IsMatch(hex, "^#[0-9A-Fa-f]{6}$");
+    public static bool IsValidHex(string? hex)
+    {
+        if (hex is null || hex.Length != 7 || hex[0] != '#')
+        {
+            return false;
+        }
+        for (var i = 1; i < 7; i++)
+        {
+            var c = hex[i];
+            if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 
     public static void Set(string key, string hex)
     {
@@ -263,6 +306,8 @@ public static class ThemeService
             }
             File.Copy(source, target, true);
             BackgroundImage = target;
+            _hasBackgroundImage = true;
+            BackgroundVersion++;
             Apply();
             Save();
             return true;
@@ -287,12 +332,15 @@ public static class ThemeService
             // 忽略
         }
         BackgroundImage = null;
+        _hasBackgroundImage = false;
+        BackgroundVersion++;
         Apply();
         Save();
     }
 
     /// <summary>
-    /// 直接替换 SolidColorBrush 资源而不是只改 Color，确保 DynamicResource 即时响应。
+    /// 原地更新共享画刷的 Color（DP 变更会通知所有 DynamicResource 消费者），
+    /// 避免每次调色/拖动滑块都新建 16 个画刷。
     /// A/B/C 三区按各自不透明度叠加，实现分区毛玻璃。
     /// </summary>
     public static void Apply()
@@ -304,9 +352,7 @@ public static class ThemeService
         var res = Application.Current.Resources;
         foreach (var kv in Current)
         {
-            var color = (Color)ColorConverter.ConvertFromString(kv.Value);
-            res[kv.Key + "Color"] = color;
-
+            var color = ColorFromHex(kv.Value);
             var alpha = 1.0;
             if (GlassEnabled)
             {
@@ -319,7 +365,18 @@ public static class ThemeService
                     _ => 1.0,
                 };
             }
-            res[kv.Key] = new SolidColorBrush(Color.FromArgb((byte)(alpha * 255), color.R, color.G, color.B));
+            var argb = Color.FromArgb((byte)(alpha * 255), color.R, color.G, color.B);
+            if (res[kv.Key] is SolidColorBrush brush)
+            {
+                if (brush.Color != argb)
+                {
+                    brush.Color = argb;
+                }
+            }
+            else
+            {
+                res[kv.Key] = new SolidColorBrush(argb);
+            }
         }
         GlassService.Apply();
         Changed?.Invoke();
@@ -340,7 +397,7 @@ public static class ThemeService
                 ["Clarity"] = Clarity,
                 ["BackgroundImage"] = BackgroundImage ?? "",
             };
-            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(payload, SaveOptions));
         }
         catch
         {

@@ -39,8 +39,8 @@
                     <StackPanel x:Name="ClarityRow" Margin="0,0,0,8">
                         <TextBlock x:Name="ClarityLabel" Text="背景清晰度 72%" FontSize="12"
                                    Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
-                        <Slider x:Name="ClaritySlider" Minimum="0" Maximum="100" Value="72"
-                                ValueChanged="ClaritySlider_ValueChanged" />
+                        <Slider x:Name="ClaritySlider" Tag="Clarity" Minimum="0" Maximum="100" Value="72"
+                                ValueChanged="Slider_ValueChanged" />
                     </StackPanel>
 
                     <Grid Margin="0,4,0,0">
@@ -52,20 +52,20 @@
                         <StackPanel Grid.Column="0" Margin="0,0,10,0">
                             <TextBlock x:Name="RailOpacityLabel" Text="A 区不透明度 88%" FontSize="11.5"
                                        Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
-                            <Slider x:Name="RailOpacitySlider" Minimum="20" Maximum="100" Value="88"
-                                    ValueChanged="RailOpacity_ValueChanged" />
+                            <Slider x:Name="RailOpacitySlider" Tag="Rail" Minimum="20" Maximum="100" Value="88"
+                                    ValueChanged="Slider_ValueChanged" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="5,0,5,0">
                             <TextBlock x:Name="TopOpacityLabel" Text="B 区不透明度 88%" FontSize="11.5"
                                        Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
-                            <Slider x:Name="TopOpacitySlider" Minimum="20" Maximum="100" Value="88"
-                                    ValueChanged="TopOpacity_ValueChanged" />
+                            <Slider x:Name="TopOpacitySlider" Tag="Top" Minimum="20" Maximum="100" Value="88"
+                                    ValueChanged="Slider_ValueChanged" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="10,0,0,0">
                             <TextBlock x:Name="ContentOpacityLabel" Text="C 区不透明度 94%" FontSize="11.5"
                                        Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
-                            <Slider x:Name="ContentOpacitySlider" Minimum="20" Maximum="100" Value="94"
-                                    ValueChanged="ContentOpacity_ValueChanged" />
+                            <Slider x:Name="ContentOpacitySlider" Tag="Content" Minimum="20" Maximum="100" Value="94"
+                                    ValueChanged="Slider_ValueChanged" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

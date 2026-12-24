@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using BFL.Views;
 
 namespace BFL;
@@ -15,23 +16,22 @@ public partial class MainWindow : Window
         ["设置"] = ["通用", "外观", "路径", "免责声明", "关于"],
     };
 
+    private readonly Style _railItemStyle;
     private string _primary = "启动";
-    private string? _secondary;
+    private int _wallpaperVersion = -1;
+    private int _wallpaperClarity = -1;
     private bool _suppressSecondaryChecked;
 
     public MainWindow()
     {
-        ThemeService.Load();
         InitializeComponent();
+        _railItemStyle = (Style)FindResource("RailItemRadio");
         SelectPrimary("启动");
         ThemeService.Changed += ApplyThemeVisuals;
         ApplyThemeVisuals();
     }
 
-    private void Window_SourceInitialized(object? sender, EventArgs e)
-    {
-        GlassService.Attach(this);
-    }
+    private void Window_SourceInitialized(object? sender, EventArgs e) => GlassService.Attach(this);
 
     private void ApplyThemeVisuals()
     {
@@ -39,32 +39,41 @@ public partial class MainWindow : Window
         {
             return;
         }
-        try
+        // 仅在背景图文件或清晰度变化时重新解码/更新，避免每次调色都重读磁盘
+        if (_wallpaperVersion != ThemeService.BackgroundVersion)
         {
-            if (ThemeService.HasBackgroundImage)
+            _wallpaperVersion = ThemeService.BackgroundVersion;
+            try
             {
-                var bmp = new System.Windows.Media.Imaging.BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                bmp.UriSource = new Uri(ThemeService.BackgroundImage!);
-                bmp.EndInit();
-                BgWallpaper.Source = bmp;
-                BgWallpaper.Visibility = System.Windows.Visibility.Visible;
-                // 清晰度 100 -> 无模糊；0 -> 强模糊（旧版逻辑）
-                BgBlur.Radius = (100 - ThemeService.Clarity) * 0.18;
+                if (ThemeService.HasBackgroundImage)
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.UriSource = new Uri(ThemeService.BackgroundImage!);
+                    bmp.EndInit();
+                    BgWallpaper.Source = bmp;
+                    BgWallpaper.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    BgWallpaper.Source = null;
+                    BgWallpaper.Visibility = Visibility.Collapsed;
+                }
             }
-            else
+            catch
             {
                 BgWallpaper.Source = null;
-                BgWallpaper.Visibility = System.Windows.Visibility.Collapsed;
-                BgBlur.Radius = 0;
+                BgWallpaper.Visibility = Visibility.Collapsed;
             }
+            _wallpaperClarity = -1;
         }
-        catch
+        if (_wallpaperClarity != ThemeService.Clarity)
         {
-            BgWallpaper.Visibility = System.Windows.Visibility.Collapsed;
+            _wallpaperClarity = ThemeService.Clarity;
+            // 清晰度 100 -> 无模糊；0 -> 强模糊（旧版逻辑）
+            BgBlur.Radius = ThemeService.HasBackgroundImage ? (100 - ThemeService.Clarity) * 0.18 : 0;
         }
-        GlassService.Apply();
     }
 
     private void PrimaryTab_Checked(object sender, RoutedEventArgs e)
@@ -96,7 +105,6 @@ public partial class MainWindow : Window
 
         if (isLaunch)
         {
-            _secondary = null;
             PrimaryContent.Content = new LaunchPage();
             return;
         }
@@ -105,21 +113,20 @@ public partial class MainWindow : Window
         RebuildSecondaryTabs(sections);
     }
 
-    // 每次切换大类都重建二级标签，避免 ItemsControl 复用容器时残留旧的 IsChecked 高亮
+    // 每次切换大类都重建二级标签，避免容器复用时残留旧的 IsChecked 高亮
     private void RebuildSecondaryTabs(string[] sections)
     {
         _suppressSecondaryChecked = true;
         try
         {
             SecondaryTabs.Children.Clear();
-            var style = (Style)FindResource("RailItemRadio");
             foreach (var section in sections)
             {
                 var radio = new RadioButton
                 {
                     Content = section,
                     GroupName = "SecondaryTab",
-                    Style = style,
+                    Style = _railItemStyle,
                 };
                 radio.Checked += SecondaryTab_Checked;
                 SecondaryTabs.Children.Add(radio);
@@ -141,7 +148,6 @@ public partial class MainWindow : Window
 
     private void SelectSecondary(string section)
     {
-        _secondary = section;
         if (_primary == "启动")
         {
             return;
@@ -150,7 +156,7 @@ public partial class MainWindow : Window
         {
             "外观" => new AppearancePage(),
             "关于" => new AboutPage(),
-            _ => new PlaceholderPage(_primary, section),
+            _ => new PlaceholderPage(),
         };
     }
 

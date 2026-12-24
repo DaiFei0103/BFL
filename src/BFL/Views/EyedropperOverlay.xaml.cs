@@ -42,6 +42,7 @@ public partial class EyedropperOverlay : Window
     private const int SM_CYVIRTUALSCREEN = 79;
 
     private readonly double _dpiScale;
+    private readonly SolidColorBrush _chipBrush = new(Colors.White);
     private string _currentHex = "#FFFFFF";
 
     public string? PickedHex { get; private set; }
@@ -49,6 +50,7 @@ public partial class EyedropperOverlay : Window
     private EyedropperOverlay()
     {
         InitializeComponent();
+        ColorChip.Background = _chipBrush;
         try
         {
             _dpiScale = GetDpiForSystem() / 96.0;
@@ -134,7 +136,7 @@ public partial class EyedropperOverlay : Window
         UpdateIndicator(e.GetPosition(this));
         _currentHex = SampleColor();
         HexText.Text = _currentHex;
-        ColorChip.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(_currentHex));
+        _chipBrush.Color = ThemeService.ColorFromHex(_currentHex);
     }
 
     private void Overlay_MouseDown(object sender, MouseButtonEventArgs e)

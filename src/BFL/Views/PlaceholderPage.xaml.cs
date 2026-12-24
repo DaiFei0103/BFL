@@ -4,9 +4,8 @@ namespace BFL.Views;
 
 public partial class PlaceholderPage : UserControl
 {
-    public PlaceholderPage(string module, string section)
+    public PlaceholderPage()
     {
         InitializeComponent();
-        HintText.Text = "排版占位页，功能尚未实现。";
     }
 }
