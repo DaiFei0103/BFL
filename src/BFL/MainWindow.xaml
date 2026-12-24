@@ -239,9 +239,6 @@
                             <RadioButton Content="概览" GroupName="VersionSettingsTab"
                                          Style="{StaticResource RailItemRadio}"
                                          Checked="VersionSettingsTab_Checked" />
-                            <RadioButton Content="设置" GroupName="VersionSettingsTab"
-                                         Style="{StaticResource RailItemRadio}"
-                                         Checked="VersionSettingsTab_Checked" />
                             <RadioButton Content="Mod 管理" GroupName="VersionSettingsTab"
                                          Style="{StaticResource RailItemRadio}"
                                          Checked="VersionSettingsTab_Checked" />

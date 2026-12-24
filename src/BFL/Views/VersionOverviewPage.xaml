@@ -26,17 +26,84 @@
                         <Button Content="Mod 文件夹" Style="{StaticResource SubtleButton}"
                                 Margin="0,0,8,6" Click="OpenModDir_Click" />
                     </WrapPanel>
+                    <TextBlock x:Name="LastLaunchText" FontSize="12" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextSecondary}" />
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}">
+            <!-- 启动配置（合并自原「设置」页） -->
+            <Border x:Name="ConfigCard" Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="启动概览" FontSize="14" FontWeight="SemiBold"
+                    <TextBlock Text="启动配置" FontSize="14" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock x:Name="LaunchInfoText" FontSize="12.5" Margin="0,10,0,0"
-                               TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
-                    <TextBlock x:Name="LastLaunchText" FontSize="12" Margin="0,6,0,0"
+
+                    <TextBlock Text="启动参数" FontSize="12.5" Margin="0,14,0,6"
                                Foreground="{DynamicResource TextSecondary}" />
+                    <TextBox x:Name="ArgsBox" Height="32" Padding="8,5" FontSize="12.5"
+                             VerticalContentAlignment="Center"
+                             Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                             BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+
+                    <TextBlock Text="工作目录（留空则使用游戏主程序所在目录）" FontSize="12.5" Margin="0,12,0,6"
+                               Foreground="{DynamicResource TextSecondary}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="WorkDirBox" Height="32" Padding="8,5" FontSize="12.5"
+                                 VerticalContentAlignment="Center"
+                                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+                        <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="BrowseWorkDir_Click" />
+                    </Grid>
+
+                    <TextBlock Text="离线底座启动程序（可选，留空则启动游戏主程序）" FontSize="12.5" Margin="0,12,0,6"
+                               Foreground="{DynamicResource TextSecondary}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="BaseExeBox" Height="32" Padding="8,5" FontSize="12.5"
+                                 VerticalContentAlignment="Center"
+                                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+                        <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="BrowseBaseExe_Click" />
+                    </Grid>
+
+                    <TextBlock Text="存档路径（留空则自动探测）" FontSize="12.5" Margin="0,12,0,6"
+                               Foreground="{DynamicResource TextSecondary}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="SaveBox" Height="32" Padding="8,5" FontSize="12.5"
+                                 VerticalContentAlignment="Center"
+                                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+                        <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="BrowseSave_Click" />
+                    </Grid>
+
+                    <TextBlock Text="备注" FontSize="12.5" Margin="0,12,0,6"
+                               Foreground="{DynamicResource TextSecondary}" />
+                    <TextBox x:Name="NotesBox" Height="56" Padding="8,5" FontSize="12.5"
+                             TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                             Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                             BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button Content="保存配置" Style="{StaticResource PrimaryButton}"
+                                Padding="16,7" FontSize="13" Click="Save_Click" />
+                        <Button Content="前往版本选择调整目录" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="OpenVersionSelect_Click" />
+                        <TextBlock x:Name="SaveHint" FontSize="12" VerticalAlignment="Center"
+                                   Margin="12,0,0,0" Foreground="{DynamicResource TextSecondary}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

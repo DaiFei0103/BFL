@@ -211,10 +211,10 @@ public partial class MainWindow : Window
     {
         PrimaryContent.Content = _versionSettingsSection switch
         {
-            "设置" => new ProfileSettingsPage(_selectedFamily, profile, SaveProfile, () => EnterLaunchSubView("版本选择")),
             "Mod 管理" => new ModManagerPage(profile, _modState, () => ModStore.Save(_modState),
                 () => EnterLaunchSubView("版本选择")),
-            _ => new VersionOverviewPage(_selectedFamily, FamilyNames[_selectedFamily], profile),
+            _ => new VersionOverviewPage(_selectedFamily, FamilyNames[_selectedFamily], profile,
+                SaveProfile, () => EnterLaunchSubView("版本选择")),
         };
     }
 
