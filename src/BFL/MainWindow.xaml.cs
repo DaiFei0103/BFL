@@ -177,6 +177,7 @@ public partial class MainWindow : Window
         UserInfoRail.Visibility = subView == "用户信息" ? Visibility.Visible : Visibility.Collapsed;
         BrandBlock.Visibility = Visibility.Collapsed;
         SubNavBlock.Visibility = Visibility.Visible;
+        SubBackButton.Visibility = Visibility.Visible;
         SubNavTitle.Text = subView;
 
         if (subView == "版本选择" || subView == "版本设置")
@@ -208,6 +209,7 @@ public partial class MainWindow : Window
         SecondaryRail.Visibility = Visibility.Collapsed;
         BrandBlock.Visibility = Visibility.Visible;
         SubNavBlock.Visibility = Visibility.Collapsed;
+        SubBackButton.Visibility = Visibility.Collapsed;
         UpdateLaunchSubtitle();
         PrimaryContent.Content = new LaunchPage();
     }
@@ -238,6 +240,7 @@ public partial class MainWindow : Window
         var isLaunch = module == "启动";
         BrandBlock.Visibility = Visibility.Visible;
         SubNavBlock.Visibility = Visibility.Collapsed;
+        SubBackButton.Visibility = Visibility.Collapsed;
         GameSelectRail.Visibility = Visibility.Collapsed;
         VersionSettingsRail.Visibility = Visibility.Collapsed;
         UserInfoRail.Visibility = Visibility.Collapsed;
