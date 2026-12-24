@@ -39,28 +39,44 @@
                         <Border Margin="0,18,0,0" Height="34" CornerRadius="6" Background="#262C37"
                                 BorderBrush="#343C4B" BorderThickness="1">
                             <Grid Margin="10,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12"
                                            Foreground="{StaticResource RailTextDim}" VerticalAlignment="Center" />
-                                <TextBox Margin="24,0,0,0" Background="Transparent" BorderThickness="0"
-                                         Foreground="{StaticResource RailText}" CaretBrush="#FFFFFF"
-                                         FontSize="12.5" VerticalContentAlignment="Center"
-                                         ToolTip="搜索功能 / 模组 / 版本" />
+                                <Grid Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock Text="搜索功能 / 模组 / 版本" Foreground="{StaticResource RailTextDim}"
+                                               FontSize="12.5" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=SearchInput}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBox x:Name="SearchInput" Background="Transparent" BorderThickness="0"
+                                             Foreground="{StaticResource RailText}" CaretBrush="#FFFFFF"
+                                             FontSize="12.5" VerticalContentAlignment="Center" Padding="0" />
+                                </Grid>
                             </Grid>
                         </Border>
 
                         <!-- 正版 / 离线 切换 -->
-                        <Grid Margin="0,14,0,0" Height="32">
+                        <Grid Margin="0,14,0,0" Height="34">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.ColumnSpan="2" CornerRadius="6" Background="#262C37" />
                             <RadioButton Grid.Column="0" Content="正版" GroupName="LaunchMode"
-                                         Style="{StaticResource RailItemRadio}" Margin="2,2,1,2"
-                                         HorizontalContentAlignment="Center" />
+                                         Style="{StaticResource ModeSegmentRadio}" Margin="2" />
                             <RadioButton Grid.Column="1" Content="离线" GroupName="LaunchMode" IsChecked="True"
-                                         Style="{StaticResource RailItemRadio}" Margin="1,2,2,2"
-                                         HorizontalContentAlignment="Center" />
+                                         Style="{StaticResource ModeSegmentRadio}" Margin="2" />
                         </Grid>
 
                         <!-- 离线账户 -->

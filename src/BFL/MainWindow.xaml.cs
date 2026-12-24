@@ -42,6 +42,10 @@ public partial class MainWindow : Window
 
     private void SelectPrimary(string module)
     {
+        if (PrimaryContent is null)
+        {
+            return;
+        }
         _primary = module;
         var isLaunch = module == "启动";
         DefaultRail.Visibility = isLaunch ? Visibility.Visible : Visibility.Collapsed;
