@@ -17,6 +17,7 @@ public partial class MainWindow : Window
 
     private string _primary = "启动";
     private string? _secondary;
+    private bool _suppressSecondaryChecked;
 
     public MainWindow()
     {
@@ -76,7 +77,7 @@ public partial class MainWindow : Window
 
     private void SecondaryTab_Checked(object sender, RoutedEventArgs e)
     {
-        if (sender is RadioButton { Content: string section })
+        if (!_suppressSecondaryChecked && sender is RadioButton { Content: string section })
         {
             SelectSecondary(section);
         }
@@ -101,14 +102,39 @@ public partial class MainWindow : Window
         }
 
         var sections = SecondaryTabsByModule.TryGetValue(module, out var list) ? list : [];
-        SecondaryTabs.ItemsSource = sections;
+        RebuildSecondaryTabs(sections);
+    }
+
+    // 每次切换大类都重建二级标签，避免 ItemsControl 复用容器时残留旧的 IsChecked 高亮
+    private void RebuildSecondaryTabs(string[] sections)
+    {
+        _suppressSecondaryChecked = true;
+        try
+        {
+            SecondaryTabs.Children.Clear();
+            var style = (Style)FindResource("RailItemRadio");
+            foreach (var section in sections)
+            {
+                var radio = new RadioButton
+                {
+                    Content = section,
+                    GroupName = "SecondaryTab",
+                    Style = style,
+                };
+                radio.Checked += SecondaryTab_Checked;
+                SecondaryTabs.Children.Add(radio);
+            }
+            if (SecondaryTabs.Children.Count > 0)
+            {
+                ((RadioButton)SecondaryTabs.Children[0]).IsChecked = true;
+            }
+        }
+        finally
+        {
+            _suppressSecondaryChecked = false;
+        }
         if (sections.Length > 0)
         {
-            SecondaryTabs.UpdateLayout();
-            if (SecondaryTabs.ItemContainerGenerator.ContainerFromIndex(0) is RadioButton first)
-            {
-                first.IsChecked = true;
-            }
             SelectSecondary(sections[0]);
         }
     }
