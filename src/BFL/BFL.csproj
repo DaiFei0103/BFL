@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>BFL</AssemblyName>
@@ -13,5 +14,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\bfl_logo.png" />
+    <!-- 仅用于文件夹选择对话框，不引入全局命名空间以免与 WPF 类型重名 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 </Project>

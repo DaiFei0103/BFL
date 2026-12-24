@@ -145,7 +145,17 @@ public partial class MainWindow : Window
         }
         var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
             ?? new GameProfile { Family = _selectedFamily, Name = FamilyNames[_selectedFamily] };
-        PrimaryContent.Content = new GameDetailPage(_selectedFamily, profile);
+        PrimaryContent.Content = new GameDetailPage(_selectedFamily, profile, SaveProfile);
+    }
+
+    private void SaveProfile(GameProfile profile)
+    {
+        if (!_state.Profiles.Any(p => p.Id == profile.Id))
+        {
+            _state.Profiles.Add(profile);
+        }
+        ProfileStore.Save(_state);
+        UpdateLaunchSubtitle();
     }
 
     private void VersionSelect_Click(object sender, RoutedEventArgs e) => EnterLaunchSubView("版本选择");
