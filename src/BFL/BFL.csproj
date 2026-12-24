@@ -8,5 +8,9 @@
     <AssemblyName>BFL</AssemblyName>
     <RootNamespace>BFL</RootNamespace>
     <ApplicationTitle>BFL</ApplicationTitle>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\bfl_logo.png" />
+  </ItemGroup>
 </Project>
