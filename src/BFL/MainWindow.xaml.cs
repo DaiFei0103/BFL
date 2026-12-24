@@ -27,6 +27,8 @@ public partial class MainWindow : Window
 
     private readonly Style _railItemStyle;
     private readonly ProfileState _state;
+    private LaunchPage? _launchPage;
+    private string? _launchHint;
     private string _primary = "启动";
     private string? _launchSubView;
     private GameFamily _selectedFamily = GameFamily.BF1;
@@ -122,6 +124,7 @@ public partial class MainWindow : Window
             return;
         }
         _selectedFamily = family;
+        _launchHint = null;
         UpdateLaunchSubtitle();
         ShowLaunchSubContent();
     }
@@ -129,7 +132,42 @@ public partial class MainWindow : Window
     private void UpdateLaunchSubtitle()
     {
         var hasProfile = _state.Profiles.Any(p => p.Family == _selectedFamily);
-        LaunchSubtitle.Text = $"{FamilyNames[_selectedFamily]} · {(hasProfile ? "已配置" : "未选择版本")}";
+        var suffix = _launchHint ?? (hasProfile ? "已配置" : "未选择版本");
+        LaunchSubtitle.Text = $"{FamilyNames[_selectedFamily]} · {suffix}";
+    }
+
+    private LaunchPage GetLaunchPage() => _launchPage ??= new LaunchPage();
+
+    private void LaunchGame_Click(object sender, RoutedEventArgs e)
+    {
+        var offline = OfflineModeRadio.IsChecked == true;
+        var mode = offline ? "离线" : "正版";
+        var familyName = FamilyNames[_selectedFamily];
+        LaunchResult result;
+
+        if (_selectedFamily == GameFamily.BF4)
+        {
+            result = new LaunchResult(false, "战地 4 仅作展示占位，暂不执行启动", null, null);
+        }
+        else
+        {
+            var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
+                ?? new GameProfile { Family = _selectedFamily, Name = familyName };
+            result = LaunchService.Launch(profile, offline);
+            if (result.Started)
+            {
+                profile.LastLaunchedAt = DateTimeOffset.Now;
+                SaveProfile(profile);
+            }
+        }
+
+        _launchHint = result.Started ? "已启动" : "启动检查未通过";
+        UpdateLaunchSubtitle();
+        GetLaunchPage().ShowLaunchResult(result, familyName, mode);
+        if (_primary == "启动" && _launchSubView is null)
+        {
+            PrimaryContent.Content = _launchPage;
+        }
     }
 
     private void ShowLaunchSubContent()
@@ -211,7 +249,7 @@ public partial class MainWindow : Window
         SubNavBlock.Visibility = Visibility.Collapsed;
         SubBackButton.Visibility = Visibility.Collapsed;
         UpdateLaunchSubtitle();
-        PrimaryContent.Content = new LaunchPage();
+        PrimaryContent.Content = GetLaunchPage();
     }
 
     private void PrimaryTab_Checked(object sender, RoutedEventArgs e)
@@ -251,7 +289,7 @@ public partial class MainWindow : Window
             DefaultRail.Visibility = Visibility.Visible;
             SecondaryRail.Visibility = Visibility.Collapsed;
             UpdateLaunchSubtitle();
-            PrimaryContent.Content = new LaunchPage();
+            PrimaryContent.Content = GetLaunchPage();
             return;
         }
 

@@ -46,6 +46,21 @@
                                 Margin="8,0,0,0" Click="BrowseWorkDir_Click" />
                     </Grid>
 
+                    <TextBlock Text="离线底座启动程序（可选，留空则启动游戏主程序）" FontSize="12.5" Margin="0,12,0,6"
+                               Foreground="{DynamicResource TextSecondary}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="BaseExeBox" Height="32" Padding="8,5" FontSize="12.5"
+                                 VerticalContentAlignment="Center"
+                                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+                        <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="BrowseBaseExe_Click" />
+                    </Grid>
+
                     <TextBlock Text="存档路径（留空则自动探测）" FontSize="12.5" Margin="0,12,0,6"
                                Foreground="{DynamicResource TextSecondary}" />
                     <Grid>

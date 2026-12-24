@@ -50,6 +50,7 @@ public partial class ProfileSettingsPage : UserControl
 
         ArgsBox.Text = profile.LaunchArguments;
         WorkDirBox.Text = profile.WorkingDirectory;
+        BaseExeBox.Text = profile.BaseExecutable;
         SaveBox.Text = profile.SavePath;
         NotesBox.Text = profile.Notes;
     }
@@ -66,6 +67,24 @@ public partial class ProfileSettingsPage : UserControl
         if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
         {
             WorkDirBox.Text = dialog.SelectedPath;
+        }
+    }
+
+    private void BrowseBaseExe_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择离线底座启动程序（仅登记路径）",
+            Filter = "可执行文件 (*.exe)|*.exe",
+            CheckFileExists = true,
+        };
+        if (!string.IsNullOrWhiteSpace(BaseExeBox.Text) && File.Exists(BaseExeBox.Text))
+        {
+            dialog.InitialDirectory = Path.GetDirectoryName(BaseExeBox.Text);
+        }
+        if (dialog.ShowDialog() == true)
+        {
+            BaseExeBox.Text = dialog.FileName;
         }
     }
 
@@ -110,6 +129,7 @@ public partial class ProfileSettingsPage : UserControl
     {
         _profile.LaunchArguments = ArgsBox.Text.Trim();
         _profile.WorkingDirectory = WorkDirBox.Text.Trim();
+        _profile.BaseExecutable = BaseExeBox.Text.Trim();
         _profile.SavePath = SaveBox.Text.Trim();
         _profile.Notes = NotesBox.Text.Trim();
         _onSave(_profile);

@@ -1,8 +1,24 @@
 <UserControl x:Class="BFL.Views.LaunchPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- C 区首页排版占位：暂不放置内容 -->
+    <!-- C 区首页：默认空白占位，仅在启动后出现状态与日志卡片 -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,24,28,28" />
+        <StackPanel Margin="28,24,28,28">
+            <Border x:Name="FeedbackCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StatusTitle" FontSize="14" FontWeight="SemiBold"
+                                   Margin="8,0,0,0" Foreground="{DynamicResource TextPrimary}" />
+                    </StackPanel>
+                    <TextBlock x:Name="StatusDetail" FontSize="12.5" TextWrapping="Wrap"
+                               Margin="0,10,0,0" Foreground="{DynamicResource TextSecondary}" />
+                    <TextBlock x:Name="LogPathText" FontSize="11.5" TextWrapping="Wrap"
+                               Margin="0,8,0,0" Foreground="{DynamicResource TextSecondary}" />
+                    <Button Content="打开日志" Style="{StaticResource SubtleButton}"
+                            HorizontalAlignment="Left" Margin="0,12,0,0" Click="OpenLog_Click" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>
