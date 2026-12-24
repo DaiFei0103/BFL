@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using BFL.Models;
+using BFL.Services;
 using BFL.Views;
 
 namespace BFL;
@@ -16,19 +18,33 @@ public partial class MainWindow : Window
         ["设置"] = ["通用", "外观", "路径", "免责声明", "关于"],
     };
 
+    private static readonly Dictionary<GameFamily, string> FamilyNames = new()
+    {
+        [GameFamily.BF1] = "战地 1",
+        [GameFamily.BF4] = "战地 4",
+        [GameFamily.BF5] = "战地 5",
+    };
+
     private readonly Style _railItemStyle;
+    private readonly ProfileState _state;
     private string _primary = "启动";
+    private string? _launchSubView;
+    private GameFamily _selectedFamily = GameFamily.BF1;
     private int _wallpaperVersion = -1;
     private int _wallpaperClarity = -1;
-    private bool _suppressSecondaryChecked;
+    private bool _initialized;
+    private bool _suppressTabChecked;
 
     public MainWindow()
     {
         InitializeComponent();
         _railItemStyle = (Style)FindResource("RailItemRadio");
+        _state = ProfileStore.Load();
+        BuildGameFamilyTabs();
         SelectPrimary("启动");
         ThemeService.Changed += ApplyThemeVisuals;
         ApplyThemeVisuals();
+        _initialized = true;
     }
 
     private void Window_SourceInitialized(object? sender, EventArgs e) => GlassService.Attach(this);
@@ -76,6 +92,126 @@ public partial class MainWindow : Window
         }
     }
 
+    private void BuildGameFamilyTabs()
+    {
+        var games = new[]
+        {
+            (GameFamily.BF1, "战地 1"),
+            (GameFamily.BF4, "战地 4（展示占位）"),
+            (GameFamily.BF5, "战地 5"),
+        };
+        GameFamilyTabs.Children.Clear();
+        foreach (var (family, label) in games)
+        {
+            var radio = new RadioButton
+            {
+                Content = label,
+                GroupName = "GameFamily",
+                Style = _railItemStyle,
+                Tag = family,
+            };
+            radio.Checked += GameFamily_Checked;
+            GameFamilyTabs.Children.Add(radio);
+        }
+    }
+
+    private void GameFamily_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_initialized || sender is not RadioButton { Tag: GameFamily family })
+        {
+            return;
+        }
+        _selectedFamily = family;
+        UpdateLaunchSubtitle();
+        ShowLaunchSubContent();
+    }
+
+    private void UpdateLaunchSubtitle()
+    {
+        var hasProfile = _state.Profiles.Any(p => p.Family == _selectedFamily);
+        LaunchSubtitle.Text = $"{FamilyNames[_selectedFamily]} · {(hasProfile ? "已配置" : "未选择版本")}";
+    }
+
+    private void ShowLaunchSubContent()
+    {
+        if (_launchSubView is null)
+        {
+            return;
+        }
+        if (_launchSubView == "用户信息")
+        {
+            PrimaryContent.Content = new PlaceholderPage();
+            return;
+        }
+        var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
+            ?? new GameProfile { Family = _selectedFamily, Name = FamilyNames[_selectedFamily] };
+        PrimaryContent.Content = new GameDetailPage(_selectedFamily, profile);
+    }
+
+    private void VersionSelect_Click(object sender, RoutedEventArgs e) => EnterLaunchSubView("版本选择");
+
+    private void VersionSettings_Click(object sender, RoutedEventArgs e) => EnterLaunchSubView("版本设置");
+
+    private void LaunchSubTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_initialized && !_suppressTabChecked && sender is RadioButton { Tag: string subView })
+        {
+            EnterLaunchSubView(subView);
+        }
+    }
+
+    private void EnterLaunchSubView(string subView)
+    {
+        _launchSubView = subView;
+        DefaultRail.Visibility = Visibility.Collapsed;
+        SecondaryRail.Visibility = Visibility.Collapsed;
+        GameSelectRail.Visibility = Visibility.Visible;
+        BrandBlock.Visibility = Visibility.Collapsed;
+        SubNavBlock.Visibility = Visibility.Visible;
+
+        _suppressTabChecked = true;
+        try
+        {
+            foreach (var radio in SubNavBlock.Children.OfType<RadioButton>())
+            {
+                radio.IsChecked = radio.Tag as string == subView;
+            }
+        }
+        finally
+        {
+            _suppressTabChecked = false;
+        }
+        if (GameFamilyTabs.Children.OfType<RadioButton>().FirstOrDefault() is { } first)
+        {
+            _suppressTabChecked = true;
+            try
+            {
+                foreach (var radio in GameFamilyTabs.Children.OfType<RadioButton>())
+                {
+                    radio.IsChecked = radio.Tag is GameFamily tagged && tagged == _selectedFamily;
+                }
+            }
+            finally
+            {
+                _suppressTabChecked = false;
+            }
+        }
+        UpdateLaunchSubtitle();
+        ShowLaunchSubContent();
+    }
+
+    private void BackToMain_Click(object sender, RoutedEventArgs e)
+    {
+        _launchSubView = null;
+        DefaultRail.Visibility = Visibility.Visible;
+        GameSelectRail.Visibility = Visibility.Collapsed;
+        SecondaryRail.Visibility = Visibility.Collapsed;
+        BrandBlock.Visibility = Visibility.Visible;
+        SubNavBlock.Visibility = Visibility.Collapsed;
+        UpdateLaunchSubtitle();
+        PrimaryContent.Content = new LaunchPage();
+    }
+
     private void PrimaryTab_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is RadioButton { Tag: string module })
@@ -86,7 +222,7 @@ public partial class MainWindow : Window
 
     private void SecondaryTab_Checked(object sender, RoutedEventArgs e)
     {
-        if (!_suppressSecondaryChecked && sender is RadioButton { Content: string section })
+        if (!_suppressTabChecked && sender is RadioButton { Content: string section })
         {
             SelectSecondary(section);
         }
@@ -100,15 +236,23 @@ public partial class MainWindow : Window
         }
         _primary = module;
         var isLaunch = module == "启动";
-        DefaultRail.Visibility = isLaunch ? Visibility.Visible : Visibility.Collapsed;
-        SecondaryRail.Visibility = isLaunch ? Visibility.Collapsed : Visibility.Visible;
+        BrandBlock.Visibility = Visibility.Visible;
+        SubNavBlock.Visibility = Visibility.Collapsed;
+        GameSelectRail.Visibility = Visibility.Collapsed;
 
         if (isLaunch)
         {
+            _launchSubView = null;
+            DefaultRail.Visibility = Visibility.Visible;
+            SecondaryRail.Visibility = Visibility.Collapsed;
+            UpdateLaunchSubtitle();
             PrimaryContent.Content = new LaunchPage();
             return;
         }
 
+        _launchSubView = null;
+        DefaultRail.Visibility = Visibility.Collapsed;
+        SecondaryRail.Visibility = Visibility.Visible;
         var sections = SecondaryTabsByModule.TryGetValue(module, out var list) ? list : [];
         RebuildSecondaryTabs(sections);
     }
@@ -116,7 +260,7 @@ public partial class MainWindow : Window
     // 每次切换大类都重建二级标签，避免容器复用时残留旧的 IsChecked 高亮
     private void RebuildSecondaryTabs(string[] sections)
     {
-        _suppressSecondaryChecked = true;
+        _suppressTabChecked = true;
         try
         {
             SecondaryTabs.Children.Clear();
@@ -138,7 +282,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            _suppressSecondaryChecked = false;
+            _suppressTabChecked = false;
         }
         if (sections.Length > 0)
         {

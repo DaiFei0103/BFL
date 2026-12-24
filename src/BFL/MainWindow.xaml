@@ -37,7 +37,8 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0">
+                <!-- 主界面：徽标 + 软件名 -->
+                <StackPanel x:Name="BrandBlock" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0">
                     <!-- 黑白金 BFL 徽标：与上下及左边距等距（11px） -->
                     <Image Source="pack://application:,,,/Assets/bfl_logo.png"
                            Width="30" Height="30" VerticalAlignment="Center"
@@ -46,6 +47,19 @@
                         <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
                         <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
                     </StackPanel>
+                </StackPanel>
+
+                <!-- 启动页子视图：最左返回按钮 + 原 A 区标签（← 版本选择 / 版本设置 / 用户信息） -->
+                <StackPanel x:Name="SubNavBlock" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="11,0,0,0" Visibility="Collapsed">
+                    <Button Style="{StaticResource SubBackButton}" Content="&#xE72B;"
+                            Click="BackToMain_Click" ToolTip="返回主页面" />
+                    <RadioButton Tag="版本选择" GroupName="LaunchSubView" IsChecked="True"
+                                 Style="{StaticResource SubNavTabRadio}" Checked="LaunchSubTab_Checked" Content="版本选择" />
+                    <RadioButton Tag="版本设置" GroupName="LaunchSubView"
+                                 Style="{StaticResource SubNavTabRadio}" Checked="LaunchSubTab_Checked" Content="版本设置" />
+                    <RadioButton Tag="用户信息" GroupName="LaunchSubView"
+                                 Style="{StaticResource SubNavTabRadio}" Checked="LaunchSubTab_Checked" Content="用户信息" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
@@ -182,7 +196,7 @@
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <TextBlock Text="启动游戏" FontSize="15" FontWeight="SemiBold"
                                            Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
-                                <TextBlock Text="战地 1 · 未选择版本" FontSize="11"
+                                <TextBlock x:Name="LaunchSubtitle" Text="战地 1 · 未选择版本" FontSize="11"
                                            Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
@@ -192,10 +206,17 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="版本选择" Style="{StaticResource VersionSmallButton}" Height="34" />
-                            <Button Grid.Column="2" Content="版本设置" Style="{StaticResource VersionSmallButton}" Height="34" />
+                            <Button Grid.Column="0" Content="版本选择" Style="{StaticResource VersionSmallButton}" Height="34"
+                                    Click="VersionSelect_Click" />
+                            <Button Grid.Column="2" Content="版本设置" Style="{StaticResource VersionSmallButton}" Height="34"
+                                    Click="VersionSettings_Click" />
                         </Grid>
                     </StackPanel>
+                </Grid>
+
+                <!-- A 区 · 游戏系列列表（B 区=启动 且进入「版本选择」等子视图） -->
+                <Grid x:Name="GameSelectRail" Visibility="Collapsed">
+                    <StackPanel x:Name="GameFamilyTabs" Margin="0,16,0,0" />
                 </Grid>
 
                 <!-- A 区 · 二级标签页 -->
