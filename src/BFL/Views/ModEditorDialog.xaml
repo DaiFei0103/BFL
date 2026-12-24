@@ -1,0 +1,76 @@
+<Window x:Class="BFL.Views.ModEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="编辑模组条目" Width="480" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource ContentBg}">
+    <StackPanel Margin="18,16,18,16">
+        <TextBlock Text="模组名称" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+        <TextBox x:Name="NameBox" Height="30" Margin="0,5,0,0" Padding="8,5" FontSize="12.5"
+                 VerticalContentAlignment="Center" Background="{DynamicResource CardBg}"
+                 Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource CardBorder}" />
+
+        <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <TextBlock Text="版本" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                <TextBox x:Name="VersionBox" Height="30" Margin="0,5,0,0" Padding="8,5" FontSize="12.5"
+                         VerticalContentAlignment="Center" Background="{DynamicResource CardBg}"
+                         Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource CardBorder}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="作者" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                <TextBox x:Name="AuthorBox" Height="30" Margin="0,5,0,0" Padding="8,5" FontSize="12.5"
+                         VerticalContentAlignment="Center" Background="{DynamicResource CardBg}"
+                         Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource CardBorder}" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Text="来源（文件或文件夹，只读）" FontSize="12" Margin="0,12,0,0"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <Grid Margin="0,5,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SourceBox" Height="30" Padding="8,5" FontSize="12"
+                     VerticalContentAlignment="Center" Background="{DynamicResource CardBg}"
+                     Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource CardBorder}" />
+            <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                    Padding="10,5" FontSize="12" Margin="8,0,0,0" Click="BrowseSource_Click" />
+        </Grid>
+
+        <TextBlock Text="目标目录" FontSize="12" Margin="0,12,0,0"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <Grid Margin="0,5,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="TargetBox" Height="30" Padding="8,5" FontSize="12"
+                     VerticalContentAlignment="Center" Background="{DynamicResource CardBg}"
+                     Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource CardBorder}" />
+            <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                    Padding="10,5" FontSize="12" Margin="8,0,0,0" Click="BrowseTarget_Click" />
+        </Grid>
+
+        <TextBlock Text="说明" FontSize="12" Margin="0,12,0,0"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <TextBox x:Name="DescBox" Height="66" Margin="0,5,0,0" Padding="8,5" FontSize="12"
+                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                 BorderBrush="{DynamicResource CardBorder}" />
+
+        <TextBlock x:Name="ErrorText" FontSize="11.5" Margin="0,8,0,0" Visibility="Collapsed"
+                   Foreground="{DynamicResource Warn}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="取消" Style="{StaticResource SubtleButton}" Padding="14,6" FontSize="12.5"
+                    Click="Cancel_Click" />
+            <Button Content="保存" Style="{StaticResource PrimaryButton}" Padding="16,7" FontSize="12.5"
+                    Margin="8,0,0,0" Click="Save_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

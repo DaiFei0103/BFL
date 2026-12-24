@@ -8,6 +8,17 @@ namespace BFL.Services;
 public sealed class ModState
 {
     public List<ModPackage> Packages { get; set; } = [];
+    /// <summary>按 ProfileId 记录当前打开的方案名。</summary>
+    public Dictionary<string, string> ActivePlans { get; set; } = [];
+    /// <summary>按「ProfileId::方案名」记录上次一键部署时启用的模组 Id。</summary>
+    public Dictionary<string, List<string>> LastDeployments { get; set; } = [];
+
+    public string ActivePlan(string profileId) =>
+        ActivePlans.TryGetValue(profileId, out var plan) && !string.IsNullOrWhiteSpace(plan)
+            ? plan
+            : "默认方案";
+
+    public static string PlanKey(string profileId, string planName) => $"{profileId}::{planName}";
 }
 
 /// <summary>模组方案持久化：%LOCALAPPDATA%\BFL\mods.json（原子替换）。</summary>
@@ -32,6 +43,8 @@ public static class ModStore
                 if (state is not null)
                 {
                     state.Packages ??= [];
+                    state.ActivePlans ??= [];
+                    state.LastDeployments ??= [];
                     return state;
                 }
             }

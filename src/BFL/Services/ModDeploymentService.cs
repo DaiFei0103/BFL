@@ -53,6 +53,88 @@ public static class ModDeploymentService
         return ops;
     }
 
+    /// <summary>按加载顺序只读计算整个启用方案的文件操作与跨包冲突。</summary>
+    public static IReadOnlyList<ModFileOp> PreviewPlan(IEnumerable<ModPackage> enabledPackages)
+    {
+        var ordered = enabledPackages.Where(p => p.Enabled)
+            .OrderBy(p => p.Order)
+            .ThenBy(p => p.CreatedAt)
+            .ToList();
+        var claimed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var ops = new List<ModFileOp>();
+        foreach (var package in ordered)
+        {
+            foreach (var (relative, source) in EnumerateSource(package.SourcePath))
+            {
+                var target = Path.Combine(package.TargetDirectory, relative);
+                var conflictWith = claimed.TryGetValue(relative, out var owner) && owner != package.Name
+                    ? owner
+                    : null;
+                claimed.TryAdd(relative, package.Name);
+                ops.Add(new ModFileOp(relative, source, target,
+                    File.Exists(target) ? "覆盖" : "新增", conflictWith));
+            }
+        }
+        return ops;
+    }
+
+    /// <summary>只读检查已有部署记录是否完整（用于「检查中断的安装」）。</summary>
+    public static IReadOnlyList<string> CheckInterrupted(IEnumerable<ModPackage> packages)
+    {
+        var issues = new List<string>();
+        foreach (var package in packages)
+        {
+            if (package.DeployedFiles.Count == 0 && string.IsNullOrWhiteSpace(package.BackupDirectory))
+            {
+                continue;
+            }
+            if (!Directory.Exists(package.TargetDirectory))
+            {
+                issues.Add($"「{package.Name}」目标目录不存在：{package.TargetDirectory}");
+                continue;
+            }
+            var missing = package.DeployedFiles.Count(f => !File.Exists(Path.Combine(package.TargetDirectory, f)));
+            if (missing > 0)
+            {
+                issues.Add($"「{package.Name}」有 {missing} 个已部署文件缺失");
+            }
+            if (package.BackupDirectory is not null && !Directory.Exists(package.BackupDirectory))
+            {
+                issues.Add($"「{package.Name}」的自动备份目录已丢失：{package.BackupDirectory}");
+            }
+        }
+        return issues;
+    }
+
+    /// <summary>从指定备份目录恢复该方案的目标文件（只读备份，写目标目录）。</summary>
+    public static ModDeployResult RestoreFromBackup(ModPackage package, string backupDirectory)
+    {
+        if (!Directory.Exists(backupDirectory))
+        {
+            return new ModDeployResult(false, "备份目录不存在");
+        }
+        try
+        {
+            Directory.CreateDirectory(package.TargetDirectory);
+            foreach (var file in Directory.EnumerateFiles(backupDirectory, "*", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(backupDirectory, file);
+                var target = Path.Combine(package.TargetDirectory, relative);
+                var parent = Path.GetDirectoryName(target);
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    Directory.CreateDirectory(parent);
+                }
+                File.Copy(file, target, overwrite: true);
+            }
+            return new ModDeployResult(true, "已从备份恢复");
+        }
+        catch (Exception ex)
+        {
+            return new ModDeployResult(false, $"恢复失败：{ex.Message}");
+        }
+    }
+
     public static ModDeployResult Deploy(ModPackage package, IReadOnlyList<ModPackage> allPackages, bool allowConflict = false)
     {
         if (!Directory.Exists(package.SourcePath) && !File.Exists(package.SourcePath))
@@ -153,6 +235,25 @@ public static class ModDeploymentService
                 File.Delete(target);
             }
         }
+    }
+
+    /// <summary>只读统计来源文件数与总字节数，供详情卡显示。</summary>
+    public static (int Count, long Bytes) SourceStats(string source)
+    {
+        var files = EnumerateSource(source);
+        long bytes = 0;
+        foreach (var (_, path) in files)
+        {
+            try
+            {
+                bytes += new FileInfo(path).Length;
+            }
+            catch
+            {
+                // 忽略无法读取的文件大小
+            }
+        }
+        return (files.Count, bytes);
     }
 
     private static List<(string RelativePath, string SourcePath)> EnumerateSource(string source)
