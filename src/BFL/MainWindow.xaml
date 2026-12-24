@@ -52,8 +52,8 @@
                 <!-- 启动页子视图：圆角长方形显示当前子视图名称 -->
                 <Grid x:Name="SubNavBlock" Grid.Column="0" Width="252" VerticalAlignment="Center"
                       Margin="11,0,0,0" Visibility="Collapsed">
-                    <Border Background="{DynamicResource Accent}" CornerRadius="6" Padding="14,6"
-                            HorizontalAlignment="Left">
+                    <Border Background="{DynamicResource Accent}" CornerRadius="6" Height="32"
+                            Padding="14,0" HorizontalAlignment="Left">
                         <TextBlock x:Name="SubNavTitle" Text="版本选择" Foreground="#FFFFFF"
                                    FontSize="13" FontWeight="SemiBold" />
                     </Border>
