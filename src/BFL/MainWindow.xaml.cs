@@ -27,6 +27,7 @@ public partial class MainWindow : Window
 
     private readonly Style _railItemStyle;
     private readonly ProfileState _state;
+    private readonly ModState _modState;
     private LaunchPage? _launchPage;
     private string? _launchHint;
     private string _primary = "启动";
@@ -43,6 +44,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _railItemStyle = (Style)FindResource("RailItemRadio");
         _state = ProfileStore.Load();
+        _modState = ModStore.Load();
         BuildGameFamilyTabs();
         SelectPrimary("启动");
         ThemeService.Changed += ApplyThemeVisuals;
@@ -210,7 +212,7 @@ public partial class MainWindow : Window
         PrimaryContent.Content = _versionSettingsSection switch
         {
             "设置" => new ProfileSettingsPage(_selectedFamily, profile, SaveProfile, () => EnterLaunchSubView("版本选择")),
-            "Mod 管理" => new PlaceholderPage(),
+            "Mod 管理" => new ModManagerPage(profile, _modState, () => ModStore.Save(_modState)),
             _ => new VersionOverviewPage(_selectedFamily, FamilyNames[_selectedFamily], profile),
         };
     }
