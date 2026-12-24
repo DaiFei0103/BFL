@@ -152,36 +152,20 @@ public partial class MainWindow : Window
 
     private void VersionSettings_Click(object sender, RoutedEventArgs e) => EnterLaunchSubView("版本设置");
 
-    private void LaunchSubTab_Checked(object sender, RoutedEventArgs e)
-    {
-        if (_initialized && !_suppressTabChecked && sender is RadioButton { Tag: string subView })
-        {
-            EnterLaunchSubView(subView);
-        }
-    }
+    private void UserInfo_Click(object sender, MouseButtonEventArgs e) => EnterLaunchSubView("用户信息");
 
     private void EnterLaunchSubView(string subView)
     {
         _launchSubView = subView;
         DefaultRail.Visibility = Visibility.Collapsed;
         SecondaryRail.Visibility = Visibility.Collapsed;
-        GameSelectRail.Visibility = Visibility.Visible;
+        GameSelectRail.Visibility = subView == "用户信息" ? Visibility.Collapsed : Visibility.Visible;
+        UserInfoRail.Visibility = subView == "用户信息" ? Visibility.Visible : Visibility.Collapsed;
         BrandBlock.Visibility = Visibility.Collapsed;
         SubNavBlock.Visibility = Visibility.Visible;
+        SubNavTitle.Text = subView;
 
-        _suppressTabChecked = true;
-        try
-        {
-            foreach (var radio in SubNavBlock.Children.OfType<RadioButton>())
-            {
-                radio.IsChecked = radio.Tag as string == subView;
-            }
-        }
-        finally
-        {
-            _suppressTabChecked = false;
-        }
-        if (GameFamilyTabs.Children.OfType<RadioButton>().FirstOrDefault() is { } first)
+        if (subView != "用户信息")
         {
             _suppressTabChecked = true;
             try
@@ -205,6 +189,7 @@ public partial class MainWindow : Window
         _launchSubView = null;
         DefaultRail.Visibility = Visibility.Visible;
         GameSelectRail.Visibility = Visibility.Collapsed;
+        UserInfoRail.Visibility = Visibility.Collapsed;
         SecondaryRail.Visibility = Visibility.Collapsed;
         BrandBlock.Visibility = Visibility.Visible;
         SubNavBlock.Visibility = Visibility.Collapsed;
@@ -239,6 +224,7 @@ public partial class MainWindow : Window
         BrandBlock.Visibility = Visibility.Visible;
         SubNavBlock.Visibility = Visibility.Collapsed;
         GameSelectRail.Visibility = Visibility.Collapsed;
+        UserInfoRail.Visibility = Visibility.Collapsed;
 
         if (isLaunch)
         {
