@@ -20,6 +20,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        ThemeService.Load();
         InitializeComponent();
         SelectPrimary("启动");
     }
@@ -79,7 +80,9 @@ public partial class MainWindow : Window
         {
             return;
         }
-        PrimaryContent.Content = new PlaceholderPage(_primary, section);
+        PrimaryContent.Content = section == "外观"
+            ? new AppearancePage()
+            : new PlaceholderPage(_primary, section);
     }
 
     private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

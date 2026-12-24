@@ -66,21 +66,28 @@
                             </Grid>
                         </Border>
 
-                        <!-- 正版 / 离线 切换 -->
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
-                            <RadioButton GroupName="LaunchMode" Style="{StaticResource ModeSegmentRadio}" Margin="0,0,10,0">
+                        <!-- 正版 / 离线 切换（上一版分段样式，黑白金图标） -->
+                        <Grid Margin="0,16,0,0" Height="34">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.ColumnSpan="2" CornerRadius="6" Background="#262C37" />
+                            <RadioButton Grid.Column="0" GroupName="LaunchMode" Style="{StaticResource ModeSegmentRadio}" Margin="2">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE73E;" Style="{StaticResource ModeIcon}" Margin="0,0,6,0"
+                                               VerticalAlignment="Center" />
                                     <TextBlock Text="正版" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton GroupName="LaunchMode" IsChecked="True" Style="{StaticResource ModeSegmentRadio}">
+                            <RadioButton Grid.Column="1" GroupName="LaunchMode" IsChecked="True" Style="{StaticResource ModeSegmentRadio}" Margin="2">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE72E;" Style="{StaticResource ModeIcon}" Margin="0,0,6,0"
+                                               VerticalAlignment="Center" />
                                     <TextBlock Text="离线" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                        </StackPanel>
+                        </Grid>
                     </StackPanel>
 
                     <!-- 账户头像（居中） -->

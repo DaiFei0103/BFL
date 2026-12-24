@@ -1,0 +1,36 @@
+<UserControl x:Class="BFL.Views.AppearancePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24,28,28">
+            <TextBlock Text="外观" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+            <TextBlock Text="主题配色调整，修改即时生效并自动保存" FontSize="12.5"
+                       Foreground="{StaticResource TextSecondary}" Margin="0,4,0,20" />
+
+            <!-- 预设主题 -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="预设主题" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                    <WrapPanel x:Name="PresetPanel" Margin="0,12,0,0" />
+                    <TextBlock Text="选择预设后会覆盖下方所有颜色，可再逐项微调" FontSize="11.5"
+                               Foreground="{StaticResource TextSecondary}" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- 自定义颜色 -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="自定义颜色" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                        <Button Grid.Column="1" Content="恢复默认" Style="{StaticResource SubtleButton}" Click="Reset_Click" />
+                    </Grid>
+                    <StackPanel x:Name="ColorRows" Margin="0,12,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

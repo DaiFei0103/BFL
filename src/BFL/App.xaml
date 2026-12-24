@@ -3,21 +3,37 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="RailBg" Color="#1B1F27" />
-        <SolidColorBrush x:Key="RailBorder" Color="#2C323E" />
-        <SolidColorBrush x:Key="TopBg" Color="#232833" />
-        <SolidColorBrush x:Key="ContentBg" Color="#F5F6F8" />
-        <SolidColorBrush x:Key="CardBg" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="CardBorder" Color="#E4E7EC" />
-        <SolidColorBrush x:Key="TextPrimary" Color="#1D2430" />
-        <SolidColorBrush x:Key="TextSecondary" Color="#6B7280" />
-        <SolidColorBrush x:Key="RailText" Color="#D7DCE5" />
-        <SolidColorBrush x:Key="RailTextDim" Color="#8A93A3" />
-        <SolidColorBrush x:Key="Accent" Color="#2B7BFF" />
-        <SolidColorBrush x:Key="AccentHover" Color="#1E6AE8" />
-        <SolidColorBrush x:Key="AccentSoft" Color="#E8F0FF" />
-        <SolidColorBrush x:Key="Success" Color="#22A06B" />
-        <SolidColorBrush x:Key="Warn" Color="#E0A100" />
+        <Color x:Key="RailBgColor">#1B1F27</Color>
+        <Color x:Key="RailBorderColor">#2C323E</Color>
+        <Color x:Key="TopBgColor">#232833</Color>
+        <Color x:Key="ContentBgColor">#F5F6F8</Color>
+        <Color x:Key="CardBgColor">#FFFFFF</Color>
+        <Color x:Key="CardBorderColor">#E4E7EC</Color>
+        <Color x:Key="TextPrimaryColor">#1D2430</Color>
+        <Color x:Key="TextSecondaryColor">#6B7280</Color>
+        <Color x:Key="RailTextColor">#D7DCE5</Color>
+        <Color x:Key="RailTextDimColor">#8A93A3</Color>
+        <Color x:Key="AccentColor">#2B7BFF</Color>
+        <Color x:Key="AccentHoverColor">#1E6AE8</Color>
+        <Color x:Key="AccentSoftColor">#E8F0FF</Color>
+        <Color x:Key="SuccessColor">#22A06B</Color>
+        <Color x:Key="WarnColor">#E0A100</Color>
+
+        <SolidColorBrush x:Key="RailBg" Color="{DynamicResource RailBgColor}" />
+        <SolidColorBrush x:Key="RailBorder" Color="{DynamicResource RailBorderColor}" />
+        <SolidColorBrush x:Key="TopBg" Color="{DynamicResource TopBgColor}" />
+        <SolidColorBrush x:Key="ContentBg" Color="{DynamicResource ContentBgColor}" />
+        <SolidColorBrush x:Key="CardBg" Color="{DynamicResource CardBgColor}" />
+        <SolidColorBrush x:Key="CardBorder" Color="{DynamicResource CardBorderColor}" />
+        <SolidColorBrush x:Key="TextPrimary" Color="{DynamicResource TextPrimaryColor}" />
+        <SolidColorBrush x:Key="TextSecondary" Color="{DynamicResource TextSecondaryColor}" />
+        <SolidColorBrush x:Key="RailText" Color="{DynamicResource RailTextColor}" />
+        <SolidColorBrush x:Key="RailTextDim" Color="{DynamicResource RailTextDimColor}" />
+        <SolidColorBrush x:Key="Accent" Color="{DynamicResource AccentColor}" />
+        <SolidColorBrush x:Key="AccentHover" Color="{DynamicResource AccentHoverColor}" />
+        <SolidColorBrush x:Key="AccentSoft" Color="{DynamicResource AccentSoftColor}" />
+        <SolidColorBrush x:Key="Success" Color="{DynamicResource SuccessColor}" />
+        <SolidColorBrush x:Key="Warn" Color="{DynamicResource WarnColor}" />
 
         <Style x:Key="NavTabRadio" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{StaticResource RailTextDim}" />
@@ -73,6 +89,17 @@
             </Setter>
         </Style>
 
+        <Style x:Key="ModeIcon" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#C8CDD6" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="11" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                    <Setter Property="Foreground" Value="#D4AF6A" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="ModeSegmentRadio" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{StaticResource RailTextDim}" />
             <Setter Property="FontSize" Value="13" />
@@ -88,7 +115,7 @@
                                 <Setter Property="Foreground" Value="{StaticResource RailText}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="Background" Value="#323846" />
                                 <Setter Property="Foreground" Value="#FFFFFF" />
                             </Trigger>
                         </ControlTemplate.Triggers>
