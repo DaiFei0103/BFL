@@ -120,9 +120,12 @@ public partial class MainWindow : Window
         {
             return;
         }
-        PrimaryContent.Content = section == "外观"
-            ? new AppearancePage()
-            : new PlaceholderPage(_primary, section);
+        PrimaryContent.Content = section switch
+        {
+            "外观" => new AppearancePage(),
+            "关于" => new AboutPage(),
+            _ => new PlaceholderPage(_primary, section),
+        };
     }
 
     private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

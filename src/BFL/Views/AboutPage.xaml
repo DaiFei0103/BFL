@@ -1,0 +1,16 @@
+<UserControl x:Class="BFL.Views.AboutPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24,28,28">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="BFL" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Text="Battlefield Launcher" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" />
+                    <TextBlock x:Name="VersionText" FontSize="13" Foreground="{DynamicResource TextPrimary}" Margin="0,18,0,0" />
+                    <TextBlock Text="开源协议：GPL-3.0-or-later" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
