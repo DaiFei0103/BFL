@@ -67,53 +67,57 @@
                         </Border>
 
                         <!-- 正版 / 离线 切换 -->
-                        <Grid Margin="0,14,0,0" Height="34">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.ColumnSpan="2" CornerRadius="6" Background="#262C37" />
-                            <RadioButton Grid.Column="0" Content="正版" GroupName="LaunchMode"
-                                         Style="{StaticResource ModeSegmentRadio}" Margin="2" />
-                            <RadioButton Grid.Column="1" Content="离线" GroupName="LaunchMode" IsChecked="True"
-                                         Style="{StaticResource ModeSegmentRadio}" Margin="2" />
-                        </Grid>
-
-                        <!-- 离线账户 -->
-                        <Border Margin="0,16,0,0" Padding="10" CornerRadius="8" Background="#232936">
-                            <StackPanel Orientation="Horizontal">
-                                <Border Width="34" Height="34" CornerRadius="17" Background="#3A4D6B">
-                                    <TextBlock Text="阿" Foreground="#FFFFFF" FontSize="15" FontWeight="SemiBold"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="倔强的阿飞" Foreground="{StaticResource RailText}" FontSize="13" FontWeight="Medium" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                        <Ellipse Width="6" Height="6" Fill="{StaticResource Success}" VerticalAlignment="Center" />
-                                        <TextBlock Text="离线账户" Foreground="{StaticResource RailTextDim}" FontSize="10.5" Margin="5,0,0,0" />
-                                    </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                            <RadioButton GroupName="LaunchMode" Style="{StaticResource ModeSegmentRadio}" Margin="0,0,10,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="正版" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
+                            </RadioButton>
+                            <RadioButton GroupName="LaunchMode" IsChecked="True" Style="{StaticResource ModeSegmentRadio}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="离线" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
                     </StackPanel>
 
-                    <!-- 主操作区 -->
-                    <StackPanel Grid.Row="1" Margin="16,20,16,0">
-                        <Button Style="{StaticResource PrimaryButton}" Height="64" Padding="12,0" ToolTip="待实现">
+                    <!-- 账户头像（居中） -->
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Border Width="58" Height="58" CornerRadius="14" Background="#3A4D6B"
+                                HorizontalAlignment="Center">
+                            <TextBlock Text="阿" Foreground="#FFFFFF" FontSize="24" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="倔强的阿飞" Foreground="{StaticResource RailText}" FontSize="14"
+                                   FontWeight="Medium" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                            <Ellipse Width="6" Height="6" Fill="{StaticResource Success}" VerticalAlignment="Center" />
+                            <TextBlock Text="离线账户" Foreground="{StaticResource RailTextDim}" FontSize="11" Margin="5,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- 底部主操作（PCL 风格） -->
+                    <StackPanel Grid.Row="2" Margin="16,0,16,16">
+                        <Button Style="{StaticResource LaunchPrimaryButton}" Height="56" ToolTip="待实现">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="启动离线游戏" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock Text="战地 1 · 未选择版本" FontSize="11" Opacity="0.85" Margin="0,3,0,0" HorizontalAlignment="Center" />
+                                <TextBlock Text="启动游戏" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Accent}" HorizontalAlignment="Center" />
+                                <TextBlock Text="战地 1 · 未选择版本" FontSize="11"
+                                           Foreground="{StaticResource TextSecondary}" Margin="0,3,0,0" HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
-
-                        <RadioButton Content="版本选择" GroupName="RailEntry" Style="{StaticResource RailItemRadio}" Margin="12,16,12,2" />
-                        <RadioButton Content="版本设置" GroupName="RailEntry" Style="{StaticResource RailItemRadio}" Margin="12,2,12,2" />
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Content="版本选择" Style="{StaticResource VersionSmallButton}" Height="34" />
+                            <Button Grid.Column="2" Content="版本设置" Style="{StaticResource VersionSmallButton}" Height="34" />
+                        </Grid>
                     </StackPanel>
-
-                    <!-- 底部免责声明 -->
-                    <Border Grid.Row="2" BorderBrush="{StaticResource RailBorder}" BorderThickness="0,1,0,0" Padding="16,12">
-                        <TextBlock Text="免责声明" Foreground="{StaticResource RailTextDim}" FontSize="11.5" Cursor="Hand" />
-                    </Border>
                 </Grid>
 
                 <!-- A 区 · 二级标签页 -->
@@ -121,11 +125,10 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock x:Name="SecondaryTitle" Grid.Row="0" Text="模块" Foreground="#FFFFFF"
                                FontSize="17" FontWeight="SemiBold" Margin="20,20,16,16" />
-                    <ItemsControl x:Name="SecondaryTabs" Grid.Row="1" Margin="0,0,0,0">
+                    <ItemsControl x:Name="SecondaryTabs" Grid.Row="1">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <RadioButton Content="{Binding}" GroupName="SecondaryTab"
@@ -134,9 +137,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Border Grid.Row="2" BorderBrush="{StaticResource RailBorder}" BorderThickness="0,1,0,0" Padding="16,12">
-                        <TextBlock Text="免责声明" Foreground="{StaticResource RailTextDim}" FontSize="11.5" Cursor="Hand" />
-                    </Border>
                 </Grid>
             </Grid>
         </Border>
@@ -154,23 +154,49 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Stretch">
-                        <RadioButton Tag="启动" Content="启动" GroupName="PrimaryTab" IsChecked="True"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked" />
-                        <RadioButton Tag="修改器" Content="修改器" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked" />
-                        <RadioButton Tag="联机" Content="联机" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked" />
-                        <RadioButton Tag="下载" Content="下载" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked" />
-                        <RadioButton Tag="设置" Content="设置" GroupName="PrimaryTab"
-                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                        <RadioButton Tag="启动" GroupName="PrimaryTab" IsChecked="True"
+                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="启动" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Tag="修改器" GroupName="PrimaryTab"
+                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="修改器" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Tag="联机" GroupName="PrimaryTab"
+                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE770;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="联机" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Tag="下载" GroupName="PrimaryTab"
+                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="下载" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Tag="设置" GroupName="PrimaryTab"
+                                     Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="设置" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource WindowButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="最小化" />
-                        <Button Style="{StaticResource WindowButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="最大化" />
-                        <Button Style="{StaticResource WindowButton}" Content="&#xE8B7;" Click="Close_Click" ToolTip="关闭" />
+                        <Button Style="{StaticResource WindowButton}" Content="&#xE711;" Click="Close_Click" ToolTip="关闭" />
                     </StackPanel>
                 </Grid>
             </Border>

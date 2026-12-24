@@ -12,7 +12,7 @@ public partial class MainWindow : Window
         ["修改器"] = ["热注入", "参数预设", "运行日志"],
         ["联机"] = ["房间", "服务器", "联机设置"],
         ["下载"] = ["环境检测", "组件下载", "版本更新"],
-        ["设置"] = ["通用", "外观", "路径", "关于"],
+        ["设置"] = ["通用", "外观", "路径", "免责声明", "关于"],
     };
 
     private string _primary = "启动";
@@ -91,9 +91,6 @@ public partial class MainWindow : Window
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void Maximize_Click(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
