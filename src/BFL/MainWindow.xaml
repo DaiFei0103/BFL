@@ -28,18 +28,24 @@
             </Image.Effect>
         </Image>
 
-        <!-- B 区：全宽顶部栏（含原 A 区顶部 52px），左侧放软件名，右侧黑白金徽标 -->
+        <!-- B 区：全宽顶部栏（含原 A 区顶部 52px），最左放黑白金徽标与软件名，最右窗口按钮 -->
         <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{DynamicResource TopBg}"
                 MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="252" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="20,0,0,0">
-                    <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
-                    <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0">
+                    <!-- 黑白金 BFL 徽标：与上下及左边距等距（11px） -->
+                    <Image Source="pack://application:,,,/Assets/bfl_logo.png"
+                           Width="30" Height="30" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
+                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
@@ -84,11 +90,6 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource WindowButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="最小化" />
                     <Button Style="{StaticResource WindowButton}" Content="&#xE711;" Click="Close_Click" ToolTip="关闭" />
-                    <!-- 黑白金 BFL 徽标：与上下及右边距等距（11px） -->
-                    <Image Source="pack://application:,,,/Assets/bfl_logo.png"
-                           Width="30" Height="30" Margin="12,0,11,0"
-                           VerticalAlignment="Center"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
                 </StackPanel>
             </Grid>
         </Border>
