@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -26,6 +27,8 @@ public partial class MainWindow : Window
         [GameFamily.BF5] = "战地 5",
     };
 
+    private static readonly string[] ArchiveSections = ["玩家信息", "步兵档案", "载具档案", "武器精通", "功勋成绩"];
+
     private readonly Style _railItemStyle;
     private readonly ProfileState _state;
     private readonly ModState _modState;
@@ -34,8 +37,10 @@ public partial class MainWindow : Window
     private string _primary = "启动";
     private string? _launchSubView;
     private string _versionSettingsSection = "概览";
-    private string? _archivePlayer;
+    private string _archiveSection = "玩家信息";
     private GameFamily _selectedFamily = GameFamily.BF1;
+    private PlayerIdentity? _identity;
+    private DateTime _lastIdentityCheck = DateTime.MinValue;
     private int _wallpaperVersion = -1;
     private int _wallpaperClarity = -1;
     private bool _initialized;
@@ -51,10 +56,25 @@ public partial class MainWindow : Window
         SelectPrimary("启动");
         ThemeService.Changed += ApplyThemeVisuals;
         ApplyThemeVisuals();
+        Activated += Window_Activated;
         _initialized = true;
+        UpdateIdentity(true);
+        UpdateLaunchSubtitle();
     }
 
     private void Window_SourceInitialized(object? sender, EventArgs e) => GlassService.Attach(this);
+
+    // 窗口重新获得焦点时低成本复查存档变化，使外部修改后的 ID 立即反映到头像区
+    private void Window_Activated(object? sender, EventArgs e)
+    {
+        if (!_initialized) return;
+        var before = _identity?.Signature;
+        UpdateIdentity();
+        if (_identity?.Signature != before && _launchSubView == "用户信息")
+        {
+            ShowLaunchSubContent();
+        }
+    }
 
     private void ApplyThemeVisuals()
     {
@@ -130,16 +150,74 @@ public partial class MainWindow : Window
         }
         _selectedFamily = family;
         _launchHint = null;
+        UpdateIdentity(true);
         UpdateLaunchSubtitle();
         ShowLaunchSubContent();
+    }
+
+    private void UpdateIdentity(bool force = false)
+    {
+        if (!force && DateTime.UtcNow - _lastIdentityCheck < TimeSpan.FromMilliseconds(400))
+        {
+            return;
+        }
+        _lastIdentityCheck = DateTime.UtcNow;
+        var identity = PlayerIdentityService.Resolve(ResolveProfile(_selectedFamily));
+        _identity = identity;
+        RefreshAvatarDisplay();
+    }
+
+    private void RefreshAvatarDisplay()
+    {
+        var cfg = AvatarStore.Get(AvatarStore.Load(), _selectedFamily, _identity?.Name);
+        AvatarInitial.Text = _identity?.Initial ?? "—";
+        var showImage = cfg.Mode == "Image" && File.Exists(cfg.ImagePath);
+        if (showImage)
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.UriSource = new Uri(cfg.ImagePath);
+                bmp.EndInit();
+                AvatarImage.Source = bmp;
+            }
+            catch
+            {
+                showImage = false;
+                AvatarImage.Source = null;
+            }
+        }
+        else
+        {
+            AvatarImage.Source = null;
+        }
+        AvatarImage.Visibility = showImage ? Visibility.Visible : Visibility.Collapsed;
+        AvatarInitial.Visibility = showImage ? Visibility.Collapsed : Visibility.Visible;
+        AvatarBox.Background = ThemeService.IsValidHex(cfg.AccentHex)
+            ? new SolidColorBrush(ThemeService.ColorFromHex(cfg.AccentHex))
+            : new SolidColorBrush(ThemeService.ColorFromHex("#3A4D6B"));
+
+        IdentityName.Text = _identity?.Name ?? "未检测到玩家 ID";
+        IdentityStatus.Text = _identity is null
+            ? "未读取到存档"
+            : $"{FamilyNames[_selectedFamily]} · 离线账户";
+        IdentityName.ToolTip = _identity is null
+            ? "未从当前版本存档中检测到玩家 ID"
+            : PlayerIdentityService.DescribeSource(_identity);
     }
 
     private void UpdateLaunchSubtitle()
     {
         var hasProfile = _state.Profiles.Any(p => p.Family == _selectedFamily);
-        var suffix = _launchHint ?? (hasProfile ? "已配置" : "未选择版本");
+        var suffix = _launchHint ?? (hasProfile ? "已配置" : _identity is not null ? "已读取档案" : "未选择版本");
         LaunchSubtitle.Text = $"{FamilyNames[_selectedFamily]} · {suffix}";
     }
+
+    private GameProfile ResolveProfile(GameFamily family) =>
+        _state.Profiles.FirstOrDefault(p => p.Family == family)
+        ?? new GameProfile { Family = family, Name = FamilyNames[family] };
 
     private LaunchPage GetLaunchPage() => _launchPage ??= new LaunchPage();
 
@@ -156,8 +234,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
-                ?? new GameProfile { Family = _selectedFamily, Name = familyName };
+            var profile = ResolveProfile(_selectedFamily);
             result = LaunchService.Launch(profile, offline);
             if (result.Started)
             {
@@ -181,17 +258,26 @@ public partial class MainWindow : Window
         {
             return;
         }
-        VersionSettingsName.Text = FamilyNames[_selectedFamily];
         if (_launchSubView == "用户信息")
         {
-            var bf5 = _state.Profiles.FirstOrDefault(p => p.Family == GameFamily.BF5)
-                ?? new GameProfile { Family = GameFamily.BF5, Name = FamilyNames[GameFamily.BF5] };
-            PrimaryContent.Content = new PlayerProfilePage(bf5, _archivePlayer,
-                BuildUserInfoRail, () => EnterLaunchSubView("版本选择"));
+            PrimaryContent.Content = new PlayerProfilePage(
+                ResolveProfile(_selectedFamily),
+                _selectedFamily,
+                _archiveSection,
+                identity =>
+                {
+                    if (identity?.Signature != _identity?.Signature)
+                    {
+                        _identity = identity;
+                        RefreshAvatarDisplay();
+                        UpdateLaunchSubtitle();
+                    }
+                },
+                () => EnterLaunchSubView("版本选择"),
+                RefreshAvatarDisplay);
             return;
         }
-        var profile = _state.Profiles.FirstOrDefault(p => p.Family == _selectedFamily)
-            ?? new GameProfile { Family = _selectedFamily, Name = FamilyNames[_selectedFamily] };
+        var profile = ResolveProfile(_selectedFamily);
         if (_launchSubView == "版本设置")
         {
             SelectVersionSettingsSection(profile);
@@ -230,6 +316,7 @@ public partial class MainWindow : Window
             _state.Profiles.Add(profile);
         }
         ProfileStore.Save(_state);
+        UpdateIdentity(true);
         UpdateLaunchSubtitle();
     }
 
@@ -239,45 +326,29 @@ public partial class MainWindow : Window
 
     private void UserInfo_Click(object sender, MouseButtonEventArgs e) => EnterLaunchSubView("用户信息");
 
-    private void BuildUserInfoRail(IReadOnlyList<Bf5PlayerStats> players)
+    private void BuildArchiveSections()
     {
-        UserInfoTabs.Children.Clear();
-        var header = new TextBlock
-        {
-            Text = "战地 5 · 离线连队档案",
-            Foreground = (Brush)FindResource("RailTextDim"),
-            FontSize = 11.5,
-            Margin = new Thickness(20, 0, 16, 10),
-        };
-        UserInfoTabs.Children.Add(header);
-
-        if (players.Count == 0)
-        {
-            UserInfoTabs.Children.Add(new TextBlock
-            {
-                Text = "暂无玩家档案",
-                Foreground = (Brush)FindResource("RailTextDim"),
-                FontSize = 12,
-                Margin = new Thickness(20, 4, 16, 0),
-            });
-            return;
-        }
-
+        UserInfoSections.Children.Clear();
         _suppressTabChecked = true;
         try
         {
-            foreach (var player in players)
+            foreach (var section in ArchiveSections)
             {
                 var radio = new RadioButton
                 {
                     Style = _railItemStyle,
-                    GroupName = "ArchivePlayer",
-                    Tag = player.Name,
-                    Content = player.Name,
-                    IsChecked = player.Name == _archivePlayer,
+                    GroupName = "ArchiveSection",
+                    Tag = section,
+                    Content = section,
+                    IsChecked = section == _archiveSection,
                 };
-                radio.Checked += ArchivePlayer_Checked;
-                UserInfoTabs.Children.Add(radio);
+                radio.Checked += ArchiveSection_Checked;
+                UserInfoSections.Children.Add(radio);
+            }
+            if (UserInfoSections.Children.OfType<RadioButton>().All(r => r.IsChecked != true) &&
+                UserInfoSections.Children.Count > 0)
+            {
+                ((RadioButton)UserInfoSections.Children[0]).IsChecked = true;
             }
         }
         finally
@@ -286,11 +357,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ArchivePlayer_Checked(object sender, RoutedEventArgs e)
+    private void ArchiveSection_Checked(object sender, RoutedEventArgs e)
     {
-        if (_initialized && !_suppressTabChecked && sender is RadioButton { Tag: string name })
+        if (_initialized && !_suppressTabChecked && sender is RadioButton { Tag: string section })
         {
-            _archivePlayer = name;
+            _archiveSection = section;
             ShowLaunchSubContent();
         }
     }
@@ -331,6 +402,11 @@ public partial class MainWindow : Window
                 _suppressTabChecked = false;
             }
         }
+        else if (subView == "用户信息")
+        {
+            UpdateIdentity(true);
+            BuildArchiveSections();
+        }
         UpdateLaunchSubtitle();
         ShowLaunchSubContent();
     }
@@ -346,6 +422,7 @@ public partial class MainWindow : Window
         BrandBlock.Visibility = Visibility.Visible;
         SubNavBlock.Visibility = Visibility.Collapsed;
         SubBackButton.Visibility = Visibility.Collapsed;
+        UpdateIdentity(true);
         UpdateLaunchSubtitle();
         PrimaryContent.Content = GetLaunchPage();
     }
@@ -386,6 +463,7 @@ public partial class MainWindow : Window
             _launchSubView = null;
             DefaultRail.Visibility = Visibility.Visible;
             SecondaryRail.Visibility = Visibility.Collapsed;
+            UpdateIdentity(true);
             UpdateLaunchSubtitle();
             PrimaryContent.Content = GetLaunchPage();
             return;

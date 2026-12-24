@@ -184,19 +184,26 @@
                         </Grid>
                     </StackPanel>
 
-                    <!-- 账户头像（居中） -->
+                    <!-- 账户头像（居中）：显示当前版本存档中的活体玩家 ID -->
                     <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
                                 Cursor="Hand" MouseLeftButtonUp="UserInfo_Click">
-                        <Border Width="58" Height="58" CornerRadius="14" Background="#3A4D6B"
-                                HorizontalAlignment="Center">
-                            <TextBlock Text="阿" Foreground="#FFFFFF" FontSize="24" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border x:Name="AvatarBox" Width="58" Height="58" CornerRadius="14" Background="#3A4D6B"
+                                HorizontalAlignment="Center" ClipToBounds="True">
+                            <Grid>
+                                <Image x:Name="AvatarImage" Stretch="UniformToFill" Visibility="Collapsed" />
+                                <TextBlock x:Name="AvatarInitial" Text="—" Foreground="#FFFFFF" FontSize="24"
+                                           FontWeight="SemiBold" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Grid>
                         </Border>
-                        <TextBlock Text="倔强的阿飞" Foreground="{DynamicResource RailText}" FontSize="14"
-                                   FontWeight="Medium" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                        <TextBlock x:Name="IdentityName" Text="未检测到玩家 ID"
+                                   Foreground="{DynamicResource RailText}" FontSize="14"
+                                   FontWeight="Medium" HorizontalAlignment="Center" Margin="0,12,0,0"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="220" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
                             <Ellipse Width="6" Height="6" Fill="{DynamicResource Success}" VerticalAlignment="Center" />
-                            <TextBlock Text="离线账户" Foreground="{DynamicResource RailTextDim}" FontSize="11" Margin="5,0,0,0" />
+                            <TextBlock x:Name="IdentityStatus" Text="离线账户"
+                                       Foreground="{DynamicResource RailTextDim}" FontSize="11" Margin="5,0,0,0" />
                         </StackPanel>
                     </StackPanel>
 
@@ -231,24 +238,19 @@
 
                 <!-- A 区 · 版本设置：基于「版本选择」当前所选版本的子页签 -->
                 <Grid x:Name="VersionSettingsRail" Visibility="Collapsed">
-                    <StackPanel Margin="0,16,0,0">
-                        <TextBlock x:Name="VersionSettingsName" Text="战地 1"
-                                   Foreground="{DynamicResource RailTextDim}"
-                                   FontSize="11.5" Margin="20,0,16,10" />
-                        <StackPanel x:Name="VersionSettingsTabs">
-                            <RadioButton Content="概览" GroupName="VersionSettingsTab"
-                                         Style="{StaticResource RailItemRadio}"
-                                         Checked="VersionSettingsTab_Checked" />
-                            <RadioButton Content="Mod 管理" GroupName="VersionSettingsTab"
-                                         Style="{StaticResource RailItemRadio}"
-                                         Checked="VersionSettingsTab_Checked" />
-                        </StackPanel>
+                    <StackPanel x:Name="VersionSettingsTabs" Margin="0,16,0,0">
+                        <RadioButton Content="概览" GroupName="VersionSettingsTab"
+                                     Style="{StaticResource RailItemRadio}"
+                                     Checked="VersionSettingsTab_Checked" />
+                        <RadioButton Content="Mod 管理" GroupName="VersionSettingsTab"
+                                     Style="{StaticResource RailItemRadio}"
+                                     Checked="VersionSettingsTab_Checked" />
                     </StackPanel>
                 </Grid>
 
-                <!-- A 区 · 用户信息 / 档案玩家列表 -->
+                <!-- A 区 · 档案信息五个分区（随版本选择分流） -->
                 <Grid x:Name="UserInfoRail" Visibility="Collapsed">
-                    <StackPanel x:Name="UserInfoTabs" Margin="0,16,0,0" />
+                    <StackPanel x:Name="UserInfoSections" Margin="0,16,0,0" />
                 </Grid>
 
                 <!-- A 区 · 二级标签页 -->

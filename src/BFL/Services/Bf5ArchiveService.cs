@@ -301,7 +301,7 @@ public static class Bf5ArchiveService
         var pct = isMax ? 100.0
             : Math.Clamp(Math.Round((double)(kills - prev) / Math.Max(1, next - prev) * 100, 0), 0, 99);
         var rankLabel = isDogtag
-            ? new[] { "未授勋", "铜牌狗牌", "银牌狗牌", "金牌狗牌" }[Math.Min(rank, 3)]
+            ? $"战斗等级 {rank}/{maxRank}"
             : isMax
                 ? (maxRank == 10 ? "黄金精通 MAX" : "载具满级精通")
                 : $"Rank {rank}/{maxRank}";
@@ -338,9 +338,265 @@ public static class Bf5ArchiveService
         return trimmed.Replace('_', ' ');
     }
 
-    private static Dictionary<string, string> LoadChineseNames(string dataDirectory, string? baseDirectory)
+    public sealed record NameTables(
+        Dictionary<string, string> ItemNames,
+        Dictionary<string, string> Faction,
+        Dictionary<string, string> Class,
+        Dictionary<string, string> Slot,
+        Dictionary<string, string> Skin,
+        Dictionary<(string, bool), string> CombatRole);
+
+    /// <summary>读取 preset.txt 中的兵种配装（只读）。</summary>
+    public static IReadOnlyList<Bf5KitInfo> LoadKits(string? dataDirectory, string? baseDirectory = null)
     {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var dir = dataDirectory ?? ResolveDataDirectory(new GameProfile { Family = GameFamily.BF5 });
+        if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return [];
+        var presetPath = Path.Combine(dir, "preset.txt");
+        if (!File.Exists(presetPath)) return [];
+
+        var tables = LoadNameTables(dir, baseDirectory);
+        var buckets = new Dictionary<(string Player, string Kit), KitBucket>();
+        foreach (var line in File.ReadLines(presetPath))
+        {
+            var parts = line.Split('\t');
+            if (parts.Length < 3) continue;
+            var kind = parts[0].Trim();
+            var player = parts[1].Trim();
+            var kit = parts[2].Trim();
+            if (player.Length == 0 || kit.Length == 0) continue;
+            var key = (player, kit);
+            if (!buckets.TryGetValue(key, out var bucket))
+            {
+                bucket = new KitBucket();
+                buckets[key] = bucket;
+            }
+            switch (kind)
+            {
+                case "WK" when parts.Length >= 5:
+                    int.TryParse(parts[3].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var slot);
+                    var path = parts[4].Trim();
+                    var weaponKey = path.Split('/').LastOrDefault() ?? path;
+                    bucket.Weapons[slot] = (weaponKey, path);
+                    break;
+                case "KK" when parts.Length >= 4:
+                    bucket.Skin = parts[3].Trim();
+                    break;
+                case "CK" when parts.Length >= 4:
+                    bucket.CombatRoleNumber = parts[3].Trim();
+                    break;
+                case "SK" when parts.Length >= 4 && !bucket.Sights.Contains(parts[3].Trim()):
+                    bucket.Sights.Add(parts[3].Trim());
+                    break;
+                case "SPK" when parts.Length >= 4:
+                    foreach (var spec in parts[3].Split(','))
+                    {
+                        var label = spec.Split('|').LastOrDefault()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(label) && !bucket.Specializations.Contains(label))
+                        {
+                            bucket.Specializations.Add(label);
+                        }
+                    }
+                    break;
+                case "PK" when parts.Length >= 5:
+                    bucket.Attachments.Add($"{parts[3].Trim()}={parts[4].Trim()}");
+                    break;
+            }
+        }
+
+        return buckets.OrderBy(kv => kv.Key.Player, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(kv => kv.Key.Kit, StringComparer.OrdinalIgnoreCase)
+            .Select(kv => BuildKit(kv.Key.Player, kv.Key.Kit, kv.Value, tables))
+            .ToList();
+    }
+
+    private sealed class KitBucket
+    {
+        public Dictionary<int, (string Key, string Path)> Weapons { get; } = [];
+        public string Skin { get; set; } = string.Empty;
+        public string? CombatRoleNumber { get; set; }
+        public List<string> Sights { get; } = [];
+        public List<string> Specializations { get; } = [];
+        public List<string> Attachments { get; } = [];
+    }
+
+    private static Bf5KitInfo BuildKit(string player, string kitKey, KitBucket bucket, NameTables tables)
+    {
+        var tokens = kitKey.Split('_', StringSplitOptions.RemoveEmptyEntries);
+        var factionRaw = tokens.FirstOrDefault() ?? string.Empty;
+        var teamKey = tables.Faction.Keys.FirstOrDefault(k =>
+            (k.Equals("ALLIED", StringComparison.OrdinalIgnoreCase) || k.Equals("AXIS", StringComparison.OrdinalIgnoreCase)) &&
+            kitKey.StartsWith(k, StringComparison.OrdinalIgnoreCase));
+        var team = teamKey is not null && tables.Faction.TryGetValue(teamKey, out var fz) ? fz : factionRaw;
+        var nation = tokens.LastOrDefault() is { } suffix && tables.Faction.TryGetValue(suffix, out var sz)
+            ? sz : string.Empty;
+        var faction = string.IsNullOrEmpty(nation) || nation == team
+            ? team
+            : $"{team} · {nation}";
+        // 配装键形如 AlliedMedic_Base_CombatRole2_US，兵种嵌在阵营前缀中
+        var classRaw = tables.Class.Keys
+            .FirstOrDefault(c => kitKey.Contains(c, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+        var className = tables.Class.TryGetValue(classRaw, out var cz) ? cz : classRaw;
+        var isCombatRole = kitKey.Contains("CombatRole2", StringComparison.OrdinalIgnoreCase);
+        var role = tables.CombatRole.TryGetValue((classRaw, isCombatRole), out var rz)
+            ? rz
+            : isCombatRole ? "战斗角色" : "基础兵种";
+        var skin = tables.Skin.TryGetValue(bucket.Skin, out var skinZh) ? skinZh : bucket.Skin;
+
+        var slots = bucket.Weapons.OrderBy(kv => kv.Key).Select(kv =>
+        {
+            var slotName = tables.Slot.TryGetValue(kv.Key.ToString(CultureInfo.InvariantCulture), out var sn)
+                ? sn : $"槽位 {kv.Key}";
+            return new Bf5KitSlot(
+                kv.Key,
+                slotName,
+                kv.Value.Key,
+                ResolveName(kv.Value.Key, tables.ItemNames),
+                string.Join(" / ", bucket.Sights.Take(2)),
+                skin,
+                bucket.Specializations);
+        }).ToList();
+
+        return new Bf5KitInfo(player, kitKey, faction, className, role, skin, bucket.CombatRoleNumber, slots);
+    }
+
+    /// <summary>载具按游戏内类型分类。</summary>
+    public static string VehicleCategory(string rawKey)
+    {
+        if (rawKey.Contains("Airplane", StringComparison.OrdinalIgnoreCase)) return "战机";
+        if (rawKey.Contains("Tank", StringComparison.OrdinalIgnoreCase) ||
+            rawKey.Contains("Halftrack", StringComparison.OrdinalIgnoreCase)) return "装甲车辆";
+        if (rawKey.Contains("Stationary", StringComparison.OrdinalIgnoreCase)) return "固定武备";
+        if (rawKey.Contains("Towable", StringComparison.OrdinalIgnoreCase)) return "拖曳火炮";
+        return "其他载具";
+    }
+
+    /// <summary>从 company_catalog.json 只读统计可用载具数量（按阵营编号）。</summary>
+    public static IReadOnlyDictionary<string, int> LoadVehicleCatalogCounts(string? dataDirectory)
+    {
+        var dir = dataDirectory ?? ResolveDataDirectory(new GameProfile { Family = GameFamily.BF5 });
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(dir)) return result;
+        var path = Path.Combine(dir, "company_catalog.json");
+        if (!File.Exists(path)) return result;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            if (doc.RootElement.TryGetProperty("vehicles", out var vehicles) &&
+                vehicles.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in vehicles.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        result[prop.Name] = prop.Value.GetArrayLength();
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // 目录文件损坏时忽略
+        }
+        return result;
+    }
+
+    /// <summary>只汇总 BF5 离线连队真实存在的成绩，不生成游戏内没有的勋章。</summary>
+    public static IReadOnlyList<Bf5HonourItem> BuildHonours(Bf5PlayerStats player, IReadOnlyList<Bf5KitInfo> kits)
+    {
+        var list = new List<Bf5HonourItem>();
+        int Count(string key) => player.Items.FirstOrDefault(i =>
+            i.RawKey.Equals(key, StringComparison.OrdinalIgnoreCase))?.Kills ?? 0;
+        var melee = Count("Melee");
+        var roadKill = Count("RoadKill");
+        var explosion = Count("Explosion");
+        list.Add(new Bf5HonourItem("近战与特殊击杀",
+            $"近战 {melee} · 载具碾压 {roadKill} · 爆炸伤害 {explosion}（仅汇总 mastery.txt 原始计数，不虚构勋章等级）",
+            $"{melee + roadKill + explosion}",
+            melee + roadKill + explosion));
+
+        var maxed = player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0);
+        list.Add(new Bf5HonourItem("满级精通",
+            $"{maxed} 项达到最高精通等级 / 共 {player.Items.Count} 项记录",
+            maxed > 0 ? "MAX" : "进度中",
+            maxed));
+
+        var classes = kits.Where(k => k.Player == player.Name)
+            .Select(k => k.ClassName).Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        list.Add(new Bf5HonourItem("兵种配装覆盖",
+            $"{kits.Count(k => k.Player == player.Name)} 套配装 · {classes.Count} 个兵种（{string.Join(" / ", classes)}）",
+            $"{classes.Count}/4",
+            kits.Count(k => k.Player == player.Name)));
+
+        var top = player.Items.OrderByDescending(i => i.Kills).FirstOrDefault();
+        if (top is not null)
+        {
+            list.Add(new Bf5HonourItem("最高击杀条目",
+                $"{top.DisplayName} · {top.Kills} 击杀 / {top.Headshots} 爆头",
+                top.RankLabel,
+                top.Kills));
+        }
+        list.Add(new Bf5HonourItem("总击杀与爆头",
+            $"{player.TotalKills} 击杀 · {player.TotalHeadshots} 爆头（{player.HeadshotRate:0.0}%）",
+            $"{player.HeadshotRate:0.0}%",
+            player.TotalKills));
+        return list;
+    }
+
+    private static NameTables LoadNameTables(string dataDirectory, string? baseDirectory)
+    {
+        var itemNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var faction = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var cls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var slot = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var skin = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var combatRole = new Dictionary<(string, bool), string>();
+
+        var path = ResolveNamesPath(dataDirectory, baseDirectory);
+        if (path is null)
+        {
+            return new NameTables(itemNames, faction, cls, slot, skin, combatRole);
+        }
+        try
+        {
+            var text = File.ReadAllText(path);
+            foreach (var (section, target) in new[]
+                     {
+                         ("WEAPON_ZH", itemNames), ("VEHICLE_ZH", itemNames), ("ELITE_ZH", itemNames),
+                         ("FACTION_ZH", faction), ("CLASS_ZH", cls),
+                         ("WEAPON_SLOT_ZH", slot), ("SKIN_ZH", skin),
+                     })
+            {
+                var start = text.IndexOf(section + " = {", StringComparison.Ordinal);
+                if (start < 0) continue;
+                var end = text.IndexOf("\n}", start, StringComparison.Ordinal);
+                if (end < 0) end = Math.Min(text.Length, start + 40000);
+                foreach (Match m in DictPair.Matches(text[start..end]))
+                {
+                    target[m.Groups[1].Value] = m.Groups[2].Value;
+                }
+            }
+            var crStart = text.IndexOf("COMBAT_ROLE_ZH = {", StringComparison.Ordinal);
+            if (crStart >= 0)
+            {
+                var crEnd = text.IndexOf("\n}", crStart, StringComparison.Ordinal);
+                if (crEnd < 0) crEnd = Math.Min(text.Length, crStart + 8000);
+                var tuplePair = new Regex(@"\(\s*""([^""]+)""\s*,\s*(True|False)\s*\)\s*:\s*""([^""]+)""", RegexOptions.Compiled);
+                foreach (Match m in tuplePair.Matches(text[crStart..crEnd]))
+                {
+                    combatRole[(m.Groups[1].Value, m.Groups[2].Value == "True")] = m.Groups[3].Value;
+                }
+            }
+        }
+        catch
+        {
+            // 译名文件不可读时退回原始键名
+        }
+        return new NameTables(itemNames, faction, cls, slot, skin, combatRole);
+    }
+
+    private static string? ResolveNamesPath(string dataDirectory, string? baseDirectory)
+    {
         var explicitProbes = new List<string>();
         if (!string.IsNullOrWhiteSpace(baseDirectory))
         {
@@ -398,29 +654,11 @@ public static class Bf5ArchiveService
                 catch { }
             }
         }
-        if (found is null) return map;
-
-        try
-        {
-            var text = File.ReadAllText(found);
-            foreach (var section in new[] { "WEAPON_ZH", "VEHICLE_ZH" })
-            {
-                var start = text.IndexOf(section + " = {", StringComparison.Ordinal);
-                if (start < 0) continue;
-                var end = text.IndexOf("\n}", start, StringComparison.Ordinal);
-                if (end < 0) end = Math.Min(text.Length, start + 40000);
-                foreach (Match m in DictPair.Matches(text[start..end]))
-                {
-                    map[m.Groups[1].Value] = m.Groups[2].Value;
-                }
-            }
-        }
-        catch
-        {
-            // 译名文件不可读时退回原始键名
-        }
-        return map;
+        return found;
     }
+
+    private static Dictionary<string, string> LoadChineseNames(string dataDirectory, string? baseDirectory) =>
+        LoadNameTables(dataDirectory, baseDirectory).ItemNames;
 
     private static string Normalize(string s) =>
         new string(s.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
