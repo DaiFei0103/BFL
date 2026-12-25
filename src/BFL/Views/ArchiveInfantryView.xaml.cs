@@ -167,7 +167,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.35, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var maxH = Math.Max(300, (Window.GetWindow(this)?.ActualHeight ?? 1000) - 620);
+        var maxH = Math.Max(340, (Window.GetWindow(this)?.ActualHeight ?? 1000) - 580);
         var left = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = maxH,
             Content = BuildLeftPanel(kit) };
@@ -385,22 +385,22 @@ public sealed partial class ArchiveInfantryView : UserControl
         var selectedIndices = new HashSet<int>(
             w.SpecTree.Where(n => selectedGuids.Contains(n.UnlockGuid)).Select(n => n.Index));
 
-        var box = LoadoutUi.SectionBox("4 层专长树（每层 1 项 · 数值实时预览 · 只读展示）",
-            $"已选 {selectedIndices.Count} / 4 层", top: 0);
+        var box = LoadoutUi.SectionBox("4 层专长", $"已选 {selectedIndices.Count} / 4 层", top: 0);
         var body = LoadoutUi.Body(box);
 
         foreach (var tier in w.SpecTree.Select(n => n.Tier).Distinct().OrderBy(t => t))
         {
-            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 6) };
-            row.Children.Add(ArchiveUi.Text($"第 {tier + 1} 层", 10.5, "TextSecondary", bold: true,
-                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 10, 0)));
+            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
+            row.Children.Add(ArchiveUi.Text($"第 {tier + 1} 层", 11, "TextSecondary", bold: true,
+                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 12, 0)));
             foreach (var node in w.SpecTree.Where(n => n.Tier == tier).OrderBy(n => n.Col))
             {
                 var locked = node.Parents.Count > 0 && !node.Parents.Any(selectedIndices.Contains);
                 row.Children.Add(LoadoutUi.Tile(node.Name, node.Desc, node.ImageUrl,
                     selectedIndices.Contains(node.Index), () => ToggleSpec(node), locked: locked,
-                    tileWidth: 152, tileHeight: 62, iconWidth: 52, iconHeight: 26,
-                    tooltip: $"{node.Name}：{node.Desc}"));
+                    tileWidth: 206, tileHeight: 96, iconWidth: 62, iconHeight: 30,
+                    tooltip: $"{node.Name}：{node.Desc}",
+                    wrapSubtitle: true, titleSize: 11.5, subtitleSize: 10));
             }
             body.Children.Add(row);
         }
@@ -476,7 +476,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
         wrap.Children.Add(LoadoutUi.Tile("默认原厂瞄具", "跟随武器默认", null,
             string.IsNullOrWhiteSpace(_draft.Sight), () => { _draft.Sight = null; RenderAll(); },
-            tileWidth: 118, tileHeight: 66, tooltip: "默认原厂瞄具"));
+            tileWidth: 128, tileHeight: 78, tooltip: "默认原厂瞄具"));
         foreach (var s in w.Sights)
         {
             var sel = _draft.Sight == s.Rel;
@@ -487,7 +487,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                         _draft.Weapons["0"] = w.Name;
                     _draft.Sight = s.Rel;
                     RenderAll();
-                }, locked: !s.Loaded, tileWidth: 118, tileHeight: 66, iconWidth: 40, iconHeight: 30,
+                }, locked: !s.Loaded, tileWidth: 128, tileHeight: 78, iconWidth: 46, iconHeight: 34,
                 tooltip: s.Desc));
         }
         body.Children.Add(wrap);
@@ -511,7 +511,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         wrap.Children.Clear();
         wrap.Children.Add(LoadoutUi.Tile("默认原皮", "", null,
             string.IsNullOrWhiteSpace(_draft.Skin), () => { _draft.Skin = null; RenderAll(); },
-            tileWidth: 94, tileHeight: 62, iconWidth: 66, iconHeight: 26, tooltip: "默认涂装"));
+            tileWidth: 112, tileHeight: 78, iconWidth: 74, iconHeight: 32, tooltip: "默认涂装"));
         var q = (search?.Text ?? "").Trim();
         var skins = w.Skins.Where(s => string.IsNullOrWhiteSpace(q)
             || s.Label.Contains(q, StringComparison.OrdinalIgnoreCase)
@@ -524,7 +524,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                     _draft.Weapons["0"] = w.Name;
                 _draft.Skin = s.Key;
                 RenderAll();
-            }, tileWidth: 94, tileHeight: 62, iconWidth: 66, iconHeight: 26, tooltip: $"{s.Label} ({s.Key})"));
+            }, tileWidth: 112, tileHeight: 78, iconWidth: 74, iconHeight: 32, tooltip: $"{s.Label} ({s.Key})"));
         }
     }
 
@@ -546,7 +546,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         {
             var item = new StackPanel { Margin = new Thickness(0, 0, 14, 8) };
             item.Children.Add(ArchiveUi.Text(slot.LabelZh, 10.5, "TextSecondary"));
-            var combo = new ComboBox { Width = 190, Height = 26, Margin = new Thickness(0, 3, 0, 0), FontSize = 11 };
+            var combo = new ComboBox { Width = 200, Height = 30, Margin = new Thickness(0, 4, 0, 0), FontSize = 11.5 };
             combo.SetResourceReference(Control.BackgroundProperty, "CardBg");
             combo.SetResourceReference(Control.BorderBrushProperty, "CardBorder");
             combo.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
@@ -583,7 +583,7 @@ public sealed partial class ArchiveInfantryView : UserControl
             var options = kit.Weapons[slotKey];
             var item = new StackPanel { Width = 215, Margin = new Thickness(0, 0, 12, 8) };
             item.Children.Add(ArchiveUi.Text($"{slotKey} · {slotName}", 10.5, "TextSecondary", bold: true));
-            var combo = new ComboBox { Height = 26, Margin = new Thickness(0, 3, 0, 0), FontSize = 11 };
+            var combo = new ComboBox { Height = 30, Margin = new Thickness(0, 4, 0, 0), FontSize = 11.5 };
             combo.SetResourceReference(Control.BackgroundProperty, "CardBg");
             combo.SetResourceReference(Control.BorderBrushProperty, "CardBorder");
             combo.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
@@ -623,7 +623,8 @@ public sealed partial class ArchiveInfantryView : UserControl
                     _draft.Char = ch.Id;
                     _draft.Outfits.Clear();
                     RenderAll();
-                }, tileWidth: 108, tileHeight: 60, iconWidth: 56, iconHeight: 24));
+                }, tileWidth: 132, tileHeight: 82, iconWidth: 70, iconHeight: 32,
+                tooltip: $"{ch.Label} · {(ch.IsElite ? "精英英雄" : "士兵")}"));
         }
         stack.Children.Add(charWrap);
 
@@ -646,7 +647,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                         {
                             _draft.Outfits[slot.Slot.ToString()] = it.Id;
                             RenderAll();
-                        }, tileWidth: 100, tileHeight: 62, iconWidth: 50, iconHeight: 26));
+                        }, tileWidth: 118, tileHeight: 78, iconWidth: 58, iconHeight: 30));
                 }
                 outBody.Children.Add(wrap);
             }
@@ -674,27 +675,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         grid.Children.Add(summary);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        btns.Children.Add(LoadoutUi.ActionButton("备份 / 回退", false, ShowBackups));
-        btns.Children.Add(LoadoutUi.ActionButton("清空该兵种", false, () =>
-        {
-            if (string.IsNullOrWhiteSpace(_kitKey)) return;
-            var allKeys = _state?.Kits.Select(k => k.Key).ToList() ?? [];
-            var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
-            if (!string.Equals(disk, _fileSnapshot, StringComparison.Ordinal)
-                && MessageBox.Show("游戏内已修改当前兵种配置，仍要清空吗？", "配装冲突",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-            {
-                LoadDraft();
-                _lastConflictSignature = "";
-                RenderAll();
-                return;
-            }
-            LoadoutPresetService.ClearKit(_dataDir, _playerName, _kitKey, _syncDualRole, allKeys);
-            LoadDraft();
-            _lastConflictSignature = "";
-            RenderAll();
-        }));
-        btns.Children.Add(LoadoutUi.ActionButton("保存并热重载", true, () =>
+        btns.Children.Add(LoadoutUi.ActionButton("保存", true, () =>
         {
             if (string.IsNullOrWhiteSpace(_kitKey) || string.IsNullOrWhiteSpace(_dataDir)) return;
             var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
@@ -742,13 +723,6 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (_draft.Outfits.Count > 0) parts.Add($"衣物 {_draft.Outfits.Count} 件");
         tb.Text = parts.Count > 1 ? string.Join("  |  ", parts) : "准备就绪";
     }
-
-    private void ShowBackups() => LoadoutBackupDialog.Show(Window.GetWindow(this), _dataDir, () =>
-    {
-        LoadDraft();
-        _lastConflictSignature = "";
-        RenderAll();
-    });
 
     private static T? FindVisualChild<T>(DependencyObject parent, string name) where T : FrameworkElement
     {

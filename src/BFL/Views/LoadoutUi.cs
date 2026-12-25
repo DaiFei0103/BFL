@@ -94,7 +94,8 @@ internal static class LoadoutUi
 
     public static Border Tile(string title, string? subtitle, string? imageUrl,
         bool selected, Action onClick, bool locked = false, double tileWidth = 118, double tileHeight = 74,
-        double iconWidth = 84, double iconHeight = 34, string? tooltip = null)
+        double iconWidth = 84, double iconHeight = 34, string? tooltip = null,
+        bool wrapSubtitle = false, double titleSize = 11, double subtitleSize = 9.5)
     {
         var border = new Border
         {
@@ -114,15 +115,17 @@ internal static class LoadoutUi
         var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         if (!string.IsNullOrWhiteSpace(imageUrl))
             stack.Children.Add(Icon(imageUrl, iconWidth, iconHeight));
-        var name = ArchiveUi.Text(title, 11, selected ? "Accent" : "TextPrimary", bold: selected,
+        var name = ArchiveUi.Text(title, titleSize, selected ? "Accent" : "TextPrimary", bold: selected,
             horizontal: HorizontalAlignment.Center, margin: new Thickness(0, 3, 0, 0));
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         stack.Children.Add(name);
         if (!string.IsNullOrWhiteSpace(subtitle))
         {
-            var sub = ArchiveUi.Text(subtitle, 9.5, "TextSecondary",
-                horizontal: HorizontalAlignment.Center, margin: new Thickness(0, 2, 0, 0));
+            var sub = ArchiveUi.Text(subtitle, subtitleSize, "TextSecondary",
+                wrap: wrapSubtitle ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                horizontal: HorizontalAlignment.Center, margin: new Thickness(0, 3, 0, 0));
             sub.TextTrimming = TextTrimming.CharacterEllipsis;
+            if (wrapSubtitle) sub.MaxHeight = subtitleSize * 2.8;
             stack.Children.Add(sub);
         }
         border.Child = stack;

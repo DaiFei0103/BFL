@@ -22,7 +22,6 @@ public sealed partial class ArchiveVehicleView : UserControl
 
     private string _faction = "ALL";
     private string _category = "ALL";
-    private bool _onlyCurrentMap;
     private string _vehId = "";
     private string _variantId = "";
     private readonly Dictionary<string, string?> _slotSelections = new(StringComparer.Ordinal);
@@ -182,20 +181,6 @@ public sealed partial class ArchiveVehicleView : UserControl
             row1.Children.Add(LoadoutUi.Seg(c.CategoryZh, _category == c.Category, () => { _category = c.Category; RenderAll(); }));
         stack.Children.Add(row1);
 
-        var row2 = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        var onlyMap = new CheckBox
-        {
-            Content = "仅看当前地图可用",
-            IsChecked = _onlyCurrentMap,
-            Margin = new Thickness(0, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            FontSize = 11.5,
-        };
-        onlyMap.SetResourceReference(ForegroundProperty, "TextPrimary");
-        onlyMap.Checked += (_, _) => { _onlyCurrentMap = true; RenderListOnly(); };
-        onlyMap.Unchecked += (_, _) => { _onlyCurrentMap = false; RenderListOnly(); };
-        row2.Children.Add(onlyMap);
-        stack.Children.Add(row2);
         bar.Child = stack;
         Root.Children.Add(bar);
     }
@@ -205,9 +190,8 @@ public sealed partial class ArchiveVehicleView : UserControl
         if (_state is null) return [];
         return _state.Vehicles.Where(v =>
             (_faction == "ALL" || v.Faction == _faction)
-            && (_category == "ALL" || v.Category == _category)
-            && (!_onlyCurrentMap || v.OnCurrentMap))
-            .OrderByDescending(v => v.OnCurrentMap).ThenBy(v => v.Faction).ThenBy(v => v.Label).ToList();
+            && (_category == "ALL" || v.Category == _category))
+            .OrderBy(v => v.Faction).ThenBy(v => v.Label).ToList();
     }
 
     private Border BuildListPanel()
@@ -572,47 +556,19 @@ public sealed partial class ArchiveVehicleView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var tokens = BuildTokens();
         var summary = ArchiveUi.Text(
-            CurrentVehicle is null ? "未选择载具"
-                : $"{CurrentVehicle.Label} · {tokens.Count} 项配件"
-                  + (tokens.Count > 0 ? "：" + string.Join(" / ", tokens.Take(4)) + (tokens.Count > 4 ? " …" : "") : ""),
-            11.5, "TextSecondary", vertical: VerticalAlignment.Center, wrap: TextWrapping.Wrap);
+            CurrentVehicle is null ? "未选择载具" : $"{CurrentVehicle.Label} · {tokens.Count} 项配件",
+            11.5, "TextSecondary", vertical: VerticalAlignment.Center);
         Grid.SetColumn(summary, 0);
         grid.Children.Add(summary);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        btns.Children.Add(LoadoutUi.ActionButton("备份 / 回退", false, () =>
-            LoadoutBackupDialog.Show(Window.GetWindow(this), _dataDir, () =>
-            {
-                _state = OfflineCompanyStateService.Load(true);
-                ReloadPresets();
-                if (!string.IsNullOrWhiteSpace(_vehId)) SelectVehicle(_vehId);
-            })));
-        btns.Children.Add(LoadoutUi.ActionButton("清空该载具配置", false, () =>
-        {
-            if (string.IsNullOrWhiteSpace(_vehId) || !ConfirmVehicleConflict()) return;
-            LoadoutPresetService.SaveVehicle(_dataDir, _playerName, _vehId, []);
-            ReloadPresets();
-            SelectVehicle(_vehId);
-        }));
-        btns.Children.Add(LoadoutUi.ActionButton("仅保存配置", false, () =>
+        btns.Children.Add(LoadoutUi.ActionButton("保存", true, () =>
         {
             if (string.IsNullOrWhiteSpace(_dataDir) || string.IsNullOrWhiteSpace(_vehId)) return;
             if (!ConfirmVehicleConflict()) return;
             LoadoutPresetService.SaveVehicle(_dataDir, _playerName, _vehId, BuildTokens());
             ReloadPresets();
             RenderAll();
-        }));
-        btns.Children.Add(LoadoutUi.ActionButton("带此配装出击", true, () =>
-        {
-            if (string.IsNullOrWhiteSpace(_dataDir) || string.IsNullOrWhiteSpace(_vehId)) return;
-            if (!ConfirmVehicleConflict()) return;
-            var combat = LoadoutPresetService.DeployVehicle(_dataDir, _playerName, _vehId, BuildTokens());
-            _state = OfflineCompanyStateService.Load(true);
-            ReloadPresets();
-            RenderAll();
-            MessageBox.Show($"已向游戏发送「{CurrentVehicle?.Label}」出击指令（挂载 {combat} 项战斗槽位）。"
-                            + "进局步兵出生 1 次后在部署界面点击「带此配装出击载具」或聊天发 !veh 关键词。",
-                "出击指令已写入", MessageBoxButton.OK, MessageBoxImage.Information);
         }));
         Grid.SetColumn(btns, 1);
         grid.Children.Add(btns);

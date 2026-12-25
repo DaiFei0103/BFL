@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 namespace BFL.Views;
 
-/// <summary>玩家信息：活体身份卡片网格 + 战绩属性条 + 头像与备注分层设置。</summary>
+/// <summary>玩家信息：活体身份卡片网格 + 战绩属性条 + 头像设置。</summary>
 public sealed partial class ArchivePlayerInfoView : UserControl
 {
     private AvatarConfig _avatar = new();
@@ -128,17 +128,6 @@ public sealed partial class ArchivePlayerInfoView : UserControl
         Root.Children.Add(detailCard);
 
         AddAvatarSection(family, identity, avatar);
-        AddNoteSection(avatar);
-
-        if (bf5 is not null)
-        {
-            var protect = ArchiveUi.Card(16, 0);
-            var title = ArchiveUi.Text("档案保护", 13, "TextPrimary", bold: true);
-            title.ToolTip = "BFL 仅只读解析 Tonga-Loadout/data 下的 mastery.txt、preset.txt、status.txt 与 company_catalog.json；"
-                + "不会修改任何游戏文件或第三方底座，导出快照也只写到用户指定的位置。";
-            protect.Child = title;
-            Root.Children.Add(protect);
-        }
     }
 
     private void AddAvatarSection(GameFamily family, PlayerIdentity? identity, AvatarConfig avatar)
@@ -200,49 +189,6 @@ public sealed partial class ArchivePlayerInfoView : UserControl
             : "当前：ID 首字头像";
         previewRow.Children.Add(actions);
         stack.Children.Add(previewRow);
-        card.Child = stack;
-        Root.Children.Add(card);
-    }
-
-    private void AddNoteSection(AvatarConfig avatar)
-    {
-        var card = ArchiveUi.Card(16, 12);
-        var stack = new StackPanel();
-        ArchiveUi.SubHeader(stack, "本地备注");
-        var noteBox = new TextBox
-        {
-            Text = avatar.Note,
-            Background = new SolidColorBrush(ThemeService.ColorFromHex("#FFFFFF")),
-            BorderBrush = new SolidColorBrush(ThemeService.ColorFromHex("#E4E7EC")),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(8, 6, 8, 6),
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            Height = 64,
-            Margin = new Thickness(0, 6, 0, 0),
-            FontSize = 12.5,
-        };
-        noteBox.SetResourceReference(Control.BackgroundProperty, "CardBg");
-        noteBox.SetResourceReference(Control.BorderBrushProperty, "CardBorder");
-        noteBox.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
-        stack.Children.Add(noteBox);
-        var saveNote = new Button
-        {
-            Content = "保存备注",
-            Style = (Style)Application.Current.FindResource("SubtleButton"),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(10, 5, 10, 5),
-            FontSize = 11.5,
-            Margin = new Thickness(0, 10, 0, 0),
-        };
-        saveNote.Click += (_, _) => Save(new AvatarConfig
-        {
-            Mode = _avatar.Mode,
-            ImagePath = _avatar.ImagePath,
-            AccentHex = _avatar.AccentHex,
-            Note = noteBox.Text,
-        });
-        stack.Children.Add(saveNote);
         card.Child = stack;
         Root.Children.Add(card);
     }
