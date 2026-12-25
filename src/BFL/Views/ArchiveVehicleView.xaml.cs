@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using BFL.Models;
 using BFL.Services;
 
@@ -31,11 +32,17 @@ public sealed partial class ArchiveVehicleView : UserControl
     private string? _turretDressing;
     private string? _skin;
     private bool _initialized;
+    private string _vpSnapshot = "";
+    private string _lastConflictSignature = "";
+    private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
 
     public ArchiveVehicleView()
     {
         InitializeComponent();
         _initialized = true;
+        _watchTimer.Tick += (_, _) => CheckExternalChange();
+        Loaded += (_, _) => _watchTimer.Start();
+        Unloaded += (_, _) => _watchTimer.Stop();
     }
 
     public void Bind(GameProfile profile, string playerName, Bf5ArchiveSnapshot? snapshot)
@@ -51,10 +58,62 @@ public sealed partial class ArchiveVehicleView : UserControl
         SelectVehicle(_vehId);
     }
 
+    private static string ReadVehicleSnapshot(string dataDir, string player, string vehId)
+    {
+        if (string.IsNullOrWhiteSpace(dataDir) || string.IsNullOrWhiteSpace(player) || string.IsNullOrWhiteSpace(vehId))
+            return "";
+        var (_, vehicles) = LoadoutPresetService.Read(dataDir);
+        var toks = vehicles.GetValueOrDefault(player)?.GetValueOrDefault(vehId);
+        return toks is null ? "" : string.Join(",", toks);
+    }
+
     private void ReloadPresets()
     {
         var (_, vehicles) = LoadoutPresetService.Read(_dataDir);
         _vehiclePresets = vehicles.GetValueOrDefault(_playerName) ?? new(StringComparer.Ordinal);
+        _vpSnapshot = _vehiclePresets.GetValueOrDefault(_vehId) is { } cur
+            ? string.Join(",", cur) : "";
+    }
+
+    private bool IsDirty => !string.Equals(string.Join(",", BuildTokens()), _vpSnapshot, StringComparison.Ordinal);
+
+    private bool ConfirmVehicleConflict()
+    {
+        var disk = ReadVehicleSnapshot(_dataDir, _playerName, _vehId);
+        if (string.Equals(disk, _vpSnapshot, StringComparison.Ordinal)) return true;
+        var adopt = MessageBox.Show(
+            "preset.txt 中该载具配置已被外部修改。\n\n是 = 采用外部最新配置；\n否 = 用 BFL 当前草稿覆盖并保存。",
+            "载具配置冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (adopt != MessageBoxResult.Yes) return true;
+        ReloadPresets();
+        SelectVehicle(_vehId);
+        _lastConflictSignature = "";
+        return false;
+    }
+
+    private void CheckExternalChange()
+    {
+        if (!_initialized || _state is null || string.IsNullOrWhiteSpace(_dataDir)) return;
+        var disk = ReadVehicleSnapshot(_dataDir, _playerName, _vehId);
+        if (string.Equals(disk, _vpSnapshot, StringComparison.Ordinal)) return;
+        if (!IsDirty)
+        {
+            ReloadPresets();
+            SelectVehicle(_vehId);
+            _lastConflictSignature = "";
+            return;
+        }
+        if (disk == _lastConflictSignature) return;
+        _lastConflictSignature = disk;
+        var adopt = MessageBox.Show(
+            "检测到 preset.txt 中该载具配置被外部修改，而 BFL 中也有未保存的改动。\n\n"
+            + "是 = 采用外部最新配置；\n否 = 保留 BFL 草稿。",
+            "载具配置冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (adopt == MessageBoxResult.Yes)
+        {
+            ReloadPresets();
+            SelectVehicle(_vehId);
+        }
     }
 
     private OfflineVehicleInfo? CurrentVehicle =>
@@ -140,9 +199,6 @@ public sealed partial class ArchiveVehicleView : UserControl
         onlyMap.Checked += (_, _) => { _onlyCurrentMap = true; RenderListOnly(); };
         onlyMap.Unchecked += (_, _) => { _onlyCurrentMap = false; RenderListOnly(); };
         row2.Children.Add(onlyMap);
-        if (!string.IsNullOrWhiteSpace(_state.LastMapZh))
-            row2.Children.Add(ArchiveUi.Badge("地图：" + _state.LastMapZh, "CardBg", "TextSecondary",
-                new Thickness(14, 0, 0, 0)));
         stack.Children.Add(row2);
         bar.Child = stack;
         Root.Children.Add(bar);
@@ -541,7 +597,7 @@ public sealed partial class ArchiveVehicleView : UserControl
             })));
         btns.Children.Add(LoadoutUi.ActionButton("清空该载具配置", false, () =>
         {
-            if (string.IsNullOrWhiteSpace(_vehId)) return;
+            if (string.IsNullOrWhiteSpace(_vehId) || !ConfirmVehicleConflict()) return;
             LoadoutPresetService.SaveVehicle(_dataDir, _playerName, _vehId, []);
             ReloadPresets();
             SelectVehicle(_vehId);
@@ -549,14 +605,15 @@ public sealed partial class ArchiveVehicleView : UserControl
         btns.Children.Add(LoadoutUi.ActionButton("仅保存配置", false, () =>
         {
             if (string.IsNullOrWhiteSpace(_dataDir) || string.IsNullOrWhiteSpace(_vehId)) return;
+            if (!ConfirmVehicleConflict()) return;
             LoadoutPresetService.SaveVehicle(_dataDir, _playerName, _vehId, BuildTokens());
-            _state = OfflineCompanyStateService.Load(true);
             ReloadPresets();
             RenderAll();
         }));
         btns.Children.Add(LoadoutUi.ActionButton("带此配装出击", true, () =>
         {
             if (string.IsNullOrWhiteSpace(_dataDir) || string.IsNullOrWhiteSpace(_vehId)) return;
+            if (!ConfirmVehicleConflict()) return;
             var combat = LoadoutPresetService.DeployVehicle(_dataDir, _playerName, _vehId, BuildTokens());
             _state = OfflineCompanyStateService.Load(true);
             ReloadPresets();

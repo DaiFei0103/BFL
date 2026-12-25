@@ -2,15 +2,16 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using BFL.Models;
 using BFL.Services;
 
 namespace BFL.Views;
 
 /// <summary>
-/// 战地 5「步兵档案」：原生复刻离线连队工作台的配装编辑与热同步。
-/// 目录只读探测本机工作台；编辑结果经 LoadoutPresetService 原子写 preset.txt + sync_trigger.txt，
-/// 写前自动备份，可一键回退。
+/// 战地 5「步兵档案」：原生复刻离线连队工作台的配装编辑与热重载。
+/// 目录只读探测本机工作台；编辑结果经 LoadoutPresetService 原子写 preset.txt（不写强制热注入触发文件），
+/// Tonga 插件轮询到变化后自动重载；同时监测游戏内改动并回读，写前自动备份，可一键回退。
 /// </summary>
 public sealed partial class ArchiveInfantryView : UserControl
 {
@@ -24,15 +25,22 @@ public sealed partial class ArchiveInfantryView : UserControl
     private string _class = "";
     private bool _role2;
     private bool _syncDualRole = true;
+    private bool _mirrorAllKits;
     private string _weaponSearch = "";
     private string _skinSearch = "";
     private string _charSearch = "";
     private bool _initialized;
+    private string _fileSnapshot = "";
+    private string _lastConflictSignature = "";
+    private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
 
     public ArchiveInfantryView()
     {
         InitializeComponent();
         _initialized = true;
+        _watchTimer.Tick += (_, _) => CheckExternalChange();
+        Loaded += (_, _) => _watchTimer.Start();
+        Unloaded += (_, _) => _watchTimer.Stop();
     }
 
     public void Bind(GameProfile profile, string playerName, Bf5ArchiveSnapshot? snapshot)
@@ -61,7 +69,45 @@ public sealed partial class ArchiveInfantryView : UserControl
             _class = _state.Kits.FirstOrDefault(k => k.Meta.Faction == _faction)?.Meta.Class ?? "";
 
         LoadDraft();
+        _lastConflictSignature = "";
         RenderAll();
+    }
+
+    private bool IsDirty => string.Equals(LoadoutPresetService.SerializePreset(_draft), _fileSnapshot, StringComparison.Ordinal) == false;
+
+    private static string ReadKitSnapshot(string dataDir, string player, string kitKey)
+    {
+        if (string.IsNullOrWhiteSpace(dataDir) || string.IsNullOrWhiteSpace(player) || string.IsNullOrWhiteSpace(kitKey))
+            return "";
+        var (kits, _) = LoadoutPresetService.Read(dataDir);
+        var saved = kits.GetValueOrDefault(player)?.GetValueOrDefault(kitKey);
+        return saved is null ? "" : LoadoutPresetService.SerializePreset(saved);
+    }
+
+    private void CheckExternalChange()
+    {
+        if (!_initialized || _state is null || string.IsNullOrWhiteSpace(_dataDir)) return;
+        var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
+        if (string.Equals(disk, _fileSnapshot, StringComparison.Ordinal)) return;
+        if (!IsDirty)
+        {
+            LoadDraft();
+            _lastConflictSignature = "";
+            RenderAll();
+            return;
+        }
+        if (disk == _lastConflictSignature) return;
+        _lastConflictSignature = disk;
+        var adopt = MessageBox.Show(
+            "检测到游戏内（!gun 指令）修改了当前兵种配置，而 BFL 中也有未保存的改动。\n\n"
+            + "是 = 采用游戏内最新配置，放弃 BFL 草稿；\n"
+            + "否 = 保留 BFL 草稿（保存时会覆盖游戏内该兵种）。",
+            "配装冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (adopt == MessageBoxResult.Yes)
+        {
+            LoadDraft();
+            RenderAll();
+        }
     }
 
     private OfflineKitInfo? CurrentKit =>
@@ -83,10 +129,15 @@ public sealed partial class ArchiveInfantryView : UserControl
     private void LoadDraft()
     {
         _draft = new OfflineKitPreset();
+        _fileSnapshot = "";
         if (string.IsNullOrWhiteSpace(_kitKey)) return;
         var (kits, _) = LoadoutPresetService.Read(_dataDir);
         var saved = kits.GetValueOrDefault(_playerName)?.GetValueOrDefault(_kitKey);
-        if (saved is not null) _draft = saved.Clone();
+        if (saved is not null)
+        {
+            _draft = saved.Clone();
+            _fileSnapshot = LoadoutPresetService.SerializePreset(saved);
+        }
     }
 
     private void RenderUnavailable()
@@ -104,7 +155,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (!_initialized || _state is null) return;
         Root.Children.Clear();
         ArchiveUi.AddTitle(Root, "步兵连队 · 配装编辑",
-            "当前玩家 " + _playerName + " · 保存写入 preset.txt 并触发游戏热同步（写前自动备份）");
+            "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份）");
 
         RenderFilterBar();
         var kit = CurrentKit;
@@ -183,15 +234,18 @@ public sealed partial class ArchiveInfantryView : UserControl
         sync.Unchecked += (_, _) => _syncDualRole = false;
         row2.Children.Add(sync);
 
-        if (!string.IsNullOrWhiteSpace(_state.Status.Kit))
+        var mirror = new CheckBox
         {
-            var live = _state.Kits.FirstOrDefault(k => k.Key == _state.Status.Kit);
-            row2.Children.Add(ArchiveUi.Badge("局内：" + (live?.Meta.Label ?? _state.Status.Kit),
-                "AccentSoft", "Accent", new Thickness(18, 0, 0, 0)));
-        }
-        if (!string.IsNullOrWhiteSpace(_state.LastMapZh))
-            row2.Children.Add(ArchiveUi.Badge("地图：" + _state.LastMapZh, "CardBg", "TextSecondary",
-                new Thickness(8, 0, 0, 0)));
+            Content = "同步全部兵种/阵营（按可用武器自动匹配）",
+            IsChecked = _mirrorAllKits,
+            Margin = new Thickness(18, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 11.5,
+        };
+        mirror.SetResourceReference(ForegroundProperty, "TextPrimary");
+        mirror.Checked += (_, _) => _mirrorAllKits = true;
+        mirror.Unchecked += (_, _) => _mirrorAllKits = false;
+        row2.Children.Add(mirror);
 
         stack.Children.Add(row2);
         bar.Child = stack;
@@ -694,20 +748,46 @@ public sealed partial class ArchiveInfantryView : UserControl
         {
             if (string.IsNullOrWhiteSpace(_kitKey)) return;
             var allKeys = _state?.Kits.Select(k => k.Key).ToList() ?? [];
+            var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
+            if (!string.Equals(disk, _fileSnapshot, StringComparison.Ordinal)
+                && MessageBox.Show("游戏内已修改当前兵种配置，仍要清空吗？", "配装冲突",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                LoadDraft();
+                _lastConflictSignature = "";
+                RenderAll();
+                return;
+            }
             LoadoutPresetService.ClearKit(_dataDir, _playerName, _kitKey, _syncDualRole, allKeys);
             LoadDraft();
+            _lastConflictSignature = "";
             RenderAll();
         }));
-        btns.Children.Add(LoadoutUi.ActionButton("保存并热同步", true, () =>
+        btns.Children.Add(LoadoutUi.ActionButton("保存并热重载", true, () =>
         {
             if (string.IsNullOrWhiteSpace(_kitKey) || string.IsNullOrWhiteSpace(_dataDir)) return;
+            var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
+            if (!string.Equals(disk, _fileSnapshot, StringComparison.Ordinal))
+            {
+                var adopt = MessageBox.Show(
+                    "游戏内已修改当前兵种配置。\n\n是 = 采用游戏内最新配置；\n否 = 用 BFL 当前草稿覆盖并保存。",
+                    "配装冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (adopt == MessageBoxResult.Yes)
+                {
+                    LoadDraft();
+                    _lastConflictSignature = "";
+                    RenderAll();
+                    return;
+                }
+            }
             var allKeys = _state?.Kits.Select(k => k.Key).ToList() ?? [];
-            var targets = LoadoutPresetService.SaveKit(_dataDir, _playerName, _kitKey, _draft, _syncDualRole, allKeys);
-            _state = OfflineCompanyStateService.Load(true);
+            var targets = LoadoutPresetService.SaveKit(_dataDir, _playerName, _kitKey, _draft,
+                _syncDualRole, allKeys, _mirrorAllKits, _state?.Kits);
             LoadDraft();
+            _lastConflictSignature = "";
             RenderAll();
-            MessageBox.Show($"已保存并同步至 {targets.Count} 个兵种槽位（{string.Join(" / ", targets)}），"
-                            + "游戏 1 秒内热重载。原 preset.txt 已自动备份。", "保存成功",
+            MessageBox.Show($"已保存至 {targets.Count} 个兵种槽位，Tonga 自动热重载，下次部署生效。"
+                            + "原 preset.txt 已自动备份。", "保存成功",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }));
         Grid.SetColumn(btns, 1);
@@ -734,8 +814,8 @@ public sealed partial class ArchiveInfantryView : UserControl
 
     private void ShowBackups() => LoadoutBackupDialog.Show(Window.GetWindow(this), _dataDir, () =>
     {
-        _state = OfflineCompanyStateService.Load(true);
         LoadDraft();
+        _lastConflictSignature = "";
         RenderAll();
     });
 

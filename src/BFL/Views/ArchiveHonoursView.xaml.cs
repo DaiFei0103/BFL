@@ -76,7 +76,6 @@ public sealed partial class ArchiveHonoursView : UserControl
         var bits = new List<string>();
         if (!string.IsNullOrWhiteSpace(snapshot?.StatusPlayer)) bits.Add($"最近角色：{snapshot.StatusPlayer}");
         if (!string.IsNullOrWhiteSpace(snapshot?.StatusVersion)) bits.Add($"工作台 v{snapshot.StatusVersion}");
-        if (!string.IsNullOrWhiteSpace(snapshot?.StatusMap)) bits.Add($"当前地图：{snapshot.StatusMap}");
         if (snapshot?.MasteryModifiedAt is { } mt) bits.Add($"精通更新 {mt:MM-dd HH:mm}");
         var boundary = ArchiveUi.Card(16, 0);
         var stack = new StackPanel();

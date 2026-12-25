@@ -6,8 +6,9 @@ using BFL.Models;
 namespace BFL.Services;
 
 /// <summary>
-/// 战地 5 离线连队预设读写与热同步。
-/// 只操作 <游戏目录>\plugins\Tonga-Loadout\data 下的预设文本（preset.txt / sync_trigger.txt / veh_deploy.txt），
+/// 战地 5 离线连队预设读写与热重载。
+/// 只操作 <游戏目录>\plugins\Tonga-Loadout\data 下的预设文本（preset.txt / veh_deploy.txt），
+/// 不写 sync_trigger.txt（不做强制热注入），Tonga 插件轮询到 preset.txt 变化后自动重载；
 /// 写入前自动备份到 %LOCALAPPDATA%\BFL\LoadoutBackups，支持一键回退；不触碰游戏二进制与底座文件。
 /// </summary>
 public static class LoadoutPresetService
@@ -131,6 +132,41 @@ public static class LoadoutPresetService
         return lines.Count == 0 ? string.Empty : string.Join("\n", lines) + "\n";
     }
 
+    public static string SerializePreset(OfflineKitPreset preset)
+    {
+        var kits = new Dictionary<string, Dictionary<string, OfflineKitPreset>>(StringComparer.Ordinal)
+        {
+            [""] = new(StringComparer.Ordinal) { [""] = preset }
+        };
+        return Serialize(kits, new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.Ordinal));
+    }
+
+    /// <summary>把一套配装按目标兵种实际可用武器/角色适配，避免写入该兵种根本不支持的资源。</summary>
+    public static OfflineKitPreset AdaptKit(OfflineKitPreset source, OfflineKitInfo target)
+    {
+        var result = new OfflineKitPreset();
+        foreach (var (slot, weapon) in source.Weapons)
+        {
+            var available = target.Weapons.GetValueOrDefault(slot);
+            if (available is null || !available.Any(w => string.Equals(w.Name, weapon, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            result.Weapons[slot] = weapon;
+        }
+        if (result.Weapons.ContainsKey("0"))
+        {
+            result.Sight = source.Sight;
+            result.Skin = source.Skin;
+            foreach (var (slot, rel) in source.PartSkins) result.PartSkins[slot] = rel;
+            result.Specs = [.. source.Specs];
+        }
+        if (source.Char.HasValue && target.Characters.Any(c => c.Id == source.Char.Value))
+        {
+            result.Char = source.Char;
+            foreach (var (slot, oid) in source.Outfits) result.Outfits[slot] = oid;
+        }
+        return result;
+    }
+
     private static string CreateBackup(string dataDirectory, string reason)
     {
         Directory.CreateDirectory(BackupDirectory);
@@ -168,8 +204,6 @@ public static class LoadoutPresetService
         {
             CreateBackup(dataDirectory, "before-restore");
             WriteAtomic(Path.Combine(dataDirectory, "preset.txt"), File.ReadAllText(backupPath, Encoding.UTF8));
-            WriteAtomic(Path.Combine(dataDirectory, "sync_trigger.txt"),
-                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 + "\n");
             return Path.Combine(dataDirectory, "preset.txt");
         }
     }
@@ -180,7 +214,9 @@ public static class LoadoutPresetService
         string kitKey,
         OfflineKitPreset entry,
         bool syncDualRole,
-        IReadOnlyList<string> allKitKeys)
+        IReadOnlyList<string> allKitKeys,
+        bool mirrorAllKits = false,
+        IReadOnlyList<OfflineKitInfo>? catalogKits = null)
     {
         lock (Sync)
         {
@@ -190,7 +226,7 @@ public static class LoadoutPresetService
             if (syncDualRole)
             {
                 var partner = OfflineCompanyStateService.FindDualRolePartner(kitKey, allKitKeys);
-                if (!string.IsNullOrWhiteSpace(partner)) targets.Add(partner);
+                if (!string.IsNullOrWhiteSpace(partner) && !targets.Contains(partner)) targets.Add(partner);
             }
             if (!kits.TryGetValue(player, out var byKit))
             {
@@ -199,9 +235,18 @@ public static class LoadoutPresetService
             }
             foreach (var target in targets)
                 byKit[target] = entry.Clone();
+            if (mirrorAllKits && catalogKits is not null)
+            {
+                foreach (var kit in catalogKits)
+                {
+                    if (string.IsNullOrWhiteSpace(kit.Key) || byKit.ContainsKey(kit.Key)) continue;
+                    var adapted = AdaptKit(entry, kit);
+                    if (adapted.Weapons.Count == 0) continue;
+                    byKit[kit.Key] = adapted;
+                    targets.Add(kit.Key);
+                }
+            }
             WriteAtomic(Path.Combine(dataDirectory, "preset.txt"), Serialize(kits, vehicles));
-            WriteAtomic(Path.Combine(dataDirectory, "sync_trigger.txt"),
-                (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0).ToString("0.000", CultureInfo.InvariantCulture) + "\n");
             return targets;
         }
     }
@@ -227,8 +272,6 @@ public static class LoadoutPresetService
                 }
             }
             WriteAtomic(Path.Combine(dataDirectory, "preset.txt"), Serialize(kits, vehicles));
-            WriteAtomic(Path.Combine(dataDirectory, "sync_trigger.txt"),
-                (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0).ToString("0.000", CultureInfo.InvariantCulture) + "\n");
         }
     }
 
