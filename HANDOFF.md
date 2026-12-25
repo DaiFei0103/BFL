@@ -51,7 +51,7 @@
 ## 2. 当前仓库与运行环境状态
 
 ```bash
-git -C "G:/BFL_Beta" log -1 --oneline        # 审核自纠提交（见下）
+git -C "G:/BFL_Beta" log -1 --oneline        # a0132da（审核自纠 + 交接）
 git -C "G:/BFL_Beta" status --short          # 干净
 cd "G:/BFL_Beta" && dotnet build src/BFL/BFL.csproj -c Release --nologo   # 0 警告 0 错误
 ```
