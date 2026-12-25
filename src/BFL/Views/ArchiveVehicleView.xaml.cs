@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using BFL.Models;
 using BFL.Services;
@@ -381,26 +382,87 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         var tree = vr.SpecTree;
         if (tree is null || tree.Nodes.Count == 0) return;
+        var cols = Math.Max(3, tree.Nodes.Max(n => n.Col) + 1);
         var box = LoadoutUi.SectionBox("官方载具专长树",
             $"已选 {_specIdx.Count} / {tree.Tiers} 层", top: 0);
         var body = LoadoutUi.Body(box);
+
+        // 路线列头：固定列位，保证三条路线上下对齐
+        var header = TierRow(cols, null);
+        var heads = (Grid)header.Children[1];
+        for (var c = 0; c < cols; c++)
+            heads.Children.Add(ArchiveUi.Text(cols == 3 ? $"路线 {c + 1}" : $"路线 {c + 1}",
+                11, "TextSecondary", bold: true, horizontal: HorizontalAlignment.Center));
+        body.Children.Add(header);
+
         for (var tier = 0; tier < tree.Tiers; tier++)
         {
-            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
-            row.Children.Add(ArchiveUi.Text($"第 {tier + 1} 层", 11, "TextSecondary", bold: true,
-                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 12, 0)));
+            if (tier > 0) body.Children.Add(BuildSpecConnectors(tree, tier, cols));
+            var row = TierRow(cols, $"第 {tier + 1} 层");
+            var cells = (Grid)row.Children[1];
             foreach (var n in tree.Nodes.Where(n => n.Tier == tier).OrderBy(n => n.Col))
             {
                 var locked = n.Parents.Count > 0 && !n.Parents.Any(_specIdx.Contains);
-                row.Children.Add(LoadoutUi.Tile(n.Label, n.Desc, n.ImageUrl, _specIdx.Contains(n.Index),
+                var tile = LoadoutUi.Tile(n.Label, n.Desc, n.ImageUrl, _specIdx.Contains(n.Index),
                     () => ToggleVehicleSpec(vr, n), locked: locked,
-                    tileWidth: 248, tileHeight: 96, iconWidth: 68, iconHeight: 30,
+                    tileHeight: 96, iconWidth: 68, iconHeight: 30,
                     tooltip: $"{n.Label}：{n.Desc}",
-                    wrapSubtitle: true, titleSize: 12, subtitleSize: 10.5));
+                    wrapSubtitle: true, titleSize: 12, subtitleSize: 10.5, fillWidth: true);
+                Grid.SetColumn(tile, Math.Clamp(n.Col, 0, cols - 1));
+                cells.Children.Add(tile);
             }
             body.Children.Add(row);
         }
         stack.Children.Add(box);
+    }
+
+    private static Grid TierRow(int cols, string? label)
+    {
+        var row = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        if (!string.IsNullOrWhiteSpace(label))
+            row.Children.Add(ArchiveUi.Text(label, 11, "TextSecondary", bold: true,
+                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 14, 0)));
+        var cells = new Grid();
+        for (var c = 0; c < cols; c++)
+            cells.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(cells, 1);
+        row.Children.Add(cells);
+        return row;
+    }
+
+    /// <summary>按 parents 在两层之间绘制路线连线：已选中的父节点连出高亮实线，其余为淡虚线。</summary>
+    private UIElement BuildSpecConnectors(OfflineVehicleSpecTree tree, int childTier, int cols)
+    {
+        var row = new Grid { Height = 24 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var canvas = new Canvas { Width = cols * 100, Height = 24 };
+        foreach (var child in tree.Nodes.Where(n => n.Tier == childTier))
+        {
+            foreach (var parentIdx in child.Parents)
+            {
+                var parent = tree.Nodes.FirstOrDefault(n => n.Index == parentIdx);
+                if (parent is null) continue;
+                var active = _specIdx.Contains(parent.Index);
+                var line = new Line
+                {
+                    X1 = (Math.Clamp(parent.Col, 0, cols - 1) + 0.5) * 100,
+                    Y1 = 0,
+                    X2 = (Math.Clamp(child.Col, 0, cols - 1) + 0.5) * 100,
+                    Y2 = 24,
+                    StrokeThickness = active ? 2.2 : 1.2,
+                };
+                line.SetResourceReference(Shape.StrokeProperty, active ? "Accent" : "CardBorder");
+                if (!active) line.StrokeDashArray = new DoubleCollection { 3, 3 };
+                canvas.Children.Add(line);
+            }
+        }
+        var view = new Viewbox { Stretch = Stretch.Fill, Child = canvas };
+        Grid.SetColumn(view, 1);
+        row.Children.Add(view);
+        return row;
     }
 
     private void ToggleVehicleSpec(OfflineVehicleVariant vr, OfflineVehicleSpecNode target)

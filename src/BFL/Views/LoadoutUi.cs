@@ -95,19 +95,21 @@ internal static class LoadoutUi
     public static Border Tile(string title, string? subtitle, string? imageUrl,
         bool selected, Action onClick, bool locked = false, double tileWidth = 118, double tileHeight = 74,
         double iconWidth = 84, double iconHeight = 34, string? tooltip = null,
-        bool wrapSubtitle = false, double titleSize = 11, double subtitleSize = 9.5)
+        bool wrapSubtitle = false, double titleSize = 11, double subtitleSize = 9.5,
+        bool fillWidth = false)
     {
         var border = new Border
         {
-            Width = tileWidth,
             Height = tileHeight,
             CornerRadius = new CornerRadius(7),
-            Margin = new Thickness(0, 0, 8, 8),
+            Margin = fillWidth ? new Thickness(2, 0, 10, 0) : new Thickness(0, 0, 8, 8),
             Padding = new Thickness(5, 5, 5, 5),
             Cursor = locked ? null : Cursors.Hand,
             Opacity = locked ? 0.45 : 1,
             ToolTip = tooltip,
         };
+        if (fillWidth) border.HorizontalAlignment = HorizontalAlignment.Stretch;
+        else border.Width = tileWidth;
         border.SetResourceReference(Border.BackgroundProperty, selected ? "AccentSoft" : "CardBg");
         border.SetResourceReference(Border.BorderBrushProperty, selected ? "Accent" : "CardBorder");
         border.BorderThickness = new Thickness(selected ? 1.4 : 1);
