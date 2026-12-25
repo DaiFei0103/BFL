@@ -1,6 +1,6 @@
 # BFL 任务交接文件（给下一段对话）
 
-> 生成时间：2026-12-25 20:10（GMT+8）；更新于 2026-12-25 21:47（GMT+8）。新对话请**先完整读完本文件**再动手，可无缝续接，不必重新调研需求或重复排查已踩过的坑。
+> 生成时间：2026-12-25 20:10（GMT+8）；更新于 2026-12-25 21:56（GMT+8）。新对话请**先完整读完本文件**再动手，可无缝续接，不必重新调研需求或重复排查已踩过的坑。
 > 本文件只放「有持久价值的结论与状态」，不替代源码；需要细节时按文中路径直接读源码。
 
 ---
@@ -8,17 +8,14 @@
 ## 0. 30 秒速览：现在在哪、下一步做什么
 
 - 项目：`G:\BFL_Beta`，clean-room 重写的 .NET 9 WPF 启动器，GPL-3.0-or-later，仅沿用旧 BFL 的 A/B/C 排版。
-- **已提交最新：`b74c29c`**（文档），代码最新为 `8ce61a4`；随后做了**用户审核自纠修复**（工作区待提交，见第 2 节「审核修复」），`dotnet build -c Release` **0 警告 0 错误**。
+- **最新提交：`a0132da`**（审核自纠 + 交接文档）及其后的文档定稿 `3473e55`；功能代码最新为 `8ce61a4`，工作区干净，`dotnet build -c Release` **0 警告 0 错误**。
 - 本轮已完成 3 项交接待办 + 1 轮审核修复：
   1. `e8760fa` 验收并提交「BF5 离线底座启动」；
   2. `8ce61a4` 完成 **BF1 五分区档案只读接入**；
   3. `b74c29c` 按现状重写 `README.md` 并更新 `HANDOFF.md`；
   4. **审核自纠**：修复 GUI 底座窗口被隐藏、BF5 离线「启动游戏」不拉起游戏、BF1 双账户 `battlepacks` 串号、卡片点击重复追加整页、账户切换被 `last_account` 覆盖、停止底座误报无关进程失败等 9 处缺陷，实机逐项回归通过。
 - 当前 BFL 窗口**未运行**（正常关闭）。如需查看界面：`cd G:/BFL_Beta && dotnet run --project src/BFL/BFL.csproj -c Release --no-build`。
-- **当前准备开始的新任务：「遮盖任务栏」**（用户 2026-12-25 21:46 明确要求另开新对话处理，本对话只做交接，未动任何相关代码）。
-  - 已检索 `G:\BFL_Beta` 全部文档、`G:\BFL重构需求与材料汇总.md` 及历史工作日志，**没有关于「遮盖任务栏」的既有需求说明或材料**；新对话第一件事应向用户确认具体语义与目标窗口（是 BFL 主窗口最大化/全屏时覆盖任务栏、底座/游戏窗口遮盖任务栏，还是需要 BFL 提供一个可开关的置顶全屏遮罩层）。
-  - 可直接入手的源码入口：`src/BFL/MainWindow.xaml(.cs)`（窗口 `WindowStyle` / `ResizeMode` / `WindowStartupLocation` / `Topmost` / 尺寸与全屏态）、`src/BFL/Services/GlassService.cs`（DWM 圆角与边框）、`src/BFL/Views/EyedropperOverlay.xaml(.cs)`（既有全屏置顶覆盖层实现，注意 `AllowsTransparency=True` 时根 Canvas 需 `#01000000` 才接收命中）。
-  - 注意与第 1 节既定 UI 规范（Win11 原生圆角 12px + 单层 XAML 描边、简洁不堆说明）及第 5 节已踩过的坑保持一致。
+- 当前**没有**已下达但未开工的新任务；后续可选方向见第 4 节候选（均未开工，待用户指定）。
 - **暂缓的候选下一步（按 `G:\BFL重构需求与材料汇总.md` 范围）**：
   1. BF1 AI 参数精调（吸收 BF1BOT-AI-Patch v0.8.1 的 ini/preset 工作流，BF1 独占，不碰热注入）；
   2. BF1 配装方案库（`BF1BOT_Alpha_Solo\config.txt` + `class_equipment.json`）；
@@ -51,7 +48,7 @@
 ## 2. 当前仓库与运行环境状态
 
 ```bash
-git -C "G:/BFL_Beta" log -1 --oneline        # a0132da（审核自纠 + 交接）
+git -C "G:/BFL_Beta" log -1 --oneline        # 最新提交（审核自纠及文档定稿）
 git -C "G:/BFL_Beta" status --short          # 干净
 cd "G:/BFL_Beta" && dotnet build src/BFL/BFL.csproj -c Release --nologo   # 0 警告 0 错误
 ```
@@ -147,12 +144,6 @@ cd "G:/BFL_Beta" && dotnet build src/BFL/BFL.csproj -c Release --nologo   # 0 �
 
 ### C. 「下载」页与安装状态展示
 - 按 `G:\BFL重构需求与材料汇总.md` 第 2 节：组件作者入口 + 底座版本检查 + 已安装/可更新状态；不实际下载分发第三方组件。
-
-### D. 「遮盖任务栏」（新对话首要任务，尚无既有材料）
-- 用户 21:46 指定另开新对话处理；本对话**未实现任何相关代码**，也无历史方案可继承。
-- 开工前先确认：要遮盖的是哪个窗口、遮盖范围（仅任务栏还是全屏）、是否需要随启动/退出自动切换、是否允许常驻置顶。
-- 相关技术点：WPF 窗口 `WindowStyle="None"` + `ResizeMode="NoResize"`（或 `Maximize`/`WindowState`）与 `SHAppBarMessage`/`ABM_SETSTATE` 等系统任务栏 API 的区别；`GlassService` 的 DWM 设置；`EyedropperOverlay` 已验证的全屏透明层写法（`#01000000`）。
-- 严禁破坏既有 A/B/C 排版、Win11 圆角与主题换肤机制；任何测试继续保护 `D:\Steam\steamapps\common\Battlefield V\plugins\Tonga-Loadout\data\preset.txt`。
 
 ---
 
