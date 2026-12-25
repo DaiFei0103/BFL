@@ -163,22 +163,8 @@ public sealed partial class ArchiveInfantryView : UserControl
             return;
         }
 
-        var grid = new Grid { Margin = new Thickness(0, 0, 0, 12) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.35, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var maxH = Math.Max(340, (Window.GetWindow(this)?.ActualHeight ?? 1000) - 580);
-        var left = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = maxH,
-            Content = BuildLeftPanel(kit) };
-        var right = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = maxH,
-            Content = BuildRightPanel(kit) };
-        Grid.SetColumn(left, 0);
-        Grid.SetColumn(right, 1);
-        grid.Children.Add(left);
-        grid.Children.Add(right);
-        Root.Children.Add(grid);
+        Root.Children.Add(BuildLeftPanel(kit));
+        Root.Children.Add(BuildRightPanel(kit));
     }
 
     private void RenderFilterBar()
@@ -265,7 +251,7 @@ public sealed partial class ArchiveInfantryView : UserControl
 
     private Border BuildLeftPanel(OfflineKitInfo kit)
     {
-        var card = ArchiveUi.Card(14, 0);
+        var card = ArchiveUi.Card(14, 12);
         var stack = new StackPanel();
         ArchiveUi.SubHeader(stack, "主武器 · 4 层专长 · 瞄具 · 涂装 · 近战与配备",
             ArchiveUi.Text(kit.Meta.Label, 11, "TextSecondary"));
@@ -398,9 +384,9 @@ public sealed partial class ArchiveInfantryView : UserControl
                 var locked = node.Parents.Count > 0 && !node.Parents.Any(selectedIndices.Contains);
                 row.Children.Add(LoadoutUi.Tile(node.Name, node.Desc, node.ImageUrl,
                     selectedIndices.Contains(node.Index), () => ToggleSpec(node), locked: locked,
-                    tileWidth: 206, tileHeight: 96, iconWidth: 62, iconHeight: 30,
+                    tileWidth: 248, tileHeight: 96, iconWidth: 68, iconHeight: 30,
                     tooltip: $"{node.Name}：{node.Desc}",
-                    wrapSubtitle: true, titleSize: 11.5, subtitleSize: 10));
+                    wrapSubtitle: true, titleSize: 12, subtitleSize: 10.5));
             }
             body.Children.Add(row);
         }
