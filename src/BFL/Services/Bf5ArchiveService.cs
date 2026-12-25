@@ -509,37 +509,66 @@ public static class Bf5ArchiveService
         var melee = Count("Melee");
         var roadKill = Count("RoadKill");
         var explosion = Count("Explosion");
-        list.Add(new Bf5HonourItem("近战与特殊击杀",
-            $"近战 {melee} · 载具碾压 {roadKill} · 爆炸伤害 {explosion}（仅汇总 mastery.txt 原始计数，不虚构勋章等级）",
-            $"{melee + roadKill + explosion}",
-            melee + roadKill + explosion));
+        var special = melee + roadKill + explosion;
+        var total = Math.Max(1, player.TotalKills);
+        double Share(int v) => Math.Clamp(Math.Round(v * 100.0 / total, 1), 0, 100);
+        static string Pct(double v) => v.ToString("0.0", CultureInfo.InvariantCulture) + "%";
 
+        var weaponItems = player.Items.Where(i => i.Category == Bf5ItemCategory.Weapon).ToList();
+        var vehicleItems = player.Items.Where(i => i.Category == Bf5ItemCategory.Vehicle).ToList();
+        var topWeapon = weaponItems.OrderByDescending(i => i.Kills).FirstOrDefault();
+        var topVehicle = vehicleItems.OrderByDescending(i => i.Kills).FirstOrDefault();
         var maxed = player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0);
+        var classKits = kits.Where(k => k.Player == player.Name).ToList();
+        var classes = classKits.Select(k => k.ClassName).Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        list.Add(new Bf5HonourItem("总击杀与爆头",
+            $"{player.TotalKills} 击杀 · {player.TotalHeadshots} 爆头 · 爆头率 {Pct(player.HeadshotRate)}",
+            Pct(player.HeadshotRate),
+            player.TotalKills,
+            player.HeadshotRate));
+
+        if (weaponItems.Count > 0)
+        {
+            var share = Share(player.WeaponKills);
+            list.Add(new Bf5HonourItem("武器击杀",
+                $"{player.WeaponKills} 击杀 · {weaponItems.Count} 项武器记录"
+                + (topWeapon is null ? string.Empty : $" · 最高：{topWeapon.DisplayName} {topWeapon.Kills}"),
+                Pct(share),
+                player.WeaponKills,
+                share));
+        }
+
+        if (vehicleItems.Count > 0)
+        {
+            var share = Share(player.VehicleKills);
+            list.Add(new Bf5HonourItem("载具击杀",
+                $"{player.VehicleKills} 击杀 · {vehicleItems.Count} 项载具记录"
+                + (topVehicle is null ? string.Empty : $" · 最高：{topVehicle.DisplayName} {topVehicle.Kills}"),
+                Pct(share),
+                player.VehicleKills,
+                share));
+        }
+
+        list.Add(new Bf5HonourItem("特殊击杀",
+            $"近战 {melee} · 载具碾压 {roadKill} · 爆炸伤害 {explosion}（mastery.txt 原始计数）",
+            special.ToString(CultureInfo.InvariantCulture),
+            special,
+            Share(special)));
+
+        var maxedRatio = player.Items.Count > 0 ? maxed * 100.0 / player.Items.Count : 0;
         list.Add(new Bf5HonourItem("满级精通",
             $"{maxed} 项达到最高精通等级 / 共 {player.Items.Count} 项记录",
-            maxed > 0 ? "MAX" : "进度中",
-            maxed));
+            $"{maxed}/{player.Items.Count}",
+            maxed,
+            maxedRatio));
 
-        var classes = kits.Where(k => k.Player == player.Name)
-            .Select(k => k.ClassName).Where(s => !string.IsNullOrWhiteSpace(s))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         list.Add(new Bf5HonourItem("兵种配装覆盖",
-            $"{kits.Count(k => k.Player == player.Name)} 套配装 · {classes.Count} 个兵种（{string.Join(" / ", classes)}）",
+            $"{classKits.Count} 套配装 · {classes.Count} 个兵种（{string.Join(" / ", classes)}）",
             $"{classes.Count}/4",
-            kits.Count(k => k.Player == player.Name)));
-
-        var top = player.Items.OrderByDescending(i => i.Kills).FirstOrDefault();
-        if (top is not null)
-        {
-            list.Add(new Bf5HonourItem("最高击杀条目",
-                $"{top.DisplayName} · {top.Kills} 击杀 / {top.Headshots} 爆头",
-                top.RankLabel,
-                top.Kills));
-        }
-        list.Add(new Bf5HonourItem("总击杀与爆头",
-            $"{player.TotalKills} 击杀 · {player.TotalHeadshots} 爆头（{player.HeadshotRate:0.0}%）",
-            $"{player.HeadshotRate:0.0}%",
-            player.TotalKills));
+            classes.Count,
+            Math.Clamp(classes.Count * 25.0, 0, 100)));
         return list;
     }
 

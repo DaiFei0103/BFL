@@ -21,9 +21,10 @@ public sealed record Bf5KitInfo(
     string? CombatRoleNumber,
     IReadOnlyList<Bf5KitSlot> Slots);
 
-/// <summary>由真实数据汇总出的成绩条目，不虚构游戏内不存在的勋章。</summary>
+/// <summary>由真实数据汇总出的成绩条目，不虚构游戏内不存在的勋章；Ratio 为该条目自身口径的百分比。</summary>
 public sealed record Bf5HonourItem(
     string Title,
     string Detail,
     string Badge,
-    int Value);
+    int Value,
+    double Ratio);

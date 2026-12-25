@@ -126,6 +126,15 @@ public static class OfflineCompanyStateService
         }
     }
 
+    /// <summary>catalog 中的特殊变体键：游戏档案 UI/Textures/Metadata 下无对应独立涂装图标。</summary>
+    private static readonly HashSet<string> NoNativeIconSkinKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "camo01", "camo08", "jungle", "nomuzzle",
+    };
+
+    public static bool HasNoNativeIcon(string? skinKey) =>
+        !string.IsNullOrWhiteSpace(skinKey) && NoNativeIconSkinKeys.Contains(skinKey.Trim());
+
     /// <summary>加载涂装预览：优先用工作台 catalog 的 imageUrl，缺失时回退到游戏原生 WeaponSets 图标缓存。</summary>
     public static ImageSource? LoadSkinIcon(string? skinKey, string? url = null)
     {
@@ -143,6 +152,8 @@ public static class OfflineCompanyStateService
         // 工作台 catalog 的少数别名与游戏内 WeaponSets 资源名不一致
         if (key == "nightoperation") candidates.Add("ui/textures/metadata/weaponsets/nightops");
         if (key == "twotonebluing") candidates.Add("ui/textures/metadata/weaponsets/twotonedblue");
+        // tier0（基础原始）在游戏中直接使用标准材质，没有独立贴图
+        if (key == "tier0") candidates.Add("ui/textures/metadata/weaponsets/default");
         foreach (var rel in candidates)
         {
             var full = Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar) + ".png");

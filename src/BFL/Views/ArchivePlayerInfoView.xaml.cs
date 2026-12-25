@@ -74,30 +74,33 @@ public sealed partial class ArchivePlayerInfoView : UserControl
             ArchiveUi.Badge(versionLabel));
         detail.ToolTip = identity is null
             ? "未在本机存档中找到玩家身份；请在「版本选择」中确认游戏与存档目录。"
-            : $"来源：{PlayerIdentityService.DescribeSource(identity)}";
+            : $"来源：{PlayerIdentityService.DescribeSource(identity)}"
+              + (player is null ? string.Empty : " · 进度条口径：总击杀对比档案最高玩家，其余为真实占比。");
 
         if (player is not null)
         {
             var kills = player.TotalKills;
             var headshots = player.TotalHeadshots;
-            var maxGroup = new[]
-            {
-                kills, player.Items.Count,
-                player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0),
-            }.Max();
+            var maxed = player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0);
+            var maxKills = bf5?.Players.Max(p => p.TotalKills) ?? kills;
+            double Share(int v) => kills > 0 ? Math.Clamp(Math.Round(v * 100.0 / kills, 1), 0, 100) : 0;
+            var maxedRatio = player.Items.Count > 0 ? maxed * 100.0 / player.Items.Count : 0;
+
             detail.Children.Add(ArchiveUi.StatBar("总击杀",
-                kills.ToString(CultureInfo.InvariantCulture), maxGroup > 0 ? kills * 100.0 / maxGroup : 0,
+                kills.ToString(CultureInfo.InvariantCulture),
+                maxKills > 0 ? kills * 100.0 / maxKills : 0,
                 gold: true));
+            detail.Children.Add(ArchiveUi.StatBar("武器击杀",
+                player.WeaponKills.ToString(CultureInfo.InvariantCulture), Share(player.WeaponKills), top: 4));
+            detail.Children.Add(ArchiveUi.StatBar("载具击杀",
+                player.VehicleKills.ToString(CultureInfo.InvariantCulture), Share(player.VehicleKills), top: 4));
+            detail.Children.Add(ArchiveUi.StatBar("特殊击杀",
+                player.CombatKills.ToString(CultureInfo.InvariantCulture), Share(player.CombatKills), top: 4));
             detail.Children.Add(ArchiveUi.StatBar("爆头率",
                 kills > 0 ? $"{headshots * 100.0 / kills:0.0}%" : "0.0%",
                 kills > 0 ? headshots * 100.0 / kills : 0, top: 4));
-            detail.Children.Add(ArchiveUi.StatBar("精通条目",
-                player.Items.Count.ToString(CultureInfo.InvariantCulture),
-                maxGroup > 0 ? player.Items.Count * 100.0 / maxGroup : 0, top: 4));
             detail.Children.Add(ArchiveUi.StatBar("满级精通",
-                player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0).ToString(CultureInfo.InvariantCulture),
-                maxGroup > 0 ? player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0) * 100.0 / maxGroup : 0,
-                top: 4));
+                $"{maxed} / {player.Items.Count}", maxedRatio, top: 4));
         }
 
         var refreshRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };

@@ -61,11 +61,10 @@ public sealed partial class ArchiveHonoursView : UserControl
         var detail = new StackPanel();
         ArchiveUi.DetailHeader(detail, honourItem.Title, honourItem.Detail,
             ArchiveUi.Badge(honourItem.Badge));
-        var max = _honours.Max(h => h.Value);
         foreach (var h in _honours)
         {
             detail.Children.Add(ArchiveUi.StatBar(h.Title,
-                $"{h.Value} · {h.Badge}", max > 0 ? h.Value * 100.0 / max : 0,
+                $"{h.Value} · {h.Badge}", h.Ratio,
                 gold: h == honourItem, top: 4));
         }
         var card = ArchiveUi.Card(16, 12);

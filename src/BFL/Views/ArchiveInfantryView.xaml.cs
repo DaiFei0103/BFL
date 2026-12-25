@@ -515,6 +515,10 @@ public sealed partial class ArchiveInfantryView : UserControl
             || s.Key.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
         foreach (var s in skins)
         {
+            var tooltip = $"{s.Label} ({s.Key})"
+                + (OfflineCompanyStateService.HasNoNativeIcon(s.Key)
+                    ? " · 特殊变体键，游戏档案中无独立图标"
+                    : string.Empty);
             wrap.Children.Add(LoadoutUi.Tile(s.Label, s.Key, s.ImageUrl, _draft.Skin == s.Key, () =>
             {
                 if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0")))
@@ -522,7 +526,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                 _draft.Skin = s.Key;
                 RenderAll();
             }, tileWidth: 112, tileHeight: 78, iconWidth: 74, iconHeight: 32,
-               tooltip: $"{s.Label} ({s.Key})", skinKey: s.Key));
+               tooltip: tooltip, skinKey: s.Key));
         }
     }
 
