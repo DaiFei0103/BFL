@@ -432,13 +432,14 @@ public sealed partial class ArchiveVehicleView : UserControl
         return row;
     }
 
-    /// <summary>按 parents 在两层之间绘制路线连线：已选中的父节点连出高亮实线，其余为淡虚线。</summary>
+    /// <summary>按 parents 在两层之间绘制古典曲线连线：竖直直线 + 三次贝塞尔 S 弯 + 竖直直线。</summary>
     private UIElement BuildSpecConnectors(OfflineVehicleSpecTree tree, int childTier, int cols)
     {
-        var row = new Grid { Height = 24 };
+        const double h = 36;
+        var row = new Grid { Height = h };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var canvas = new Canvas { Width = cols * 100, Height = 24 };
+        var canvas = new Canvas { Width = cols * 100, Height = h };
         foreach (var child in tree.Nodes.Where(n => n.Tier == childTier))
         {
             foreach (var parentIdx in child.Parents)
@@ -446,17 +447,34 @@ public sealed partial class ArchiveVehicleView : UserControl
                 var parent = tree.Nodes.FirstOrDefault(n => n.Index == parentIdx);
                 if (parent is null) continue;
                 var active = _specIdx.Contains(parent.Index);
-                var line = new Line
+                var x1 = (Math.Clamp(parent.Col, 0, cols - 1) + 0.5) * 100;
+                var x2 = (Math.Clamp(child.Col, 0, cols - 1) + 0.5) * 100;
+
+                var figure = new PathFigure { StartPoint = new Point(x1, 0) };
+                if (Math.Abs(x1 - x2) < 0.5)
                 {
-                    X1 = (Math.Clamp(parent.Col, 0, cols - 1) + 0.5) * 100,
-                    Y1 = 0,
-                    X2 = (Math.Clamp(child.Col, 0, cols - 1) + 0.5) * 100,
-                    Y2 = 24,
-                    StrokeThickness = active ? 2.2 : 1.2,
+                    figure.Segments.Add(new LineSegment(new Point(x2, h), true));
+                }
+                else
+                {
+                    figure.Segments.Add(new LineSegment(new Point(x1, 8), true));
+                    figure.Segments.Add(new BezierSegment(
+                        new Point(x1, h * 0.62),
+                        new Point(x2, h * 0.38),
+                        new Point(x2, h - 8), true));
+                    figure.Segments.Add(new LineSegment(new Point(x2, h), true));
+                }
+                var path = new Path
+                {
+                    Data = new PathGeometry { Figures = { figure } },
+                    StrokeThickness = active ? 1.9 : 1.15,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    Opacity = active ? 0.88 : 0.72,
                 };
-                line.SetResourceReference(Shape.StrokeProperty, active ? "Accent" : "CardBorder");
-                if (!active) line.StrokeDashArray = new DoubleCollection { 3, 3 };
-                canvas.Children.Add(line);
+                path.SetResourceReference(Shape.StrokeProperty, active ? "Accent" : "CardBorder");
+                if (!active) path.StrokeDashArray = new DoubleCollection { 2.5, 3.5 };
+                canvas.Children.Add(path);
             }
         }
         var view = new Viewbox { Stretch = Stretch.Fill, Child = canvas };
