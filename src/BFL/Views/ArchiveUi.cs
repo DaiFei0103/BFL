@@ -269,7 +269,7 @@ internal static class ArchiveUi
         }
     }
 
-    public static void AddEmpty(StackPanel root, string title, string hint)
+    public static void AddEmpty(Panel root, string title, string hint)
     {
         var card = Card(20, 12);
         var stack = new StackPanel();

@@ -147,21 +147,8 @@ public sealed partial class ArchiveVehicleView : UserControl
         RenderActionBar();
         RenderFilterBar();
 
-        var grid = new Grid { Margin = new Thickness(0, 0, 0, 12) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.45, GridUnitType.Star) });
-        var maxH = Math.Max(300, (Window.GetWindow(this)?.ActualHeight ?? 1000) - 620);
-        var left = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = maxH,
-            Content = BuildListPanel() };
-        var right = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = maxH,
-            Content = BuildEditorPanel() };
-        Grid.SetColumn(left, 0);
-        Grid.SetColumn(right, 1);
-        grid.Children.Add(left);
-        grid.Children.Add(right);
-        Root.Children.Add(grid);
+        Root.Children.Add(BuildListPanel());
+        Root.Children.Add(BuildEditorPanel());
     }
 
     private void RenderFilterBar()
@@ -197,18 +184,19 @@ public sealed partial class ArchiveVehicleView : UserControl
 
     private Border BuildListPanel()
     {
-        var card = ArchiveUi.Card(14, 0);
+        var card = ArchiveUi.Card(14, 12);
         var stack = new StackPanel();
         var list = FilteredVehicles();
-        ArchiveUi.SubHeader(stack, "载具列表", ArchiveUi.Text($"{list.Count} 辆", 11, "TextSecondary"));
-        var host = new StackPanel { Name = "VehicleListHost" };
+        ArchiveUi.SubHeader(stack, "选择载具", ArchiveUi.Text($"{list.Count} 辆", 11, "TextSecondary"));
+        var host = ArchiveUi.CardGrid(4, 14);
+        host.Name = "VehicleListHost";
         FillVehicleList(host, list);
         stack.Children.Add(host);
         card.Child = stack;
         return card;
     }
 
-    private void FillVehicleList(StackPanel host, List<OfflineVehicleInfo> list)
+    private void FillVehicleList(Panel host, List<OfflineVehicleInfo> list)
     {
         host.Children.Clear();
         if (list.Count == 0)
@@ -223,39 +211,25 @@ public sealed partial class ArchiveVehicleView : UserControl
             {
                 CornerRadius = new CornerRadius(7),
                 Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(0, 0, 0, 7),
+                Margin = new Thickness(0, 0, 10, 10),
                 Cursor = Cursors.Hand,
             };
             row.SetResourceReference(Border.BackgroundProperty, selected ? "AccentSoft" : "CardBg");
             row.SetResourceReference(Border.BorderBrushProperty, selected ? "Accent" : "CardBorder");
             row.BorderThickness = new Thickness(selected ? 1.4 : 1);
 
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.Children.Add(LoadoutUi.Icon(v.ImageUrl, 76, 34, v.Category == "aircraft" ? "✈" : "🚜"));
-            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-            var title = new StackPanel { Orientation = Orientation.Horizontal };
-            var name = ArchiveUi.Text(v.Label, 12, selected ? "Accent" : "TextPrimary", bold: true);
+            var content = new StackPanel();
+            content.Children.Add(LoadoutUi.Icon(v.ImageUrl, 92, 36, v.Category == "aircraft" ? "✈" : "🚜"));
+            var name = ArchiveUi.Text(v.Label, 12, selected ? "Accent" : "TextPrimary", bold: true,
+                horizontal: HorizontalAlignment.Center, margin: new Thickness(0, 6, 0, 0));
             name.TextTrimming = TextTrimming.CharacterEllipsis;
-            title.Children.Add(name);
-            if (v.OnCurrentMap)
-                title.Children.Add(ArchiveUi.Badge("本图", "Success", "CardBg", new Thickness(6, 0, 0, 0)));
-            info.Children.Add(title);
-            info.Children.Add(ArchiveUi.Text($"{v.FactionZh} · {v.CategoryZh}", 10.5, "TextSecondary",
-                margin: new Thickness(0, 3, 0, 0)));
-            Grid.SetColumn(info, 1);
-            grid.Children.Add(info);
+            content.Children.Add(name);
             var savedN = _vehiclePresets.GetValueOrDefault(v.Id)?.Count ?? 0;
-            if (savedN > 0)
-            {
-                var b = ArchiveUi.Badge($"已配 {savedN} 项", "CardBg", "TextSecondary",
-                    new Thickness(6, 0, 0, 0));
-                Grid.SetColumn(b, 2);
-                grid.Children.Add(b);
-            }
-            row.Child = grid;
+            content.Children.Add(ArchiveUi.Text(
+                $"{v.FactionZh} · {v.CategoryZh}" + (savedN > 0 ? $" · 已配 {savedN} 项" : ""),
+                10.5, "TextSecondary", horizontal: HorizontalAlignment.Center,
+                margin: new Thickness(0, 3, 0, 0)));
+            row.Child = content;
             row.MouseLeftButtonUp += (_, _) => SelectVehicle(v.Id);
             host.Children.Add(row);
         }
@@ -263,7 +237,7 @@ public sealed partial class ArchiveVehicleView : UserControl
 
     private void RenderListOnly()
     {
-        var host = FindVisualChild<StackPanel>(Root, "VehicleListHost");
+        var host = FindVisualChild<Panel>(Root, "VehicleListHost");
         if (host is not null) FillVehicleList(host, FilteredVehicles());
     }
 
@@ -350,12 +324,12 @@ public sealed partial class ArchiveVehicleView : UserControl
         var v = CurrentVehicle;
         if (v is null)
         {
-            ArchiveUi.AddEmpty(stack, "请选择左侧载具", "选择载具后可编辑互斥配件、弹种、专长与涂装。");
+            ArchiveUi.AddEmpty(stack, "请选择上方载具", "选择载具后可编辑互斥配件、弹种、专长与涂装。");
             card.Child = stack;
             return card;
         }
         ArchiveUi.SubHeader(stack, $"{v.Label}（{v.FactionZh} · {v.CategoryZh}）",
-            ArchiveUi.Text(v.OnCurrentMap ? "当前地图可用" : "可提前保存预设", 11, "TextSecondary"));
+            ArchiveUi.Text("载具配装与专长", 11, "TextSecondary"));
 
         var hero = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         hero.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -407,21 +381,22 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         var tree = vr.SpecTree;
         if (tree is null || tree.Nodes.Count == 0) return;
-        var box = LoadoutUi.SectionBox("官方载具专长树（同层互斥 · 选择后自动联动战斗槽位）",
+        var box = LoadoutUi.SectionBox("官方载具专长树",
             $"已选 {_specIdx.Count} / {tree.Tiers} 层", top: 0);
         var body = LoadoutUi.Body(box);
         for (var tier = 0; tier < tree.Tiers; tier++)
         {
-            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 6) };
-            row.Children.Add(ArchiveUi.Text($"第 {tier + 1} 层", 10.5, "TextSecondary", bold: true,
-                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 8, 0)));
+            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
+            row.Children.Add(ArchiveUi.Text($"第 {tier + 1} 层", 11, "TextSecondary", bold: true,
+                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 12, 0)));
             foreach (var n in tree.Nodes.Where(n => n.Tier == tier).OrderBy(n => n.Col))
             {
                 var locked = n.Parents.Count > 0 && !n.Parents.Any(_specIdx.Contains);
-                row.Children.Add(LoadoutUi.Tile(n.Label, "", n.ImageUrl, _specIdx.Contains(n.Index),
+                row.Children.Add(LoadoutUi.Tile(n.Label, n.Desc, n.ImageUrl, _specIdx.Contains(n.Index),
                     () => ToggleVehicleSpec(vr, n), locked: locked,
-                    tileWidth: 146, tileHeight: 58, iconWidth: 46, iconHeight: 26,
-                    tooltip: n.Desc));
+                    tileWidth: 248, tileHeight: 96, iconWidth: 68, iconHeight: 30,
+                    tooltip: $"{n.Label}：{n.Desc}",
+                    wrapSubtitle: true, titleSize: 12, subtitleSize: 10.5));
             }
             body.Children.Add(row);
         }
@@ -493,7 +468,7 @@ public sealed partial class ArchiveVehicleView : UserControl
                         _slotSelections[sl.Slot] = null;
                         AlignSpecSelection(vr);
                         RenderAll();
-                    }, tileWidth: 116, tileHeight: 62, tooltip: "不装备"));
+                    }, tileWidth: 130, tileHeight: 76, tooltip: "不装备"));
             foreach (var it in sl.Items)
             {
                 wrap.Children.Add(LoadoutUi.Tile(it.Label, it.Desc, it.ImageUrl, cur == it.Token, () =>
@@ -501,7 +476,7 @@ public sealed partial class ArchiveVehicleView : UserControl
                     _slotSelections[sl.Slot] = cur == it.Token && sl.AllowNone ? null : it.Token;
                     AlignSpecSelection(vr);
                     RenderAll();
-                }, tileWidth: 144, tileHeight: 70, iconWidth: 56, iconHeight: 28,
+                }, tileWidth: 168, tileHeight: 82, iconWidth: 64, iconHeight: 30,
                     tooltip: string.IsNullOrWhiteSpace(it.Desc) ? it.Label : $"{it.Label}：{it.Desc}"));
             }
             body.Children.Add(wrap);
@@ -536,14 +511,14 @@ public sealed partial class ArchiveVehicleView : UserControl
             wrap.Children.Add(LoadoutUi.Tile("默认", "", null, string.IsNullOrWhiteSpace(current)
                 || items.FirstOrDefault(x => x.Token == current)?.IsDefault == true,
                 () => { setter(items.FirstOrDefault(x => x.IsDefault)?.Token); RenderAll(); },
-                tileWidth: 96, tileHeight: 58, tooltip: "默认外观"));
+                tileWidth: 112, tileHeight: 74, tooltip: "默认外观"));
         foreach (var it in items)
         {
             wrap.Children.Add(LoadoutUi.Tile(it.Label, "", it.ImageUrl, current == it.Token, () =>
             {
                 setter(current == it.Token && !it.IsDefault ? null : it.Token);
                 RenderAll();
-            }, tileWidth: 104, tileHeight: 62, iconWidth: 66, iconHeight: 28, tooltip: it.Label));
+            }, tileWidth: 120, tileHeight: 78, iconWidth: 72, iconHeight: 30, tooltip: it.Label));
         }
         LoadoutUi.Body(box).Children.Add(wrap);
         stack.Children.Add(box);
