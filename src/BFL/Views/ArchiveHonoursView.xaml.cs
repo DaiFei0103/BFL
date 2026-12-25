@@ -26,7 +26,7 @@ public sealed partial class ArchiveHonoursView : UserControl
         _selectedIndex = 0;
         Root.Children.Clear();
 
-        ArchiveUi.SectionHeader(Root, "功勋成绩 · 真实成就汇总",
+        ArchiveUi.SectionHeaderTip(Root, "功勋成绩",
             "仅取自离线连队存档已有字段 · 不生成虚构奖章");
 
         if (player is null || _honours.Count == 0)
@@ -44,10 +44,8 @@ public sealed partial class ArchiveHonoursView : UserControl
     {
         if (_host is null) return;
         _host.Children.Clear();
-        _host.Children.Add(ArchiveUi.FilterRow("成绩条目", null,
-            $"{_honours.Count} 项", out _));
-
         var grid = ArchiveUi.CardGrid(4, 14);
+        grid.ToolTip = $"成绩条目 · {_honours.Count} 项";
         for (var i = 0; i < _honours.Count; i++)
         {
             var honour = _honours[i];
@@ -78,14 +76,11 @@ public sealed partial class ArchiveHonoursView : UserControl
         if (!string.IsNullOrWhiteSpace(snapshot?.StatusVersion)) bits.Add($"工作台 v{snapshot.StatusVersion}");
         if (snapshot?.MasteryModifiedAt is { } mt) bits.Add($"精通更新 {mt:MM-dd HH:mm}");
         var boundary = ArchiveUi.Card(16, 0);
-        var stack = new StackPanel();
-        stack.Children.Add(ArchiveUi.Text("数据来源与边界", 13, "TextPrimary", bold: true));
-        stack.Children.Add(ArchiveUi.Text(
-            (bits.Count > 0 ? string.Join(" · ", bits) + "。" : string.Empty)
+        var title = ArchiveUi.Text("数据来源与边界", 13, "TextPrimary", bold: true);
+        title.ToolTip = (bits.Count > 0 ? string.Join(" · ", bits) + "。" : string.Empty)
             + "BF5 离线连队存档不包含游戏内勋章 / 任务 / 连队经验字段，因此这里只展示真实存在的击杀、精通与配装成绩；"
-            + "BF1 的 awards 成绩将在 BF1 档案解析时按同一分区接入。",
-            11.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 8, 0, 0)));
-        boundary.Child = stack;
+            + "BF1 的 awards 成绩将在 BF1 档案解析时按同一分区接入。";
+        boundary.Child = title;
         _host.Children.Add(boundary);
     }
 }

@@ -26,9 +26,6 @@ public sealed partial class ArchiveInfantryView : UserControl
     private bool _role2;
     private bool _syncDualRole = true;
     private bool _mirrorAllKits;
-    private string _weaponSearch = "";
-    private string _skinSearch = "";
-    private string _charSearch = "";
     private bool _initialized;
     private string _fileSnapshot = "";
     private string _lastConflictSignature = "";
@@ -143,7 +140,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     private void RenderUnavailable()
     {
         Root.Children.Clear();
-        ArchiveUi.AddTitle(Root, "步兵连队 · 配装编辑", "本机离线连队目录只读探测");
+        ArchiveUi.AddTitleTip(Root, "配装修改", "本机离线连队目录只读探测");
         ArchiveUi.AddEmpty(Root, "未连接到离线连队工作台", OfflineCompanyStateService.DescribeUnavailable());
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(LoadoutUi.ActionButton("重新连接", true, () => Bind(_profile, _playerName, null)));
@@ -154,9 +151,10 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         if (!_initialized || _state is null) return;
         Root.Children.Clear();
-        ArchiveUi.AddTitle(Root, "步兵连队 · 配装编辑",
+        ArchiveUi.AddTitleTip(Root, "配装修改",
             "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份）");
 
+        RenderActionBar();
         RenderFilterBar();
         var kit = CurrentKit;
         if (kit is null)
@@ -181,8 +179,6 @@ public sealed partial class ArchiveInfantryView : UserControl
         grid.Children.Add(left);
         grid.Children.Add(right);
         Root.Children.Add(grid);
-
-        RenderActionBar();
     }
 
     private void RenderFilterBar()
@@ -275,9 +271,6 @@ public sealed partial class ArchiveInfantryView : UserControl
             ArchiveUi.Text(kit.Meta.Label, 11, "TextSecondary"));
 
         var primaries = kit.Weapons.GetValueOrDefault("0") ?? [];
-        var wepSearch = LoadoutUi.Search(_weaponSearch, 220);
-        wepSearch.Name = "PrimarySearch";
-        wepSearch.TextChanged += (_, _) => { _weaponSearch = wepSearch.Text; RefreshPrimaryCombo(); };
         var combo = new ComboBox
         {
             Height = 28,
@@ -292,16 +285,15 @@ public sealed partial class ArchiveInfantryView : UserControl
         combo.Name = "PrimaryCombo";
 
         var topRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-        topRow.Children.Add(wepSearch);
         topRow.Children.Add(combo);
         topRow.Children.Add(ArchiveUi.Text("", 11, "TextSecondary",
             vertical: VerticalAlignment.Center, margin: new Thickness(8, 0, 0, 0)));
         stack.Children.Add(topRow);
 
-        FillPrimaryCombo(kit, combo, _weaponSearch);
-        var countTb = (TextBlock)topRow.Children[2];
+        FillPrimaryCombo(kit, combo);
+        var countTb = (TextBlock)topRow.Children[1];
         countTb.Name = "PrimaryCount";
-        UpdatePrimaryComboCount(kit, wepSearch, countTb);
+        UpdatePrimaryComboCount(kit, null, countTb);
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedItem is ComboBoxItem item && item.Tag is string name)
@@ -326,22 +318,6 @@ public sealed partial class ArchiveInfantryView : UserControl
 
         card.Child = stack;
         return card;
-    }
-
-    private void RefreshPrimaryCombo()
-    {
-        var combo = FindVisualChild<ComboBox>(Root, "PrimaryCombo");
-        var kit = CurrentKit;
-        if (combo is null || kit is null) return;
-        var old = _draft.Weapons.GetValueOrDefault("0");
-        FillPrimaryCombo(kit, combo, _weaponSearch);
-        if (!string.IsNullOrWhiteSpace(old))
-        {
-            var hit = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == old);
-            if (hit is not null) combo.SelectedItem = hit;
-        }
-        var countTb = FindVisualChild<TextBlock>(Root, "PrimaryCount");
-        if (countTb is not null) UpdatePrimaryComboCount(kit, FindVisualChild<TextBox>(Root, "PrimarySearch"), countTb);
     }
 
     private static void FillPrimaryCombo(OfflineKitInfo kit, ComboBox combo, string query = "")
@@ -522,26 +498,12 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         var w = SelectedPrimary;
         if (w is null) return;
-        var search = LoadoutUi.Search(_skinSearch, 240);
-        search.TextChanged += (_, _) => { _skinSearch = search.Text; RefreshSkinGrid(); };
         var box = LoadoutUi.SectionBox("整枪涂装（官方材质预览）", null, top: 0);
         var body = LoadoutUi.Body(box);
-        search.Name = "SkinSearch";
-        body.Children.Add(search);
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        wrap.Name = "SkinWrap";
         body.Children.Add(wrap);
-        FillSkinGrid(w, wrap, search);
+        FillSkinGrid(w, wrap, null);
         stack.Children.Add(box);
-    }
-
-    private void RefreshSkinGrid()
-    {
-        var w = SelectedPrimary;
-        var wrap = FindVisualChild<WrapPanel>(Root, "SkinWrap");
-        var search = FindVisualChild<TextBox>(Root, "SkinSearch");
-        if (w is null || wrap is null) return;
-        FillSkinGrid(w, wrap, search);
     }
 
     private void FillSkinGrid(OfflineWeaponInfo w, WrapPanel wrap, TextBox? search)
@@ -652,19 +614,9 @@ public sealed partial class ArchiveInfantryView : UserControl
         ArchiveUi.SubHeader(stack, "士兵角色 · 精英英雄 · 衣物换装",
             ArchiveUi.Text($"{kit.Characters.Count} 名可用", 11, "TextSecondary"));
 
-        var search = LoadoutUi.Search(_charSearch, 220);
-        search.TextChanged += (_, _) => { _charSearch = search.Text; RefreshCharGrid(); };
-        var top = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-        top.Children.Add(search);
-        stack.Children.Add(top);
-
         var charWrap = new WrapPanel { Orientation = Orientation.Horizontal };
-        charWrap.Name = "CharWrap";
         foreach (var ch in kit.Characters)
         {
-            if (!string.IsNullOrWhiteSpace(_charSearch) &&
-                !ch.Label.Contains(_charSearch, StringComparison.OrdinalIgnoreCase) &&
-                !ch.Name.Contains(_charSearch, StringComparison.OrdinalIgnoreCase)) continue;
             charWrap.Children.Add(LoadoutUi.Tile(ch.Label, ch.IsElite ? "精英英雄" : "士兵",
                 ch.ImageUrl, _draft.Char == ch.Id, () =>
                 {
@@ -709,30 +661,9 @@ public sealed partial class ArchiveInfantryView : UserControl
         return card;
     }
 
-    private void RefreshCharGrid()
-    {
-        var wrap = FindVisualChild<WrapPanel>(Root, "CharWrap");
-        var kit = CurrentKit;
-        if (wrap is null || kit is null) return;
-        wrap.Children.Clear();
-        foreach (var ch in kit.Characters)
-        {
-            if (!string.IsNullOrWhiteSpace(_charSearch) &&
-                !ch.Label.Contains(_charSearch, StringComparison.OrdinalIgnoreCase) &&
-                !ch.Name.Contains(_charSearch, StringComparison.OrdinalIgnoreCase)) continue;
-            wrap.Children.Add(LoadoutUi.Tile(ch.Label, ch.IsElite ? "精英英雄" : "士兵",
-                ch.ImageUrl, _draft.Char == ch.Id, () =>
-                {
-                    _draft.Char = ch.Id;
-                    _draft.Outfits.Clear();
-                    RenderAll();
-                }, tileWidth: 108, tileHeight: 60, iconWidth: 56, iconHeight: 24));
-        }
-    }
-
     private void RenderActionBar()
     {
-        var bar = ArchiveUi.Card(12, 0);
+        var bar = ArchiveUi.Card(12, 12);
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

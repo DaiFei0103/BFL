@@ -22,7 +22,6 @@ public sealed partial class ArchiveVehicleView : UserControl
 
     private string _faction = "ALL";
     private string _category = "ALL";
-    private string _search = "";
     private bool _onlyCurrentMap;
     private string _vehId = "";
     private string _variantId = "";
@@ -132,7 +131,7 @@ public sealed partial class ArchiveVehicleView : UserControl
     private void RenderUnavailable()
     {
         Root.Children.Clear();
-        ArchiveUi.AddTitle(Root, "载具连队 · 配装与出击", "本机离线连队目录只读探测");
+        ArchiveUi.AddTitleTip(Root, "载具修改", "本机离线连队目录只读探测");
         ArchiveUi.AddEmpty(Root, "未连接到离线连队工作台", OfflineCompanyStateService.DescribeUnavailable());
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(LoadoutUi.ActionButton("重新连接", true, () => Bind(_profile, _playerName, null)));
@@ -143,8 +142,9 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         if (!_initialized || _state is null) return;
         Root.Children.Clear();
-        ArchiveUi.AddTitle(Root, "载具连队 · 配装与出击",
+        ArchiveUi.AddTitleTip(Root, "载具修改",
             "当前玩家 " + _playerName + " · 保存写 preset.txt 的 VP 行，出击写 veh_deploy.txt");
+        RenderActionBar();
         RenderFilterBar();
 
         var grid = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -162,7 +162,6 @@ public sealed partial class ArchiveVehicleView : UserControl
         grid.Children.Add(left);
         grid.Children.Add(right);
         Root.Children.Add(grid);
-        RenderActionBar();
     }
 
     private void RenderFilterBar()
@@ -184,14 +183,11 @@ public sealed partial class ArchiveVehicleView : UserControl
         stack.Children.Add(row1);
 
         var row2 = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        var search = LoadoutUi.Search(_search, 260);
-        search.TextChanged += (_, _) => { _search = search.Text; RenderListOnly(); };
-        row2.Children.Add(search);
         var onlyMap = new CheckBox
         {
             Content = "仅看当前地图可用",
             IsChecked = _onlyCurrentMap,
-            Margin = new Thickness(12, 0, 0, 0),
+            Margin = new Thickness(0, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 11.5,
         };
@@ -207,14 +203,10 @@ public sealed partial class ArchiveVehicleView : UserControl
     private List<OfflineVehicleInfo> FilteredVehicles()
     {
         if (_state is null) return [];
-        var q = _search.Trim();
         return _state.Vehicles.Where(v =>
             (_faction == "ALL" || v.Faction == _faction)
             && (_category == "ALL" || v.Category == _category)
-            && (!_onlyCurrentMap || v.OnCurrentMap)
-            && (string.IsNullOrWhiteSpace(q)
-                || v.Label.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || v.Id.Contains(q, StringComparison.OrdinalIgnoreCase)))
+            && (!_onlyCurrentMap || v.OnCurrentMap))
             .OrderByDescending(v => v.OnCurrentMap).ThenBy(v => v.Faction).ThenBy(v => v.Label).ToList();
     }
 
@@ -574,7 +566,7 @@ public sealed partial class ArchiveVehicleView : UserControl
 
     private void RenderActionBar()
     {
-        var bar = ArchiveUi.Card(12, 0);
+        var bar = ArchiveUi.Card(12, 12);
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

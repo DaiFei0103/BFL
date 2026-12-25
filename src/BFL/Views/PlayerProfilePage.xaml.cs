@@ -54,6 +54,8 @@ public sealed partial class PlayerProfilePage : UserControl
         SourcePath.Text = identity is null
             ? "未从本机存档读取到玩家 ID"
             : $"玩家 ID：{identity.Name} · {PlayerIdentityService.DescribeSource(identity)}";
+        // 玩家 ID 与存档路径只在「玩家信息」分区展示，其余分区由各自顶栏呈现操作。
+        HeaderCard.Visibility = _section == "玩家信息" ? Visibility.Visible : Visibility.Collapsed;
         OpenDirButton.Visibility = identity is null ? Visibility.Collapsed : Visibility.Visible;
         ExportButton.Visibility = _family == GameFamily.BF5 ? Visibility.Visible : Visibility.Collapsed;
 

@@ -8,8 +8,8 @@ using BFL.Services;
 namespace BFL.Views;
 
 /// <summary>
-/// 武器精通：卡片阵列 + 官方数值条 + 4 层专精树只读预览（与离线连队工作台同版式）。
-/// 选择专精节点只改变上方数值预览，不写入任何游戏文件或第三方底座。
+/// 武器精通：卡片阵列 + 真实击杀/爆头/精通进度 + 官方数值条只读预览。
+/// 专精树已在「配装修改」中提供，此处不再重复展示。
 /// </summary>
 public sealed partial class ArchiveWeaponMasteryView : UserControl
 {
@@ -17,10 +17,8 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
     private OfficialCatalog? _catalog;
     private string _filter = "全部";
     private string? _selectedKey;
-    private readonly Dictionary<int, string> _previewSpecs = [];
     private StackPanel? _listHost;
     private StackPanel? _detailHost;
-    private TextBox? _search;
 
     public ArchiveWeaponMasteryView()
     {
@@ -32,11 +30,10 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
         _catalog = catalog;
         _items = player?.Items.Where(i => i.Category == Bf5ItemCategory.Weapon)
             .OrderByDescending(i => i.Kills).ToList() ?? [];
-        _previewSpecs.Clear();
         _selectedKey = _items.FirstOrDefault()?.RawKey;
         Root.Children.Clear();
 
-        ArchiveUi.SectionHeader(Root, "武器精通 · 专精树 · 官方数值预览",
+        ArchiveUi.SectionHeaderTip(Root, "武器精通",
             "来自 mastery.txt 与 official_db.json · 只读预览");
 
         if (_items.Count == 0)
@@ -80,12 +77,8 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
         if (_listHost is null) return;
         _listHost.Children.Clear();
         var filtered = FilteredItems();
-        _listHost.Children.Add(ArchiveUi.FilterRow(
-            "武器（按击杀排序）", "搜索武器中文名或代号（如 斯登、MP40、九九式）...",
-            $"{filtered.Count} / {_items.Count} 把", out _search));
-        if (_search is not null) _search.TextChanged += (_, _) => RenderCardsOnly();
-
         var grid = ArchiveUi.CardGrid(4, 14);
+        grid.ToolTip = $"武器（按击杀排序） · {filtered.Count} / {_items.Count} 把";
         grid.Name = "WeaponCardGrid";
         AddCards(grid, filtered);
         _listHost.Children.Add(grid);
@@ -119,7 +112,6 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
                 () =>
                 {
                     _selectedKey = key;
-                    _previewSpecs.Clear();
                     RenderCardsOnly();
                     RenderDetail();
                 }));
@@ -135,13 +127,10 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
         if (item is null) return;
 
         var official = _catalog.FindWeapon(item.RawKey);
-        var selectedGuids = _previewSpecs.Values.ToList();
-        var eff = Bf5OfficialCatalogService.PreviewStats(official, selectedGuids);
+        var eff = Bf5OfficialCatalogService.PreviewStats(official, []);
 
         var right = ArchiveUi.Badge(item.RankLabel);
-        ArchiveUi.DetailHeader(stack, item.DisplayName,
-            !string.IsNullOrWhiteSpace(official?.Description) ? official.Description
-                : "本条目暂无官方描述；下方为官方武器属性与精通战绩只读预览。", right);
+        ArchiveUi.DetailHeader(stack, item.DisplayName, official?.Description, right);
 
         if (eff is not null)
         {
@@ -152,7 +141,7 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
             stack.Children.Add(ArchiveUi.Text(
                 IsSupport(item.RawKey)
                     ? "该条目为配备 / 支援类，无官方主武器六维数值。"
-                    : "官方数值表暂未收录该武器，下方展示真实精通战绩与官方专精树。",
+                    : "官方数值表暂未收录该武器，下方展示真实精通战绩。",
                 11.5, "TextSecondary", margin: new Thickness(0, 0, 0, 10)));
         }
 
@@ -171,11 +160,6 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
             $"{item.HeadshotRate:0.0}%", Math.Min(100, item.HeadshotRate), top: 4));
         stack.Children.Add(ArchiveUi.StatBar("精通等级",
             $"{item.Rank} / {item.MaxRank}", Math.Min(100, item.ProgressPct), top: 4));
-
-        if (official?.SpecTree.Count > 0)
-        {
-            RenderSpecTree(stack, official);
-        }
     }
 
     private static void AddOfficialStatBars(StackPanel stack, OfficialEffectiveStats eff)
@@ -197,63 +181,6 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
             gold: true, delta(eff.AmmoMagDelta), top: 4));
     }
 
-    private void RenderSpecTree(StackPanel stack, OfficialWeaponInfo official)
-    {
-        var tiers = official.SpecTree.GroupBy(n => n.Tier).OrderBy(g => g.Key).ToList();
-        var right = new StackPanel { Orientation = Orientation.Horizontal };
-        right.Children.Add(ArchiveUi.Text($"已选 {_previewSpecs.Count} / {tiers.Count} 层", 11.5, "Accent", bold: true,
-            margin: new Thickness(0, 0, 8, 0)));
-        var reset = new Button
-        {
-            Content = "重置预览",
-            Style = (Style)Application.Current.FindResource("SubtleButton"),
-            Padding = new Thickness(9, 4, 9, 4),
-            FontSize = 11,
-        };
-        reset.Click += (_, _) => { _previewSpecs.Clear(); RenderDetail(); };
-        right.Children.Add(reset);
-        ArchiveUi.SubHeader(stack,
-            $"{tiers.Count} 层武器专精树（每层可选 1 项，上方数值条实时预览变化）", right, top: 14);
-
-        foreach (var tier in tiers)
-        {
-            var tierBox = new Border
-            {
-                Padding = new Thickness(0, 8, 0, 8),
-                Margin = new Thickness(0, 0, 0, 6),
-            };
-            tierBox.SetResourceReference(Border.BorderBrushProperty, "CardBorder");
-            tierBox.BorderThickness = new Thickness(0, 0, 0, 1);
-            var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(68) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.Children.Add(ArchiveUi.Text($"第 {tier.Key + 1} 层", 11.5, "TextSecondary",
-                vertical: VerticalAlignment.Center));
-
-            var options = ArchiveUi.CardGrid(2, 0);
-            options.Margin = new Thickness(0);
-            foreach (var node in tier.OrderBy(n => n.Col))
-            {
-                var chosen = _previewSpecs.TryGetValue(tier.Key, out var guid) && guid == node.UnlockGuid;
-                var desc = string.IsNullOrWhiteSpace(node.Description) ? node.DebugId : node.Description;
-                options.Children.Add(ArchiveUi.ItemCard(
-                    node.DisplayName, desc, chosen, null,
-                    () =>
-                    {
-                        _previewSpecs[tier.Key] = node.UnlockGuid;
-                        RenderDetail();
-                    }, bottom: 0, right: 8));
-            }
-            Grid.SetColumn(options, 1);
-            row.Children.Add(options);
-            tierBox.Child = row;
-            stack.Children.Add(tierBox);
-        }
-        stack.Children.Add(ArchiveUi.Text(
-            "说明：专精树与数值条为官方资料只读预览，点击仅切换预览，不会改动游戏配装或存档。",
-            10.5, "TextSecondary", margin: new Thickness(0, 6, 0, 0)));
-    }
-
     private IReadOnlyList<Bf5MasteryItem> FilteredItems()
     {
         IEnumerable<Bf5MasteryItem> list = _items;
@@ -261,16 +188,7 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
             list = list.Where(i => !IsSupport(i.RawKey));
         else if (_filter == "配备 / 支援")
             list = list.Where(i => IsSupport(i.RawKey));
-        var filtered = list.ToList();
-        if (_search is not null && !string.IsNullOrWhiteSpace(_search.Text)
-            && _search.Text != (_search.Tag as string))
-        {
-            var q = _search.Text.Trim();
-            filtered = filtered.Where(i =>
-                i.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || i.RawKey.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-        return filtered;
+        return list.ToList();
     }
 
     private static bool IsSupport(string rawKey) =>

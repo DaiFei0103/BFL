@@ -47,6 +47,17 @@ internal static class ArchiveUi
     public static void AddTitle(StackPanel root, string title, string? right = null) =>
         SectionHeader(root, title, right);
 
+    /// <summary>只显示简洁标题；说明文字放在鼠标悬停提示中。</summary>
+    public static void SectionHeaderTip(StackPanel root, string title, string? tooltip = null)
+    {
+        var head = Text(title, 14.5, "TextPrimary", bold: true, margin: new Thickness(0, 0, 0, 10));
+        if (!string.IsNullOrWhiteSpace(tooltip)) head.ToolTip = tooltip;
+        root.Children.Add(head);
+    }
+
+    public static void AddTitleTip(StackPanel root, string title, string? tooltip = null) =>
+        SectionHeaderTip(root, title, tooltip);
+
     /// <summary>粗体标题 + 右侧灰色说明，对应截图顶行。</summary>
     public static void SectionHeader(StackPanel root, string title, string? right = null)
     {

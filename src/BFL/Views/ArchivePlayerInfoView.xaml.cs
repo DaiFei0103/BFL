@@ -47,15 +47,14 @@ public sealed partial class ArchivePlayerInfoView : UserControl
             GameFamily.BF5 => "战地 5",
             _ => "战地 4",
         };
-        ArchiveUi.SectionHeader(Root, "玩家信息 · 活体身份 · 头像设置",
+        ArchiveUi.SectionHeaderTip(Root, "玩家信息",
             $"{versionLabel} · 身份直接取自当前版本存档文件");
 
         var names = playerNames.Count > 0 ? playerNames :
             (!string.IsNullOrWhiteSpace(identity?.Name) ? [identity.Name] : []);
-        Root.Children.Add(ArchiveUi.FilterRow("档案内玩家（点击切换）", null,
-            $"{names.Count} 位玩家", out _));
 
         var grid = ArchiveUi.CardGrid(4, 14);
+        grid.ToolTip = $"档案内玩家（点击切换） · {names.Count} 位玩家";
         foreach (var name in names)
         {
             var captured = name;
@@ -70,10 +69,11 @@ public sealed partial class ArchivePlayerInfoView : UserControl
         var detail = new StackPanel();
         ArchiveUi.DetailHeader(detail,
             identity?.Name ?? selectedPlayer ?? "未检测到玩家 ID",
-            identity is null
-                ? "未在本机存档中找到玩家身份；请在「版本选择」中确认游戏与存档目录。"
-                : $"来源：{PlayerIdentityService.DescribeSource(identity)}",
+            null,
             ArchiveUi.Badge(versionLabel));
+        detail.ToolTip = identity is null
+            ? "未在本机存档中找到玩家身份；请在「版本选择」中确认游戏与存档目录。"
+            : $"来源：{PlayerIdentityService.DescribeSource(identity)}";
 
         if (player is not null)
         {
@@ -133,13 +133,10 @@ public sealed partial class ArchivePlayerInfoView : UserControl
         if (bf5 is not null)
         {
             var protect = ArchiveUi.Card(16, 0);
-            var stack = new StackPanel();
-            stack.Children.Add(ArchiveUi.Text("档案保护", 13, "TextPrimary", bold: true));
-            stack.Children.Add(ArchiveUi.Text(
-                "BFL 仅只读解析 Tonga-Loadout/data 下的 mastery.txt、preset.txt、status.txt 与 company_catalog.json；"
-                + "不会修改任何游戏文件或第三方底座，导出快照也只写到用户指定的位置。",
-                11.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 8, 0, 0)));
-            protect.Child = stack;
+            var title = ArchiveUi.Text("档案保护", 13, "TextPrimary", bold: true);
+            title.ToolTip = "BFL 仅只读解析 Tonga-Loadout/data 下的 mastery.txt、preset.txt、status.txt 与 company_catalog.json；"
+                + "不会修改任何游戏文件或第三方底座，导出快照也只写到用户指定的位置。";
+            protect.Child = title;
             Root.Children.Add(protect);
         }
     }
@@ -148,11 +145,10 @@ public sealed partial class ArchivePlayerInfoView : UserControl
     {
         var card = ArchiveUi.Card(16, 12);
         var stack = new StackPanel();
-        ArchiveUi.SubHeader(stack, "头像设置",
-            ArchiveUi.Text("按「版本 + 玩家 ID」分别记忆", 11.5, "TextSecondary"));
-        stack.Children.Add(ArchiveUi.Text(
-            "头像图片仅记录路径，不复制、不改动游戏文件。",
-            11.5, "TextSecondary", wrap: TextWrapping.Wrap));
+        var sub = ArchiveUi.Text("头像设置", 13, "TextPrimary", bold: true,
+            margin: new Thickness(0, 0, 0, 8));
+        sub.ToolTip = "按「版本 + 玩家 ID」分别记忆；头像图片仅记录路径，不复制、不改动游戏文件。";
+        stack.Children.Add(sub);
 
         var previewRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
         var box = new Border
@@ -199,9 +195,9 @@ public sealed partial class ArchivePlayerInfoView : UserControl
         pickColor.Click += PickColor_Click;
         btnRow.Children.Add(pickColor);
         actions.Children.Add(btnRow);
-        actions.Children.Add(ArchiveUi.Text(
-            avatar.Mode == "Image" ? $"当前：自定义图片（{Path.GetFileName(avatar.ImagePath)}）" : "当前：ID 首字头像",
-            11, "TextSecondary", margin: new Thickness(0, 8, 0, 0)));
+        actions.ToolTip = avatar.Mode == "Image"
+            ? $"当前：自定义图片（{Path.GetFileName(avatar.ImagePath)}）"
+            : "当前：ID 首字头像";
         previewRow.Children.Add(actions);
         stack.Children.Add(previewRow);
         card.Child = stack;
