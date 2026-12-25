@@ -1,0 +1,172 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using BFL.Models;
+using BFL.Services;
+
+namespace BFL.Views;
+
+/// <summary>步兵 / 载具配装编辑器共用的分段按钮、素材卡片、数值条与操作栏构件。</summary>
+internal static class LoadoutUi
+{
+    public static Border Seg(string text, bool selected, Action onClick, double? minWidth = null)
+    {
+        var border = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(11, 5, 11, 5),
+            Margin = new Thickness(0, 0, 6, 0),
+            Cursor = Cursors.Hand,
+            Child = ArchiveUi.Text(text, 11.5, selected ? "Accent" : "TextSecondary", bold: selected),
+        };
+        if (minWidth is { } w) border.MinWidth = w;
+        border.SetResourceReference(Border.BackgroundProperty, selected ? "AccentSoft" : "CardBg");
+        border.SetResourceReference(Border.BorderBrushProperty, selected ? "Accent" : "CardBorder");
+        border.BorderThickness = new Thickness(selected ? 1.3 : 1);
+        border.MouseLeftButtonUp += (_, _) => onClick();
+        border.MouseEnter += (_, _) => { if (!selected) border.SetResourceReference(Border.BorderBrushProperty, "Accent"); };
+        border.MouseLeave += (_, _) => { if (!selected) border.SetResourceReference(Border.BorderBrushProperty, "CardBorder"); };
+        return border;
+    }
+
+    public static Border SectionBox(string title, string? right = null, double top = 0)
+    {
+        var card = ArchiveUi.Card(14, 12);
+        card.Margin = new Thickness(0, top, 0, 12);
+        var stack = new StackPanel();
+        ArchiveUi.SubHeader(stack, title,
+            string.IsNullOrWhiteSpace(right) ? null : ArchiveUi.Text(right, 11, "TextSecondary"), top: 0);
+        card.Child = stack;
+        return card;
+    }
+
+    public static StackPanel Body(Border section) => (StackPanel)section.Child;
+
+    public static TextBox Search(string placeholder, double width = 360)
+    {
+        var box = new TextBox
+        {
+            Tag = placeholder,
+            Height = 28,
+            Width = width,
+            Padding = new Thickness(9, 4, 9, 4),
+            FontSize = 11.5,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            BorderThickness = new Thickness(1),
+        };
+        box.SetResourceReference(Control.BackgroundProperty, "CardBg");
+        box.SetResourceReference(Control.BorderBrushProperty, "CardBorder");
+        box.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+        return box;
+    }
+
+    public static Border Icon(string? url, double width = 140, double height = 44,
+        string fallback = "—")
+    {
+        var border = new Border
+        {
+            Width = width,
+            Height = height,
+            CornerRadius = new CornerRadius(6),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var src = OfflineCompanyStateService.LoadImage(url);
+        if (src is not null)
+        {
+            border.Child = new Image
+            {
+                Source = src,
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(6, 3, 6, 3),
+            };
+        }
+        else
+        {
+            border.Child = ArchiveUi.Text(fallback, 11, "TextSecondary",
+                horizontal: HorizontalAlignment.Center, vertical: VerticalAlignment.Center);
+        }
+        return border;
+    }
+
+    public static Border Tile(string title, string? subtitle, string? imageUrl,
+        bool selected, Action onClick, bool locked = false, double tileWidth = 118, double tileHeight = 74,
+        double iconWidth = 84, double iconHeight = 34, string? tooltip = null)
+    {
+        var border = new Border
+        {
+            Width = tileWidth,
+            Height = tileHeight,
+            CornerRadius = new CornerRadius(7),
+            Margin = new Thickness(0, 0, 8, 8),
+            Padding = new Thickness(5, 5, 5, 5),
+            Cursor = locked ? null : Cursors.Hand,
+            Opacity = locked ? 0.45 : 1,
+            ToolTip = tooltip,
+        };
+        border.SetResourceReference(Border.BackgroundProperty, selected ? "AccentSoft" : "CardBg");
+        border.SetResourceReference(Border.BorderBrushProperty, selected ? "Accent" : "CardBorder");
+        border.BorderThickness = new Thickness(selected ? 1.4 : 1);
+
+        var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        if (!string.IsNullOrWhiteSpace(imageUrl))
+            stack.Children.Add(Icon(imageUrl, iconWidth, iconHeight));
+        var name = ArchiveUi.Text(title, 11, selected ? "Accent" : "TextPrimary", bold: selected,
+            horizontal: HorizontalAlignment.Center, margin: new Thickness(0, 3, 0, 0));
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        stack.Children.Add(name);
+        if (!string.IsNullOrWhiteSpace(subtitle))
+        {
+            var sub = ArchiveUi.Text(subtitle, 9.5, "TextSecondary",
+                horizontal: HorizontalAlignment.Center, margin: new Thickness(0, 2, 0, 0));
+            sub.TextTrimming = TextTrimming.CharacterEllipsis;
+            stack.Children.Add(sub);
+        }
+        border.Child = stack;
+        if (!locked)
+        {
+            border.MouseLeftButtonUp += (_, _) => onClick();
+            border.MouseEnter += (_, _) => { if (!selected) border.SetResourceReference(Border.BorderBrushProperty, "Accent"); };
+            border.MouseLeave += (_, _) => { if (!selected) border.SetResourceReference(Border.BorderBrushProperty, "CardBorder"); };
+        }
+        return border;
+    }
+
+    public static Button ActionButton(string text, bool primary, Action onClick)
+    {
+        var btn = new Button
+        {
+            Content = text,
+            Style = (Style)Application.Current.FindResource(primary ? "PrimaryButton" : "SubtleButton"),
+            Margin = new Thickness(8, 0, 0, 0),
+            MinWidth = 108,
+        };
+        btn.Click += (_, _) => onClick();
+        return btn;
+    }
+
+    public static StackPanel StatBars(OfflineWeaponStats baseStats, OfflineWeaponStats effStats)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(Bar("伤害", baseStats.Damage, effStats.Damage, 100, gold: true));
+        panel.Children.Add(Bar("精准度", baseStats.Accuracy, effStats.Accuracy, 100));
+        panel.Children.Add(Bar("腰射", baseStats.HipFire, effStats.HipFire, 100));
+        panel.Children.Add(Bar("控制", baseStats.Control, effStats.Control, 100));
+        panel.Children.Add(Bar("射速", baseStats.Rpm, effStats.Rpm, 1200, suffix: " RPM"));
+        panel.Children.Add(Bar("弹匣 / 备弹", baseStats.AmmoMag, effStats.AmmoMag, 100,
+            suffix: $" / {effStats.AmmoTotal:0}", gold: true));
+        return panel;
+    }
+
+    private static Grid Bar(string label, double baseVal, double effVal, double max,
+        string suffix = "", bool gold = false)
+    {
+        var delta = Math.Round((effVal - baseVal) * 10) / 10;
+        var deltaStr = delta == 0 ? null : $"{(delta > 0 ? "+" : "")}{delta:0.#}";
+        return ArchiveUi.StatBar(label, $"{effVal:0.#}{suffix}",
+            Math.Clamp(effVal / max * 100, 2, 100), gold: gold, delta: deltaStr, top: 2);
+    }
+}

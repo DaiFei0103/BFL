@@ -595,6 +595,13 @@ public static class Bf5ArchiveService
         return new NameTables(itemNames, faction, cls, slot, skin, combatRole);
     }
 
+    /// <summary>只读探测本机离线连队工作台 app 目录（不复制任何文件）。</summary>
+    public static string? ResolveWorkbenchAppDirectory(string? dataDirectory = null, string? baseDirectory = null)
+    {
+        var names = ResolveNamesPath(dataDirectory ?? ResolveDataDirectory(new GameProfile { Family = GameFamily.BF5 }) ?? string.Empty, baseDirectory);
+        return string.IsNullOrWhiteSpace(names) ? null : Path.GetDirectoryName(names);
+    }
+
     internal static string? ResolveNamesPath(string dataDirectory, string? baseDirectory)
     {
         var explicitProbes = new List<string>();

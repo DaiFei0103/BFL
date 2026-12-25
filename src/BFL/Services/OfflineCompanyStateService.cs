@@ -1,0 +1,194 @@
+using System.Globalization;
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using BFL.Models;
+
+namespace BFL.Services;
+
+/// <summary>
+/// 只读访问本机「战地 5 离线连队」工作台的 /api/state 明文接口与素材目录。
+/// 不复制第三方文件、不修改工作台代码，仅按路径 + 内容签名缓存。
+/// </summary>
+public static class OfflineCompanyStateService
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,
+    };
+
+    private static readonly object Sync = new();
+    private static OfflineCompanyState? _cached;
+    private static string? _cacheSignature;
+    private static string? _appDirectory;
+    private static readonly Dictionary<string, ImageSource?> ImageCache = new(StringComparer.OrdinalIgnoreCase);
+
+    public static string? AppDirectory
+    {
+        get
+        {
+            lock (Sync) return _appDirectory;
+        }
+    }
+
+    public static OfflineCompanyState? Load(bool force = false)
+    {
+        var appDir = Bf5ArchiveService.ResolveWorkbenchAppDirectory();
+        var port = ResolvePort(appDir);
+        var url = $"http://127.0.0.1:{port}/api/state";
+        try
+        {
+            var json = Http.GetStringAsync(url).GetAwaiter().GetResult();
+            var signature = $"{appDir}|{json.Length}|{json.GetHashCode():X8}";
+            lock (Sync)
+            {
+                _appDirectory = appDir;
+                if (!force && _cached is not null && _cacheSignature == signature) return _cached;
+                var state = JsonSerializer.Deserialize<OfflineCompanyState>(json, JsonOpts);
+                if (state is not null)
+                {
+                    _cached = state;
+                    _cacheSignature = signature;
+                }
+                return state;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static int ResolvePort(string? appDir)
+    {
+        if (string.IsNullOrWhiteSpace(appDir)) return 18555;
+        try
+        {
+            var config = Path.Combine(Directory.GetParent(appDir)?.FullName ?? appDir, "config.json");
+            if (File.Exists(config))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(config));
+                if (doc.RootElement.TryGetProperty("port", out var p) && p.TryGetInt32(out var port))
+                    return port;
+            }
+        }
+        catch
+        {
+            // 使用默认端口
+        }
+        return 18555;
+    }
+
+    public static string? ResolveAssetPath(string? url)
+    {
+        var appDir = AppDirectory ?? Bf5ArchiveService.ResolveWorkbenchAppDirectory();
+        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(appDir)) return null;
+        var relative = url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+        var full = Path.GetFullPath(Path.Combine(appDir, relative));
+        if (!full.StartsWith(Path.GetFullPath(appDir), StringComparison.OrdinalIgnoreCase)) return null;
+        return File.Exists(full) ? full : null;
+    }
+
+    public static ImageSource? LoadImage(string? url)
+    {
+        var path = ResolveAssetPath(url);
+        if (path is null) return null;
+        lock (Sync)
+        {
+            if (ImageCache.TryGetValue(path, out var cached)) return cached;
+            try
+            {
+                if (path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    var svg = SvgIconService.Load(path);
+                    ImageCache[path] = svg;
+                    return svg;
+                }
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.UriSource = new Uri(path, UriKind.Absolute);
+                image.DecodePixelWidth = 160;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.EndInit();
+                image.Freeze();
+                ImageCache[path] = image;
+                return image;
+            }
+            catch
+            {
+                ImageCache[path] = null;
+                return null;
+            }
+        }
+    }
+
+    public static string DescribeUnavailable() =>
+        "未检测到本机「战地 5 离线连队」工作台服务（127.0.0.1:18555）。"
+        + "请先启动离线连队工作台，再点右上角「刷新」。BFL 只读取本机目录与预设，不复制其文件。";
+
+    public static OfflineWeaponStats? PreviewStats(OfflineWeaponInfo? weapon, IReadOnlyList<string>? selectedTokens)
+    {
+        if (weapon?.Stats is null) return null;
+        var baseStats = weapon.Stats;
+        var eff = new OfflineWeaponStats
+        {
+            Damage = baseStats.Damage,
+            Accuracy = baseStats.Accuracy,
+            HipFire = baseStats.HipFire,
+            Control = baseStats.Control,
+            Rpm = baseStats.Rpm,
+            AmmoMag = baseStats.AmmoMag,
+            AmmoTotal = baseStats.AmmoTotal,
+        };
+        var guids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var token in selectedTokens ?? [])
+        {
+            var guid = token.Split('|')[0].Trim();
+            if (!string.IsNullOrWhiteSpace(guid)) guids.Add(guid);
+        }
+        foreach (var node in weapon.SpecTree)
+        {
+            if (!guids.Contains(node.UnlockGuid)) continue;
+            foreach (var mod in node.Modifiers)
+            {
+                var sn = mod.StatName.ToLowerInvariant();
+                var op = mod.Op.ToLowerInvariant();
+                double? cur = null;
+                if (sn.Contains("damage")) cur = eff.Damage;
+                else if (sn.Contains("accuracy")) cur = eff.Accuracy;
+                else if (sn.Contains("hipfire")) cur = eff.HipFire;
+                else if (sn.Contains("control")) cur = eff.Control;
+                else if (sn.Contains("rateoffire") || sn == "rpm") cur = eff.Rpm;
+                else if (sn.Contains("ammunition") || sn.Contains("ammo")) cur = eff.AmmoMag;
+                if (cur is null) continue;
+                double next;
+                if (op.Contains("override")) next = mod.Value;
+                else if (op.Contains("add") || op.Contains("delta")) next = Math.Max(0, cur.Value + mod.Value);
+                else if (op.Contains("multiply")) next = Math.Round(cur.Value * mod.Value);
+                else next = mod.Value == 0 ? cur.Value : Math.Max(0, cur.Value + mod.Value);
+                if (sn.Contains("damage")) eff.Damage = next;
+                else if (sn.Contains("accuracy")) eff.Accuracy = next;
+                else if (sn.Contains("hipfire")) eff.HipFire = next;
+                else if (sn.Contains("control")) eff.Control = next;
+                else if (sn.Contains("rateoffire") || sn == "rpm") eff.Rpm = next;
+                else if (sn.Contains("ammunition") || sn.Contains("ammo")) eff.AmmoMag = next;
+            }
+        }
+        return eff;
+    }
+
+    public static string FindDualRolePartner(string kitKey, IEnumerable<string> allKitKeys)
+    {
+        var partner = kitKey.Contains("_CombatRole2", StringComparison.Ordinal)
+            ? kitKey.Replace("_CombatRole2", "", StringComparison.Ordinal)
+            : kitKey.Replace("_Base", "_Base_CombatRole2", StringComparison.Ordinal);
+        return partner != kitKey && allKitKeys.Contains(partner, StringComparer.Ordinal) ? partner : string.Empty;
+    }
+
+    public static string FormatStats(OfflineWeaponStats s) =>
+        $"伤害 {s.Damage:0.#} · 精准 {s.Accuracy:0.#} · 腰射 {s.HipFire:0.#} · 控制 {s.Control:0.#} · {s.Rpm:0} RPM · {s.AmmoMag:0} / {s.AmmoTotal:0}";
+}
