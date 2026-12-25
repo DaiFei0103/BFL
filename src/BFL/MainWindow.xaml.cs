@@ -230,28 +230,39 @@ public partial class MainWindow : Window
         return page;
     }
 
-    private void LaunchGame_Click(object sender, RoutedEventArgs e)
+    private bool _launching;
+
+    private async void LaunchGame_Click(object sender, RoutedEventArgs e)
     {
+        if (_launching)
+        {
+            return;
+        }
         var offline = OfflineModeRadio.IsChecked == true;
+        var family = _selectedFamily;
+        if (offline && family == GameFamily.BF5)
+        {
+            await LaunchBf5OfflineAsync();
+            return;
+        }
+
         var mode = offline ? "离线" : "正版";
-        var familyName = FamilyNames[_selectedFamily];
+        var familyName = FamilyNames[family];
         LaunchResult result;
 
-        if (_selectedFamily == GameFamily.BF4)
+        if (family == GameFamily.BF4)
         {
             result = new LaunchResult(false, "战地 4 仅作展示占位，暂不执行启动", null, null);
         }
         else
         {
-            var profile = ResolveProfile(_selectedFamily);
-            result = offline && _selectedFamily == GameFamily.BF5
-                ? LaunchService.LaunchOfflineBot(profile, alsoLaunchGame: true)
-                : LaunchService.Launch(profile, offline);
+            var profile = ResolveProfile(family);
+            result = LaunchService.Launch(profile, offline);
             if (result.Started)
             {
                 profile.LastLaunchedAt = DateTimeOffset.Now;
                 SaveProfile(profile);
-                GetLaunchPage().Bind(profile, _selectedFamily);
+                GetLaunchPage().Bind(profile, family);
             }
         }
 
@@ -261,6 +272,68 @@ public partial class MainWindow : Window
         if (_primary == "启动" && _launchSubView is null)
         {
             PrimaryContent.Content = _launchPage;
+        }
+    }
+
+    /// <summary>
+    /// BF5 离线一键直启：BFL 后台完成 Frosty 配置 → Tonga 等待注入 → Frosty -launch → 等待 bfv.exe；
+    /// 期间按钮禁用并持续刷新加载态，用户无需切到 Tonga / Frosty。
+    /// </summary>
+    private async Task LaunchBf5OfflineAsync()
+    {
+        const string familyName = "战地 5";
+        var profile = ResolveProfile(GameFamily.BF5);
+        var page = GetLaunchPage();
+        _launching = true;
+        LaunchPrimaryButton.IsEnabled = false;
+        _launchHint = "正在启动游戏…";
+        UpdateLaunchSubtitle();
+        page.ShowLaunchProgress("正在检查游戏与模组环境…");
+        if (_primary == "启动" && _launchSubView is null)
+        {
+            PrimaryContent.Content = page;
+        }
+
+        try
+        {
+            var progress = new Progress<string>(text =>
+            {
+                if (!_launching)
+                {
+                    return;
+                }
+                if (_selectedFamily == GameFamily.BF5)
+                {
+                    LaunchSubtitle.Text = $"{familyName} · {text}";
+                }
+                page.ShowLaunchProgress(text);
+            });
+            var result = await Task.Run(() => Bf5DirectLaunchService.Launch(profile, progress));
+            _launching = false;
+            if (result.Started)
+            {
+                profile.LastLaunchedAt = DateTimeOffset.Now;
+                SaveProfile(profile);
+            }
+            _launchHint = result.Started ? "已启动" : "未能启动";
+            UpdateLaunchSubtitle();
+            page.ShowLaunchResult(result, familyName, "离线");
+            if (_primary == "启动" && _launchSubView is null)
+            {
+                PrimaryContent.Content = page;
+            }
+        }
+        catch (Exception ex)
+        {
+            _launching = false;
+            _launchHint = "未能启动";
+            UpdateLaunchSubtitle();
+            page.ShowLaunchResult(new LaunchResult(false, $"启动异常：{ex.Message}", null, null), familyName, "离线");
+        }
+        finally
+        {
+            _launching = false;
+            LaunchPrimaryButton.IsEnabled = true;
         }
     }
 

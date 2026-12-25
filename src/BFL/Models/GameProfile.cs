@@ -24,6 +24,8 @@ public sealed class GameProfile
     public string BaseLaunchArguments { get; set; } = string.Empty;
     public bool LaunchGameWithBot { get; set; }
     public string FrostyPath { get; set; } = string.Empty;
+    /// <summary>一键直启使用的 Frosty 模组组合名；为空时沿用 Frosty 当前选中（SelectedPack）的组合。</summary>
+    public string FrostyPack { get; set; } = string.Empty;
     public string SavePath { get; set; } = string.Empty;
     public string LaunchArguments { get; set; } = string.Empty;
     public string WorkingDirectory { get; set; } = string.Empty;

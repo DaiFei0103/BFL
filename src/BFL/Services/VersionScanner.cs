@@ -420,6 +420,30 @@ public static class VersionScanner
         }
         roots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Frosty Mod Manager"));
         roots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Frosty Mod Manager"));
+        // 各盘根目录下名字像整合工具的一层目录（例如 G:\zhandiwuBOT 内的 FrostyModManager）
+        foreach (var drive in Environment.GetLogicalDrives())
+        {
+            try
+            {
+                foreach (var dir in Directory.EnumerateDirectories(drive))
+                {
+                    var name = Path.GetFileName(dir);
+                    if (name.Contains("frosty", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("tonga", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("zhandiwu", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("bfv", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("mod", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("bfl", StringComparison.OrdinalIgnoreCase))
+                    {
+                        roots.Add(dir);
+                    }
+                }
+            }
+            catch
+            {
+                // 跳过无权限的盘或目录
+            }
+        }
         var found = new List<string>();
         foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
         {

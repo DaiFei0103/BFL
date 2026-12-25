@@ -44,6 +44,16 @@ public partial class LaunchPage : UserControl
         FeedbackCard.Visibility = Visibility.Visible;
     }
 
+    /// <summary>启动编排进行中：C 区先显示进度态，结束后由 ShowLaunchResult 覆盖。</summary>
+    public void ShowLaunchProgress(string text)
+    {
+        StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
+        StatusTitle.Text = "战地 5 · 正在启动游戏";
+        StatusDetail.Text = text;
+        LogPathText.Text = string.Empty;
+        FeedbackCard.Visibility = Visibility.Visible;
+    }
+
     private void RefreshBotStatus()
     {
         if (_family != GameFamily.BF5)

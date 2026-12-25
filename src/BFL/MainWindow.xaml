@@ -209,7 +209,7 @@
 
                     <!-- 底部主操作（PCL 风格） -->
                     <StackPanel Grid.Row="2" Margin="16,0,16,16">
-                        <Button Style="{StaticResource LaunchPrimaryButton}" Height="56" Click="LaunchGame_Click">
+                        <Button x:Name="LaunchPrimaryButton" Style="{StaticResource LaunchPrimaryButton}" Height="56" Click="LaunchGame_Click">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <TextBlock Text="启动游戏" FontSize="15" FontWeight="SemiBold"
                                            Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
