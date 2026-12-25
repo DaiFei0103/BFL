@@ -389,7 +389,7 @@ public sealed partial class ArchiveVehicleView : UserControl
 
         // 路线列头：固定列位，保证三条路线上下对齐
         var header = TierRow(cols, "层级");
-        var heads = (Grid)header.Children[1];
+        var heads = header.Children.OfType<Grid>().First();
         for (var c = 0; c < cols; c++)
             heads.Children.Add(ArchiveUi.Text(cols == 3 ? $"路线 {c + 1}" : $"路线 {c + 1}",
                 11, "TextSecondary", bold: true, horizontal: HorizontalAlignment.Center));
