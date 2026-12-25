@@ -595,7 +595,7 @@ public static class Bf5ArchiveService
         return new NameTables(itemNames, faction, cls, slot, skin, combatRole);
     }
 
-    private static string? ResolveNamesPath(string dataDirectory, string? baseDirectory)
+    internal static string? ResolveNamesPath(string dataDirectory, string? baseDirectory)
     {
         var explicitProbes = new List<string>();
         if (!string.IsNullOrWhiteSpace(baseDirectory))

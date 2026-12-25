@@ -107,15 +107,16 @@ public sealed partial class PlayerProfilePage : UserControl
         var player = players.First(p => p.Name == _playerName);
         var kits = Bf5ArchiveService.LoadKits(_snapshot!.DataDirectory, _profile.BaseDirectory)
             .Where(k => k.Player == player.Name).ToList();
+        var catalog = Bf5OfficialCatalogService.Resolve(_profile, _snapshot.DataDirectory);
 
         EmptyCard.Visibility = Visibility.Collapsed;
         SectionHost.Visibility = Visibility.Visible;
         SectionHost.Content = _section switch
         {
-            "步兵档案" => MakeSection<ArchiveInfantryView>(v => v.Bind(player, kits)),
+            "步兵档案" => MakeSection<ArchiveInfantryView>(v => v.Bind(player, kits, catalog)),
             "载具档案" => MakeSection<ArchiveVehicleView>(v => v.Bind(player,
-                Bf5ArchiveService.LoadVehicleCatalogCounts(_snapshot.DataDirectory))),
-            "武器精通" => MakeSection<ArchiveWeaponMasteryView>(v => v.Bind(player)),
+                Bf5ArchiveService.LoadVehicleCatalogCounts(_snapshot.DataDirectory), catalog)),
+            "武器精通" => MakeSection<ArchiveWeaponMasteryView>(v => v.Bind(player, catalog)),
             "功勋成绩" => MakeSection<ArchiveHonoursView>(v => v.Bind(player, kits, _snapshot)),
             _ => MakeSection<ArchivePlayerInfoView>(v => v.Bind(
                 _family,

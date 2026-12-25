@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,6 +11,7 @@ using Microsoft.Win32;
 
 namespace BFL.Views;
 
+/// <summary>玩家信息：活体身份卡片网格 + 战绩属性条 + 头像与备注分层设置。</summary>
 public sealed partial class ArchivePlayerInfoView : UserControl
 {
     private AvatarConfig _avatar = new();
@@ -39,32 +41,74 @@ public sealed partial class ArchivePlayerInfoView : UserControl
         _onRefresh = onRefresh;
         Root.Children.Clear();
 
-        ArchiveUi.AddTitle(Root, "玩家信息", "身份与头像仅保存在本机，档案只读");
+        var versionLabel = family switch
+        {
+            GameFamily.BF1 => "战地 1",
+            GameFamily.BF5 => "战地 5",
+            _ => "战地 4",
+        };
+        ArchiveUi.SectionHeader(Root, "玩家信息 · 活体身份 · 头像设置",
+            $"{versionLabel} · 身份直接取自当前版本存档文件");
 
-        // 活体身份卡
-        var idCard = ArchiveUi.Card(18, 12);
-        var idStack = new StackPanel();
-        var idGrid = ArchiveUi.TwoColumn(
-            ArchiveUi.Text(identity?.Name ?? "未检测到玩家 ID", 20, "TextPrimary", bold: true),
-            ArchiveUi.Badge(family switch { GameFamily.BF1 => "战地 1", GameFamily.BF5 => "战地 5", _ => "战地 4" }));
-        idStack.Children.Add(idGrid);
-        idStack.Children.Add(ArchiveUi.Text(
+        var names = playerNames.Count > 0 ? playerNames :
+            (!string.IsNullOrWhiteSpace(identity?.Name) ? [identity.Name] : []);
+        Root.Children.Add(ArchiveUi.FilterRow("档案内玩家（点击切换）", null,
+            $"{names.Count} 位玩家", out _));
+
+        var grid = ArchiveUi.CardGrid(4, 14);
+        foreach (var name in names)
+        {
+            var captured = name;
+            grid.Children.Add(ArchiveUi.ItemCard(
+                name, name == identity?.Name ? "当前活体 ID" : "档案记录",
+                name == selectedPlayer, name == identity?.Name ? "活体" : null,
+                () => _onSelectPlayer?.Invoke(captured)));
+        }
+        Root.Children.Add(grid);
+
+        var player = bf5?.Players.FirstOrDefault(p => p.Name == selectedPlayer);
+        var detail = new StackPanel();
+        ArchiveUi.DetailHeader(detail,
+            identity?.Name ?? selectedPlayer ?? "未检测到玩家 ID",
             identity is null
                 ? "未在本机存档中找到玩家身份；请在「版本选择」中确认游戏与存档目录。"
                 : $"来源：{PlayerIdentityService.DescribeSource(identity)}",
-            11.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 6, 0, 0)));
-        idStack.Children.Add(ArchiveUi.Text(
-            "此 ID 直接取自当前版本存档文件，切换版本或修改存档后重新读取即更新，不使用固定名称。",
-            11.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 6, 0, 0)));
+            ArchiveUi.Badge(versionLabel));
+
+        if (player is not null)
+        {
+            var kills = player.TotalKills;
+            var headshots = player.TotalHeadshots;
+            var maxGroup = new[]
+            {
+                kills, player.Items.Count,
+                player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0),
+            }.Max();
+            detail.Children.Add(ArchiveUi.StatBar("总击杀",
+                kills.ToString(CultureInfo.InvariantCulture), maxGroup > 0 ? kills * 100.0 / maxGroup : 0,
+                gold: true));
+            detail.Children.Add(ArchiveUi.StatBar("爆头率",
+                kills > 0 ? $"{headshots * 100.0 / kills:0.0}%" : "0.0%",
+                kills > 0 ? headshots * 100.0 / kills : 0, top: 4));
+            detail.Children.Add(ArchiveUi.StatBar("精通条目",
+                player.Items.Count.ToString(CultureInfo.InvariantCulture),
+                maxGroup > 0 ? player.Items.Count * 100.0 / maxGroup : 0, top: 4));
+            detail.Children.Add(ArchiveUi.StatBar("满级精通",
+                player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0).ToString(CultureInfo.InvariantCulture),
+                maxGroup > 0 ? player.Items.Count(i => i.Rank >= i.MaxRank && i.MaxRank > 0) * 100.0 / maxGroup : 0,
+                top: 4));
+        }
+
         var refreshRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-        refreshRow.Children.Add(new Button
+        var refresh = new Button
         {
             Content = "重新读取存档",
             Style = (Style)Application.Current.FindResource("SubtleButton"),
             Padding = new Thickness(10, 5, 10, 5),
             FontSize = 11.5,
-        });
-        ((Button)refreshRow.Children[^1]).Click += (_, _) => _onRefresh?.Invoke();
+        };
+        refresh.Click += (_, _) => _onRefresh?.Invoke();
+        refreshRow.Children.Add(refresh);
         if (identity is not null && File.Exists(identity.SourcePath))
         {
             var openBtn = new Button
@@ -78,17 +122,37 @@ public sealed partial class ArchivePlayerInfoView : UserControl
             openBtn.Click += (_, _) => OpenFolder(Path.GetDirectoryName(identity.SourcePath));
             refreshRow.Children.Add(openBtn);
         }
-        idStack.Children.Add(refreshRow);
-        idCard.Child = idStack;
-        Root.Children.Add(idCard);
+        detail.Children.Add(refreshRow);
+        var detailCard = ArchiveUi.Card(16, 12);
+        detailCard.Child = detail;
+        Root.Children.Add(detailCard);
 
-        // 头像调整
-        var avatarCard = ArchiveUi.Card(16, 12);
-        var avatarStack = new StackPanel();
-        avatarStack.Children.Add(ArchiveUi.Text("头像设置", 13.5, "TextPrimary", bold: true));
-        avatarStack.Children.Add(ArchiveUi.Text(
-            "按「版本 + 玩家 ID」分别记忆；头像图片仅记录路径，不复制、不改动游戏文件。",
-            11.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 4, 0, 0)));
+        AddAvatarSection(family, identity, avatar);
+        AddNoteSection(avatar);
+
+        if (bf5 is not null)
+        {
+            var protect = ArchiveUi.Card(16, 0);
+            var stack = new StackPanel();
+            stack.Children.Add(ArchiveUi.Text("档案保护", 13, "TextPrimary", bold: true));
+            stack.Children.Add(ArchiveUi.Text(
+                "BFL 仅只读解析 Tonga-Loadout/data 下的 mastery.txt、preset.txt、status.txt 与 company_catalog.json；"
+                + "不会修改任何游戏文件或第三方底座，导出快照也只写到用户指定的位置。",
+                11.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 8, 0, 0)));
+            protect.Child = stack;
+            Root.Children.Add(protect);
+        }
+    }
+
+    private void AddAvatarSection(GameFamily family, PlayerIdentity? identity, AvatarConfig avatar)
+    {
+        var card = ArchiveUi.Card(16, 12);
+        var stack = new StackPanel();
+        ArchiveUi.SubHeader(stack, "头像设置",
+            ArchiveUi.Text("按「版本 + 玩家 ID」分别记忆", 11.5, "TextSecondary"));
+        stack.Children.Add(ArchiveUi.Text(
+            "头像图片仅记录路径，不复制、不改动游戏文件。",
+            11.5, "TextSecondary", wrap: TextWrapping.Wrap));
 
         var previewRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
         var box = new Border
@@ -139,56 +203,33 @@ public sealed partial class ArchivePlayerInfoView : UserControl
             avatar.Mode == "Image" ? $"当前：自定义图片（{Path.GetFileName(avatar.ImagePath)}）" : "当前：ID 首字头像",
             11, "TextSecondary", margin: new Thickness(0, 8, 0, 0)));
         previewRow.Children.Add(actions);
-        avatarStack.Children.Add(previewRow);
-        avatarCard.Child = avatarStack;
-        Root.Children.Add(avatarCard);
+        stack.Children.Add(previewRow);
+        card.Child = stack;
+        Root.Children.Add(card);
+    }
 
-        // 多玩家切换（仅档案文件里存在多个 ID 时显示）
-        if (playerNames.Count > 1)
-        {
-            var playerCard = ArchiveUi.Card(16, 12);
-            var playerStack = new StackPanel();
-            playerStack.Children.Add(ArchiveUi.Text("档案内玩家", 13.5, "TextPrimary", bold: true));
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-            foreach (var name in playerNames)
-            {
-                var btn = new Button
-                {
-                    Content = name,
-                    Style = (Style)Application.Current.FindResource(name == selectedPlayer ? "PrimaryButton" : "SubtleButton"),
-                    Padding = new Thickness(10, 5, 10, 5),
-                    FontSize = 11.5,
-                    Margin = new Thickness(0, 0, 8, 0),
-                };
-                var captured = name;
-                btn.Click += (_, _) => _onSelectPlayer?.Invoke(captured);
-                buttons.Children.Add(btn);
-            }
-            playerStack.Children.Add(buttons);
-            playerCard.Child = playerStack;
-            Root.Children.Add(playerCard);
-        }
-
-        // 本地备注
-        var noteCard = ArchiveUi.Card(16, 12);
-        var noteStack = new StackPanel();
-        noteStack.Children.Add(ArchiveUi.Text("本地备注", 13.5, "TextPrimary", bold: true));
+    private void AddNoteSection(AvatarConfig avatar)
+    {
+        var card = ArchiveUi.Card(16, 12);
+        var stack = new StackPanel();
+        ArchiveUi.SubHeader(stack, "本地备注");
         var noteBox = new TextBox
         {
             Text = avatar.Note,
-            Background = new SolidColorBrush(ThemeService.ColorFromHex("#262C37")),
-            BorderBrush = new SolidColorBrush(ThemeService.ColorFromHex("#343C4B")),
+            Background = new SolidColorBrush(ThemeService.ColorFromHex("#FFFFFF")),
+            BorderBrush = new SolidColorBrush(ThemeService.ColorFromHex("#E4E7EC")),
             BorderThickness = new Thickness(1),
-            Foreground = (Brush)Application.Current.FindResource("TextPrimary"),
-            CaretBrush = Brushes.White,
             Padding = new Thickness(8, 6, 8, 6),
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             Height = 64,
-            Margin = new Thickness(0, 10, 0, 0),
+            Margin = new Thickness(0, 6, 0, 0),
             FontSize = 12.5,
         };
-        noteStack.Children.Add(noteBox);
+        noteBox.SetResourceReference(Control.BackgroundProperty, "CardBg");
+        noteBox.SetResourceReference(Control.BorderBrushProperty, "CardBorder");
+        noteBox.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+        stack.Children.Add(noteBox);
         var saveNote = new Button
         {
             Content = "保存备注",
@@ -205,16 +246,9 @@ public sealed partial class ArchivePlayerInfoView : UserControl
             AccentHex = _avatar.AccentHex,
             Note = noteBox.Text,
         });
-        noteStack.Children.Add(saveNote);
-        noteCard.Child = noteStack;
-        Root.Children.Add(noteCard);
-
-        if (bf5 is not null)
-        {
-            ArchiveUi.AddEmpty(Root, "档案保护",
-                "BFL 仅只读解析 Tonga-Loadout/data 下的 mastery.txt、preset.txt、status.txt 与 company_catalog.json；"
-                + "不会修改任何游戏文件或第三方底座，导出快照也只写到用户指定的位置。");
-        }
+        stack.Children.Add(saveNote);
+        card.Child = stack;
+        Root.Children.Add(card);
     }
 
     private void PickImage_Click(object sender, RoutedEventArgs e)
