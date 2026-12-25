@@ -59,20 +59,37 @@
                                 Margin="8,0,0,0" Click="BrowseWorkDir_Click" />
                     </Grid>
 
-                    <TextBlock Text="离线底座启动程序（可选，留空则启动游戏主程序）" FontSize="12.5" Margin="0,12,0,6"
+                    <TextBlock Text="离线底座启动程序（离线模式启动 BF5 离线 bot 时执行；留空则自动检测）" FontSize="12.5" Margin="0,12,0,6"
                                Foreground="{DynamicResource TextSecondary}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="BaseExeBox" Height="32" Padding="8,5" FontSize="12.5"
                                  VerticalContentAlignment="Center"
                                  Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
                                  BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
-                        <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                        <Button Grid.Column="1" Content="自动检测" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="DetectBaseLauncher_Click" />
+                        <Button Grid.Column="2" Content="浏览…" Style="{StaticResource SubtleButton}"
                                 Margin="8,0,0,0" Click="BrowseBaseExe_Click" />
                     </Grid>
+                    <WrapPanel x:Name="BaseCandidatesPanel" Margin="0,8,0,0" />
+                    <TextBlock x:Name="BaseDetectHint" FontSize="11.5" TextWrapping="Wrap"
+                               Margin="0,6,0,0" Foreground="{DynamicResource TextSecondary}" />
+
+                    <TextBlock Text="离线底座启动参数（可选）" FontSize="12.5" Margin="0,12,0,6"
+                               Foreground="{DynamicResource TextSecondary}" />
+                    <TextBox x:Name="BaseArgsBox" Height="32" Padding="8,5" FontSize="12.5"
+                             VerticalContentAlignment="Center"
+                             Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                             BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+
+                    <CheckBox x:Name="LaunchGameWithBotCheck" Margin="0,12,0,0" FontSize="12.5"
+                              Foreground="{DynamicResource TextPrimary}"
+                              Content="启动离线底座时同时启动游戏本体" />
 
                     <TextBlock Text="存档路径（留空则自动探测）" FontSize="12.5" Margin="0,12,0,6"
                                Foreground="{DynamicResource TextSecondary}" />

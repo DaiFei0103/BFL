@@ -45,6 +45,8 @@ public partial class VersionOverviewPage : UserControl
         ArgsBox.Text = profile.LaunchArguments;
         WorkDirBox.Text = profile.WorkingDirectory;
         BaseExeBox.Text = profile.BaseExecutable;
+        BaseArgsBox.Text = profile.BaseLaunchArguments;
+        LaunchGameWithBotCheck.IsChecked = profile.LaunchGameWithBot;
         SaveBox.Text = profile.SavePath;
         NotesBox.Text = profile.Notes;
     }
@@ -56,6 +58,8 @@ public partial class VersionOverviewPage : UserControl
         _profile.LaunchArguments = ArgsBox.Text.Trim();
         _profile.WorkingDirectory = WorkDirBox.Text.Trim();
         _profile.BaseExecutable = BaseExeBox.Text.Trim();
+        _profile.BaseLaunchArguments = BaseArgsBox.Text.Trim();
+        _profile.LaunchGameWithBot = LaunchGameWithBotCheck.IsChecked == true;
         _profile.SavePath = SaveBox.Text.Trim();
         _profile.Notes = NotesBox.Text.Trim();
         _onSave(_profile);
@@ -90,6 +94,54 @@ public partial class VersionOverviewPage : UserControl
         if (dialog.ShowDialog() == true)
         {
             BaseExeBox.Text = dialog.FileName;
+        }
+    }
+
+    private void DetectBaseLauncher_Click(object sender, RoutedEventArgs e)
+    {
+        BaseCandidatesPanel.Children.Clear();
+        var baseDir = !string.IsNullOrWhiteSpace(_profile.BaseDirectory) && Directory.Exists(_profile.BaseDirectory)
+            ? _profile.BaseDirectory
+            : VersionScanner.Detect(_profile).Base.Path;
+
+        if (string.IsNullOrWhiteSpace(baseDir) || !Directory.Exists(baseDir))
+        {
+            BaseDetectHint.Text = "尚未检测到离线底座目录，请先到「版本选择」导入本地底座（仅登记路径）。";
+            return;
+        }
+
+        var gameDir = Path.GetDirectoryName(_profile.GameExecutable);
+        var candidates = VersionScanner.ScanBaseLaunchersForFamily(_profile.Family, baseDir, gameDir);
+        if (candidates.Count == 0)
+        {
+            BaseDetectHint.Text = "已识别底座目录及其一层子目录内未发现 exe / bat / cmd 启动程序，请点「浏览…」手动指定。";
+            return;
+        }
+        if (candidates.Count == 1)
+        {
+            BaseExeBox.Text = candidates[0];
+            BaseDetectHint.Text = $"已自动填入唯一候选：{Path.GetFileName(candidates[0])}";
+            return;
+        }
+
+        BaseDetectHint.Text = $"发现 {candidates.Count} 个候选启动程序，点选以填入（最多显示 12 个）：";
+        var buttonStyle = Application.Current?.TryFindResource("SubtleButton") as Style;
+        foreach (var candidate in candidates.Take(12))
+        {
+            var path = candidate;
+            var button = new Button
+            {
+                Content = Path.GetFileName(path),
+                Style = buttonStyle,
+                Margin = new Thickness(0, 0, 6, 6),
+                ToolTip = path,
+            };
+            button.Click += (_, _) =>
+            {
+                BaseExeBox.Text = path;
+                BaseDetectHint.Text = $"已选择：{path}";
+            };
+            BaseCandidatesPanel.Children.Add(button);
         }
     }
 

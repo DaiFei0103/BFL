@@ -21,6 +21,8 @@ public sealed class GameProfile
     public string GameExecutable { get; set; } = string.Empty;
     public string BaseDirectory { get; set; } = string.Empty;
     public string BaseExecutable { get; set; } = string.Empty;
+    public string BaseLaunchArguments { get; set; } = string.Empty;
+    public bool LaunchGameWithBot { get; set; }
     public string FrostyPath { get; set; } = string.Empty;
     public string SavePath { get; set; } = string.Empty;
     public string LaunchArguments { get; set; } = string.Empty;

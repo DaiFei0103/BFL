@@ -1,9 +1,33 @@
 <UserControl x:Class="BFL.Views.LaunchPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- C 区首页：默认空白占位，仅在启动后出现状态与日志卡片 -->
+    <!-- C 区首页：BF5 离线底座状态卡 + 启动结果卡片 -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,24,28,28">
+            <Border x:Name="BotCard" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,0,0,14">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="BotStatusDot" Width="8" Height="8" VerticalAlignment="Center" />
+                        <TextBlock x:Name="BotTitle" Text="BF5 离线底座" FontSize="14" FontWeight="SemiBold"
+                                   Margin="8,0,0,0" Foreground="{DynamicResource TextPrimary}" />
+                    </StackPanel>
+                    <TextBlock x:Name="BotStatusText" FontSize="12.5" TextWrapping="Wrap"
+                               Margin="0,10,0,0" Foreground="{DynamicResource TextSecondary}" />
+                    <TextBlock x:Name="BotExeText" FontSize="11.5" TextWrapping="Wrap"
+                               Margin="0,6,0,0" Foreground="{DynamicResource TextSecondary}" />
+                    <TextBlock x:Name="BotHintText" FontSize="11.5" TextWrapping="Wrap"
+                               Margin="0,6,0,0" Foreground="{DynamicResource TextSecondary}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="启动离线底座" Style="{StaticResource PrimaryButton}"
+                                Padding="14,6" FontSize="12.5" Click="StartBot_Click" />
+                        <Button Content="停止底座" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="StopBot_Click" />
+                        <Button Content="打开底座日志" Style="{StaticResource SubtleButton}"
+                                Margin="8,0,0,0" Click="OpenBotLog_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="FeedbackCard" Style="{StaticResource Card}" Visibility="Collapsed">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

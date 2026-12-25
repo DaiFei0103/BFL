@@ -153,6 +153,10 @@ public partial class MainWindow : Window
         UpdateIdentity(true);
         UpdateLaunchSubtitle();
         ShowLaunchSubContent();
+        if (_launchSubView is null)
+        {
+            PrimaryContent.Content = GetLaunchPage();
+        }
     }
 
     private void UpdateIdentity(bool force = false)
@@ -219,7 +223,12 @@ public partial class MainWindow : Window
         _state.Profiles.FirstOrDefault(p => p.Family == family)
         ?? new GameProfile { Family = family, Name = FamilyNames[family] };
 
-    private LaunchPage GetLaunchPage() => _launchPage ??= new LaunchPage();
+    private LaunchPage GetLaunchPage()
+    {
+        var page = _launchPage ??= new LaunchPage();
+        page.Bind(ResolveProfile(_selectedFamily), _selectedFamily);
+        return page;
+    }
 
     private void LaunchGame_Click(object sender, RoutedEventArgs e)
     {
@@ -235,11 +244,14 @@ public partial class MainWindow : Window
         else
         {
             var profile = ResolveProfile(_selectedFamily);
-            result = LaunchService.Launch(profile, offline);
+            result = offline && _selectedFamily == GameFamily.BF5
+                ? LaunchService.LaunchOfflineBot(profile)
+                : LaunchService.Launch(profile, offline);
             if (result.Started)
             {
                 profile.LastLaunchedAt = DateTimeOffset.Now;
                 SaveProfile(profile);
+                GetLaunchPage().Bind(profile, _selectedFamily);
             }
         }
 

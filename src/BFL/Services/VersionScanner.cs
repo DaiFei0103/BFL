@@ -50,6 +50,13 @@ public static class VersionScanner
 
     private static readonly string[] FrostyExes = ["FrostyModManager.exe", "FrostyEditor.exe"];
 
+    // 离线底座常见的启动程序类型与启发式关键词（只读枚举，不执行扫描到的文件）
+    private static readonly string[] BaseLauncherExtensions = [".exe", ".bat", ".cmd"];
+    private static readonly string[] BaseLauncherHints =
+        ["start", "launch", "run", "bfv", "bot", "server", "offline", "tonga"];
+    private static readonly string[] BaseLauncherExcludes =
+        ["unins", "setup", "install", "update", "crash", "report", "debug", "frosty"];
+
     private static readonly string[] CommonRelativeRoots =
     [
         @"Program Files\EA Games",
@@ -120,6 +127,140 @@ public static class VersionScanner
             // 无读权限时视为未识别
         }
         return null;
+    }
+
+    /// <summary>
+    /// 只读枚举底座目录及其一层子目录中的候选启动程序（.exe / .bat / .cmd）。
+    /// 按常见命名启发式排序：根目录优先、含启动关键词优先、可执行文件优先。
+    /// 仅返回路径，不复制、不修改、不执行任何文件。
+    /// </summary>
+    public static IReadOnlyList<string> ScanBaseLaunchers(string? baseDirectory)
+    {
+        var found = new List<string>();
+        if (string.IsNullOrWhiteSpace(baseDirectory) || !Directory.Exists(baseDirectory))
+        {
+            return found;
+        }
+
+        var roots = new List<string> { baseDirectory };
+        try
+        {
+            roots.AddRange(Directory.EnumerateDirectories(baseDirectory));
+        }
+        catch
+        {
+            // 无权限时仅扫描根目录
+        }
+
+        foreach (var root in roots)
+        {
+            IEnumerable<string> files;
+            try
+            {
+                files = Directory.EnumerateFiles(root);
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (var file in files)
+            {
+                if (!BaseLauncherExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                var name = Path.GetFileName(file);
+                if (BaseLauncherExcludes.Any(x => name.Contains(x, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+                if (!found.Contains(file, StringComparer.OrdinalIgnoreCase))
+                {
+                    found.Add(file);
+                }
+            }
+        }
+
+        var rootPath = Path.GetFullPath(baseDirectory);
+        return found
+            .OrderBy(p => LauncherScore(p, rootPath))
+            .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static int LauncherScore(string path, string rootPath)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        var parent = Path.GetDirectoryName(path) ?? string.Empty;
+        var score = 0;
+        // 分数越低越靠前
+        if (!string.Equals(parent.TrimEnd(Path.DirectorySeparatorChar), rootPath.TrimEnd(Path.DirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase))
+        {
+            score += 10;
+        }
+        if (BaseLauncherHints.Any(h => name.Contains(h, StringComparison.OrdinalIgnoreCase)))
+        {
+            score -= 5;
+        }
+        if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            score += 2;
+        }
+        return score;
+    }
+
+    /// <summary>
+    /// 按版本探测底座启动程序：先查已登记/已识别底座目录，再补充同版本其他已识别底座目录。
+    /// 解决「游戏目录 plugins 被识别为底座、实际启动程序在独立底座目录」的情况；全程只读。
+    /// </summary>
+    public static IReadOnlyList<string> ScanBaseLaunchersForFamily(
+        GameFamily family, string? baseDirectory, string? gameDirectory)
+    {
+        var found = new List<string>();
+        void AddRange(IEnumerable<string> paths)
+        {
+            foreach (var path in paths)
+            {
+                if (!found.Contains(path, StringComparer.OrdinalIgnoreCase))
+                {
+                    found.Add(path);
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(baseDirectory))
+        {
+            AddRange(ScanBaseLaunchers(baseDirectory));
+        }
+        if (family != GameFamily.Other)
+        {
+            foreach (var candidateBase in ScanBaseCandidates(family, gameDirectory))
+            {
+                if (!string.Equals(candidateBase, baseDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    AddRange(ScanBaseLaunchers(candidateBase));
+                }
+            }
+        }
+        return found;
+    }
+
+    /// <summary>校验底座启动程序：exe 需通过 MZ 头检查，bat/cmd 仅需存在。</summary>
+    public static CheckResult ValidateBaseLauncher(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return new CheckResult(CheckState.Missing, path ?? string.Empty, "未找到底座启动程序");
+        }
+        var ext = Path.GetExtension(path);
+        if (string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase))
+        {
+            return new CheckResult(CheckState.Ready, path, "已检测到底座启动脚本");
+        }
+        return ValidateExecutable(path, "底座启动程序");
     }
 
     public static CheckResult ValidateFrosty(string? path)
