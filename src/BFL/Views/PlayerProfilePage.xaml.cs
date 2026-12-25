@@ -21,6 +21,7 @@ public sealed partial class PlayerProfilePage : UserControl
     private readonly Action _onGoVersionSelect;
     private readonly Action _onAvatarChanged;
     private Bf5ArchiveSnapshot? _snapshot;
+    private Bf1ArchiveSnapshot? _bf1Snapshot;
     private string? _playerName;
 
     public PlayerProfilePage(
@@ -61,26 +62,64 @@ public sealed partial class PlayerProfilePage : UserControl
 
         if (_family == GameFamily.BF5)
         {
+            _bf1Snapshot = null;
             RenderBf5(identity);
+            return;
+        }
+        if (_family == GameFamily.BF1)
+        {
+            _snapshot = null;
+            RenderBf1(identity);
             return;
         }
 
         _snapshot = null;
+        _bf1Snapshot = null;
         EmptyCard.Visibility = Visibility.Visible;
         SectionHost.Visibility = Visibility.Collapsed;
-        if (_family == GameFamily.BF1)
+        EmptyTitle.Text = "战地 4 · 展示占位";
+        EmptyHint.Text = "战地 4 目前仅作展示占位，未配置档案读取。切换至战地 1 或战地 5 可查看各自独立档案。";
+    }
+
+    private void RenderBf1(PlayerIdentity? identity)
+    {
+        _bf1Snapshot = Bf1ArchiveService.Load(_profile, identity?.Name);
+        SourcePath.Text = _bf1Snapshot is null || !string.IsNullOrWhiteSpace(_bf1Snapshot.Error)
+            ? "探测位置：<BF1 游戏目录>\\BF1BOT_Alpha_Solo\\bf1stats_v2.bin"
+            : $"玩家 ID：{_bf1Snapshot.SelectedName ?? identity?.Name ?? "未识别"} · {_bf1Snapshot.SavePath}";
+
+        if (_bf1Snapshot is null || !string.IsNullOrWhiteSpace(_bf1Snapshot.Error) || _bf1Snapshot.Accounts.Count == 0)
         {
-            EmptyTitle.Text = "战地 1 · 档案分区";
-            EmptyHint.Text = identity is null
-                ? "未找到 bf1stats_v2.bin。请在「版本选择」中指定 BF1 游戏目录或存档路径；本页与 BF5 档案相互独立。"
-                : $"已读取当前版本玩家 ID：{identity.Name}（来自 {identity.SourcePath}）。"
-                  + "BF1 的步兵 / 载具 / 武器 / 勋章战绩解析将在下一步按同一 SQLite 存档接入，不会串用 BF5 数据。";
+            EmptyCard.Visibility = Visibility.Visible;
+            SectionHost.Visibility = Visibility.Collapsed;
+            EmptyTitle.Text = "未找到 BF1 战绩数据";
+            EmptyHint.Text = _bf1Snapshot?.Error
+                ?? "未检测到 bf1stats_v2.bin。请在「版本选择」中指定 BF1 游戏目录或存档路径；本页与 BF5 档案相互独立。";
+            return;
         }
-        else
-        {
-            EmptyTitle.Text = "战地 4 · 展示占位";
-            EmptyHint.Text = "战地 4 目前仅作展示占位，未配置档案读取。切换至战地 1 或战地 5 可查看各自独立档案。";
-        }
+
+        EmptyCard.Visibility = Visibility.Collapsed;
+        SectionHost.Visibility = Visibility.Visible;
+        SectionHost.Content = new Bf1ArchiveView().Bind(
+            _bf1Snapshot,
+            identity,
+            AvatarStore.Get(AvatarStore.Load(), _family, identity?.Name),
+            _section,
+            cfg =>
+            {
+                AvatarStore.Set(AvatarStore.Load(), _family, identity?.Name, cfg);
+                _onAvatarChanged();
+            },
+            accIdentity =>
+            {
+                _bf1Snapshot.SelectedIdentity = accIdentity;
+                var selected = _bf1Snapshot.Accounts.FirstOrDefault(a => a.Identity == accIdentity)?.Name;
+                _onIdentityChanged(selected is null ? identity : new PlayerIdentity(
+                    _family, selected, _bf1Snapshot.SavePath,
+                    File.Exists(_bf1Snapshot.SavePath) ? File.GetLastWriteTime(_bf1Snapshot.SavePath) : null));
+                Reload();
+            },
+            Reload);
     }
 
     private void RenderBf5(PlayerIdentity? identity)
@@ -149,7 +188,9 @@ public sealed partial class PlayerProfilePage : UserControl
 
     private void OpenDir_Click(object sender, RoutedEventArgs e)
     {
-        var dir = _snapshot?.DataDirectory;
+        var dir = _family == GameFamily.BF1
+            ? Path.GetDirectoryName(_bf1Snapshot?.SavePath)
+            : _snapshot?.DataDirectory;
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return;
         try
         {

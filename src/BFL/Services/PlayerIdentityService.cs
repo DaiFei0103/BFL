@@ -146,32 +146,9 @@ public static class PlayerIdentityService
         }
     }
 
-    /// <summary>定位 BF1 离线统计数据库，只读探测。</summary>
-    public static string? ResolveBf1StatsPath(GameProfile profile)
-    {
-        var candidates = new List<string>();
-        if (!string.IsNullOrWhiteSpace(profile.SavePath))
-        {
-            candidates.Add(profile.SavePath);
-            candidates.Add(Path.Combine(profile.SavePath, "bf1stats_v2.bin"));
-        }
-        var gameDir = Path.GetDirectoryName(profile.GameExecutable);
-        if (!string.IsNullOrWhiteSpace(gameDir))
-        {
-            candidates.Add(Path.Combine(gameDir, "bf1stats_v2.bin"));
-        }
-        var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        candidates.Add(Path.Combine(docs, "Battlefield 1", "save", "bf1stats_v2.bin"));
-        candidates.Add(Path.Combine(docs, "Battlefield 1", "bf1stats_v2.bin"));
-        foreach (var exe in VersionScanner.ScanGameCandidates(GameFamily.BF1))
-        {
-            candidates.Add(Path.Combine(Path.GetDirectoryName(exe) ?? string.Empty, "bf1stats_v2.bin"));
-        }
-        return candidates
-            .Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
-    }
+    /// <summary>定位 BF1 离线统计数据库，只读探测（与档案服务保持同一路径口径）。</summary>
+    public static string? ResolveBf1StatsPath(GameProfile profile) =>
+        Bf1ArchiveService.ResolveSavePath(profile);
 
     public static string DescribeSource(PlayerIdentity identity) =>
         identity.ModifiedAt is { } t
