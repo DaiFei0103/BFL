@@ -7,20 +7,23 @@ using BFL.Models;
 namespace BFL.Services;
 
 /// <summary>
-/// BF5 离线「一键直启」编排：BFL 在后台完成旧流程里需要人工切换的步骤——
-/// 1) 写 Frosty 默认配置与组合；2) 拉起 Tonga 启动器并自动点「启动 TONGA」进入等待注入态；
-/// 3) 以 `FrostyModManager.exe -launch &lt;组合&gt;` 让 Frosty 自动应用模组并拉起 bfv.exe；
-/// 4) 轮询等待游戏进程出现。
-/// 不修改游戏目录文件；只改写 Frosty 配置（带一次原始备份）并向 Tonga 窗口发送一次鼠标点击。
+/// BF5 离线「一键直启」编排：点一次「启动游戏」后，由 BFL 在后台走通 Tonga 启动器的原生路径——
+/// 1) 拉起 Tonga 启动器（已在运行则直接复用）；
+/// 2) 点击首页「启动 TONGA」进入二级页；
+/// 3) 点击「开始游戏」，由 Tonga 重启底座进程并经 EA / Steam 原生拉起 bfv.exe（无需 Frosty，无自定义参数弹窗）；
+/// 4) 轮询等待 bfv.exe 出现并确认存活。
+/// 不修改游戏目录文件；只向 Tonga 启动器窗口发送两次鼠标点击，并把它的窗口最小化，避免抢焦点。
 /// </summary>
 public static class Bf5DirectLaunchService
 {
-    private const int GameWaitTimeoutSeconds = 90;
+    private const int GameWaitTimeoutSeconds = 120;
     private const int TongaWindowTimeoutSeconds = 20;
 
-    // Tonga 启动器「启动 TONGA」按钮在窗口客户区中的相对位置（本机 1920×1200 实测 322,466，DPI 缩放自适应）
+    // Tonga 启动器按钮在窗口客户区中的相对位置（本机 1920×1200 实测：首页「启动 TONGA」≈(322,466)、二级页「开始游戏」≈(308,549)）
     private const double TongaStartButtonRelX = 0.1677;
     private const double TongaStartButtonRelY = 0.3883;
+    private const double TongaPlayButtonRelX = 0.1604;
+    private const double TongaPlayButtonRelY = 0.4575;
 
     public static LaunchResult Launch(GameProfile profile, IProgress<string>? progress = null)
     {
@@ -33,7 +36,7 @@ public static class Bf5DirectLaunchService
         try
         {
             Log($"BF5 离线一键直启：{profile.Name}（{profile.Family}）");
-            Stage("正在检查游戏与模组环境…");
+            Stage("正在检查游戏与 Tonga 底座…");
 
             // 1. 游戏本体
             var gameExe = !string.IsNullOrWhiteSpace(profile.GameExecutable)
@@ -60,16 +63,7 @@ public static class Bf5DirectLaunchService
             }
             Log($"Tonga 启动器：{tongaExe}");
 
-            // 3. Frosty 管理器
-            var frostyExe = ResolveFrostyExe(profile, gameDir, tongaExe);
-            if (frostyExe is null)
-            {
-                Log("未找到 FrostyModManager.exe");
-                return Fail("未找到 Frosty Mod 管理器（FrostyModManager.exe），请先在「版本设置 → 概览」指定路径", logPath, lines);
-            }
-            Log($"Frosty 管理器：{frostyExe}");
-
-            // 4. 游戏已在运行则直接返回，避免重复拉起
+            // 3. 游戏已在运行则直接返回，避免重复拉起
             var running = FindGameProcesses(gameExe);
             if (running.Count > 0)
             {
@@ -77,60 +71,42 @@ public static class Bf5DirectLaunchService
                 return new LaunchResult(true, $"游戏已在运行（PID {running[0]}）", logPath, running[0]);
             }
 
-            // 5. Frosty 配置：默认 profile + 选中的模组组合
-            Stage("正在准备 Frosty 配置…");
-            if (!FrostyConfigService.EnsureAutoLaunch(gameDir, profile.FrostyPack, out var packName, out var configMessage))
-            {
-                Log($"Frosty 配置：{configMessage}");
-                return Fail(configMessage, logPath, lines);
-            }
-            Log($"Frosty 配置：{configMessage}；配置路径 {FrostyConfigService.ConfigPath}");
-
-            // 6. Tonga 进入等待注入态
+            // 4. Tonga 启动器进入可点击状态
             Stage("正在启动 Tonga 底座…");
-            if (!EnsureTongaWaiting(tongaExe, Log))
+            var launcherPid = EnsureTongaWindow(tongaExe, Log, out var window, out var startError);
+            if (window == IntPtr.Zero || launcherPid == 0)
             {
-                return Fail("Tonga 启动器未能进入等待状态，详见日志", logPath, lines);
+                Log($"Tonga 启动器窗口不可用：{startError}");
+                return Fail($"Tonga 启动器未能就绪：{startError}", logPath, lines);
             }
+            Log($"Tonga 启动器窗口就绪（PID {launcherPid}，句柄 0x{window.ToInt64():X}）");
 
-            // 7. Frosty 自动 Launch
-            Stage("正在应用模组并拉起游戏…");
-            var steamLog = FindSteamConsoleLog();
-            var steamLogOffset = 0L;
-            if (steamLog is not null)
+            // 5. 首页「启动 TONGA」→ 二级页「开始游戏」
+            Stage("正在通过 Tonga 启动游戏…");
+            var previousForeground = GetForegroundWindow();
+            if (!ClickTongaButtons(window, Log, out var clickError))
             {
-                try
-                {
-                    steamLogOffset = new FileInfo(steamLog).Length;
-                }
-                catch
-                {
-                    // 读取长度失败时按 0 处理
-                }
+                Log($"自动点击 Tonga 按钮失败：{clickError}");
+                return Fail($"自动操作 Tonga 启动器失败：{clickError}", logPath, lines);
             }
-            Log(steamLog is null
-                ? "未定位到 Steam 日志：若出现 Steam「用自定义参数启动游戏」提示需要手动点「继续」"
-                : $"Steam 日志：{steamLog}");
-            var frostyPid = StartFrostyLaunch(frostyExe, packName, out var frostyStarted, out var frostyError);
-            if (!frostyStarted)
+            if (previousForeground != IntPtr.Zero && previousForeground != window)
             {
-                Log($"Frosty 启动失败：{frostyError}");
-                return Fail($"Frosty 启动失败：{frostyError}", logPath, lines);
+                SetForegroundWindow(previousForeground);
             }
-            Log($"Frosty 已启动（PID {frostyPid}），参数 -launch \"{packName}\"");
+            // 二级页点击「开始游戏」后 Tonga 会重启自身并弹出新窗口，后台静默最小化，不干扰用户
+            StartTongaMinimizeWatcher(Log);
 
-            // 8. 等待 bfv.exe 出现（期间自动确认 Steam 的「用自定义参数启动游戏」提示）
+            // 6. 等待 bfv.exe 出现（期间若 Tonga 窗口仍在原位，说明第二次点击可能未生效，自动重试一次）
             Stage("等待游戏进程出现…");
-            var prompt = new SteamPromptTracker(steamLog, steamLogOffset);
-            var gamePid = WaitForGameProcess(gameExe, GameWaitTimeoutSeconds, Log, Stage, prompt);
+            var gamePid = WaitForGameProcess(gameExe, launcherPid, tongaExe, GameWaitTimeoutSeconds, Log, Stage, previousForeground);
             if (gamePid is null)
             {
                 Log($"等待超时：{GameWaitTimeoutSeconds} 秒内未检测到 bfv.exe。");
-                return Fail("等待超时：未检测到游戏进程（请查看日志确认 Frosty 是否自动执行了 Launch）", logPath, lines);
+                return Fail("等待超时：未检测到游戏进程（请查看日志确认 Tonga 启动器是否完成了启动）", logPath, lines);
             }
             Log($"检测到游戏进程 bfv.exe，PID {gamePid}");
 
-            // 9. 短暂观察是否秒退（例如被平台校验 / 反作弊拦截）
+            // 7. 短暂观察是否秒退（例如被平台校验 / 反作弊拦截）
             Thread.Sleep(2500);
             if (!IsProcessAlive(gamePid.Value))
             {
@@ -143,7 +119,7 @@ public static class Bf5DirectLaunchService
 
             Log("游戏进程存活，启动成功。");
             WriteLog(logPath, lines);
-            return new LaunchResult(true, $"游戏已启动（PID {gamePid}，Frosty 组合 {packName}）", logPath, gamePid);
+            return new LaunchResult(true, $"游戏已启动（PID {gamePid}，由 Tonga 底座托管）", logPath, gamePid);
         }
         catch (Exception ex)
         {
@@ -176,42 +152,9 @@ public static class Bf5DirectLaunchService
         return null;
     }
 
-    private static string? ResolveFrostyExe(GameProfile profile, string gameDir, string tongaExe)
-    {
-        var configured = VersionScanner.ValidateFrosty(profile.FrostyPath);
-        if (configured.State == CheckState.Ready && IsFrostyExe(configured.Path))
-        {
-            return configured.Path;
-        }
-        foreach (var candidate in VersionScanner.ScanFrostyCandidates(gameDir))
-        {
-            if (IsFrostyExe(candidate))
-            {
-                return candidate;
-            }
-        }
-        // 与 Tonga 启动器同级的工具目录（如 G:\zhandiwuBOT\FrostyModManager）
-        var tongaDir = Path.GetDirectoryName(tongaExe);
-        var toolRoot = tongaDir is null ? null : Path.GetDirectoryName(tongaDir);
-        foreach (var root in new[] { toolRoot, tongaDir })
-        {
-            var found = FindFileNear(root, "FrostyModManager.exe", 1);
-            if (found is not null)
-            {
-                return found;
-            }
-        }
-        return null;
-    }
-
     private static bool IsTongaLauncher(string? path) =>
         !string.IsNullOrWhiteSpace(path) && File.Exists(path) &&
         string.Equals(Path.GetFileName(path), "TongaLauncher.exe", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsFrostyExe(string? path) =>
-        !string.IsNullOrWhiteSpace(path) && File.Exists(path) &&
-        (string.Equals(Path.GetFileName(path), "FrostyModManager.exe", StringComparison.OrdinalIgnoreCase) ||
-         string.Equals(Path.GetFileName(path), "FrostyEditor.exe", StringComparison.OrdinalIgnoreCase));
 
     private static string? FindFileNear(string? root, string fileName, int subDirDepth)
     {
@@ -246,15 +189,31 @@ public static class Bf5DirectLaunchService
         return null;
     }
 
-    // ---------- Tonga 自动点击 ----------
+    // ---------- Tonga 启动器窗口 ----------
 
-    private static bool EnsureTongaWaiting(string tongaExe, Action<string> log)
+    /// <summary>
+    /// 返回 Tonga 启动器主窗口与其 PID：已有实例则复用（并还原最小化），否则新拉起并等待首帧。
+    /// </summary>
+    private static int EnsureTongaWindow(string tongaExe, Action<string> log, out IntPtr window, out string error)
     {
-        var existing = FindProcessByPath(tongaExe);
-        if (existing is not null)
+        error = string.Empty;
+        window = IntPtr.Zero;
+
+        var existingPid = FindTongaLauncherPidWithWindow(tongaExe);
+        if (existingPid != 0)
         {
-            log($"Tonga 启动器已在运行（PID {existing}），跳过拉起与自动点击。");
-            return true;
+            var existingWindow = FindMainWindowOfPids(new HashSet<int> { existingPid });
+            if (existingWindow != IntPtr.Zero)
+            {
+                log($"Tonga 启动器已在运行（PID {existingPid}），复用现有窗口。");
+                if (!RestoreTongaWindow(existingWindow, log))
+                {
+                    error = "还原 Tonga 启动器窗口失败";
+                    return 0;
+                }
+                window = existingWindow;
+                return existingPid;
+            }
         }
 
         Process? tonga;
@@ -266,70 +225,207 @@ public static class Bf5DirectLaunchService
                 WorkingDirectory = Path.GetDirectoryName(tongaExe) ?? string.Empty,
                 UseShellExecute = false,
                 CreateNoWindow = false,
+                WindowStyle = ProcessWindowStyle.Normal,
             });
             if (tonga is null)
             {
-                log("Tonga 进程未能创建。");
-                return false;
+                error = "系统未返回进程句柄";
+                return 0;
             }
         }
         catch (Exception ex)
         {
-            log($"Tonga 启动失败：{ex.Message}");
-            return false;
+            error = ex.Message;
+            return 0;
         }
 
-        log($"Tonga 已启动（PID {tonga.Id}），等待主窗口…");
-        var hwnd = WaitForMainWindow(tonga, TongaWindowTimeoutSeconds);
+        var pid = tonga.Id;
+        log($"Tonga 启动器已启动（PID {pid}），等待主窗口…");
+        var hwnd = WaitForMainWindow(tonga, TongaWindowTimeoutSeconds, log);
         if (hwnd == IntPtr.Zero)
         {
-            log("等待 Tonga 主窗口超时或进程已退出。");
-            return false;
+            error = "等待 Tonga 主窗口超时或进程已退出";
+            return 0;
         }
         log($"Tonga 主窗口句柄 0x{hwnd.ToInt64():X}");
 
-        // 等首帧渲染完成，避免点击落在界面尚未可交互时
+        // 由本进程拉起的 Tonga 可能以最小化/隐藏态出现（继承启动参数），先还原到正常窗口再等首帧
+        RestoreTongaWindow(hwnd, log);
         Thread.Sleep(1200);
+        window = hwnd;
+        return pid;
+    }
 
-        var previousForeground = GetForegroundWindow();
-        try
+    /// <summary>把（可能被最小化的）Tonga 启动器窗口还原到正常尺寸，等动画落定后再返回。</summary>
+    private static bool RestoreTongaWindow(IntPtr hwnd, Action<string> log)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            if (!ClickTongaStart(hwnd, out var clickDetail))
-            {
-                log($"自动点击「启动 TONGA」失败：{clickDetail}");
-                return false;
-            }
-            log($"已自动点击「启动 TONGA」：{clickDetail}");
-        }
-        finally
-        {
-            // 点击后最小化，不留在用户面前；把前台还给点击前的窗口
             ShowWindow(hwnd, SwRestore);
-            ShowWindow(hwnd, SwMinimize);
-            if (previousForeground != IntPtr.Zero)
+            Thread.Sleep(450);
+            if (!GetWindowRect(hwnd, out var rect))
             {
-                SetForegroundWindow(previousForeground);
-            }
-        }
-
-        Thread.Sleep(1000);
-        try
-        {
-            if (tonga.HasExited)
-            {
-                log($"Tonga 进程在点击后退出（退出码 {tonga.ExitCode}）。");
                 return false;
             }
+            var w = rect.Right - rect.Left;
+            var h = rect.Bottom - rect.Top;
+            if (!IsIconic(hwnd) && w >= 400 && h >= 300)
+            {
+                if (attempt > 0)
+                {
+                    log($"Tonga 启动器窗口已还原（{w}×{h}，第 {attempt + 1} 次尝试）。");
+                }
+                return true;
+            }
         }
-        catch
+        log("Tonga 启动器窗口多次还原后仍处于最小化/异常尺寸。");
+        return false;
+    }
+
+    private static int FindTongaLauncherPidWithWindow(string tongaExe)
+    {
+        var target = Path.GetFullPath(tongaExe);
+        foreach (var process in Process.GetProcessesByName("TongaLauncher"))
         {
-            // 进程句柄不可用时按仍在运行处理
+            try
+            {
+                var path = process.MainModule?.FileName;
+                if (!string.IsNullOrWhiteSpace(path) &&
+                    string.Equals(Path.GetFullPath(path), target, StringComparison.OrdinalIgnoreCase) &&
+                    FindMainWindowOfPids(new HashSet<int> { process.Id }) != IntPtr.Zero)
+                {
+                    return process.Id;
+                }
+            }
+            catch
+            {
+                // 读不到模块路径时跳过
+            }
+            finally
+            {
+                process.Dispose();
+            }
         }
+        return 0;
+    }
+
+    private static IntPtr FindMainWindowOfPids(HashSet<int> pids)
+    {
+        var best = IntPtr.Zero;
+        var bestArea = 0L;
+        EnumWindows((h, _) =>
+        {
+            if (!IsWindowVisible(h))
+            {
+                return true;
+            }
+            GetWindowThreadProcessId(h, out var pid);
+            if (!pids.Contains((int)pid))
+            {
+                return true;
+            }
+            if (!GetWindowRect(h, out var r))
+            {
+                return true;
+            }
+            var w = r.Right - r.Left;
+            var hgt = r.Bottom - r.Top;
+            // 最小化窗口的矩形会缩到屏幕外的小尺寸，放行 iconic 状态的窗口（随后会 ShowWindow 还原）
+            if (!IsIconic(h) && (w < 200 || hgt < 200))
+            {
+                return true;
+            }
+            var area = (long)w * hgt;
+            if (area > bestArea)
+            {
+                bestArea = area;
+                best = h;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return best;
+    }
+
+    private static IntPtr WaitForMainWindow(Process process, int timeoutSeconds, Action<string> log)
+    {
+        var deadline = Environment.TickCount64 + timeoutSeconds * 1000L;
+        while (Environment.TickCount64 < deadline)
+        {
+            try
+            {
+                if (process.HasExited)
+                {
+                    log($"Tonga 进程已退出（退出码 {(TryGetExitCode(process))}）。");
+                    return IntPtr.Zero;
+                }
+                process.Refresh();
+                var hwnd = process.MainWindowHandle;
+                if (hwnd != IntPtr.Zero && IsWindowVisible(hwnd))
+                {
+                    return hwnd;
+                }
+                // 某些启动阶段 Process.MainWindowHandle 为 0，按 PID 枚举顶层窗口兜底
+                var fallback = FindMainWindowOfPids(new HashSet<int> { process.Id });
+                if (fallback != IntPtr.Zero)
+                {
+                    return fallback;
+                }
+            }
+            catch (Exception ex)
+            {
+                log($"等待 Tonga 主窗口异常：{ex.GetType().Name} {ex.Message}");
+                return IntPtr.Zero;
+            }
+            Thread.Sleep(250);
+        }
+        log($"等待 Tonga 主窗口超时（{timeoutSeconds} 秒）。");
+        return IntPtr.Zero;
+    }
+
+    private static string TryGetExitCode(Process process)
+    {
+        try
+        {
+            return process.ExitCode.ToString();
+        }
+        catch (Exception ex)
+        {
+            return $"未知（{ex.GetType().Name}）";
+        }
+    }
+
+    private static bool ClickTongaButtons(IntPtr window, Action<string> log, out string error)
+    {
+        error = string.Empty;
+        // 点击期间（含页面切换动画）暂停后台最小化，避免把待点击的窗口提前最小化
+        Volatile.Write(ref _minimizePauseUntil, Environment.TickCount64 + 6000);
+        if (!ClickAtRelative(window, TongaStartButtonRelX, TongaStartButtonRelY, out var firstDetail))
+        {
+            error = $"点击「启动 TONGA」失败：{firstDetail}";
+            return false;
+        }
+        log($"已点击「启动 TONGA」：{firstDetail}");
+
+        // 等二级页切换动画稳定后再点「开始游戏」
+        Thread.Sleep(1500);
+
+        if (!ClickAtRelative(window, TongaPlayButtonRelX, TongaPlayButtonRelY, out var secondDetail))
+        {
+            error = $"点击「开始游戏」失败：{secondDetail}";
+            return false;
+        }
+        log($"已点击「开始游戏」：{secondDetail}");
         return true;
     }
 
-    private static bool ClickTongaStart(IntPtr hwnd, out string message)
+    private static bool ClickAtRelative(IntPtr hwnd, double relX, double relY, out string message)
     {
+        // 先还原并激活窗口：最小化/隐藏状态下的窗口坐标与客户区不可靠，必须在还原后再测量点击位置
+        ShowWindow(hwnd, SwRestore);
+        SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
+        SetForegroundWindow(hwnd);
+        Thread.Sleep(450);
+
         if (!GetClientRect(hwnd, out var rc))
         {
             message = "无法读取 Tonga 窗口尺寸";
@@ -348,14 +444,8 @@ public static class Bf5DirectLaunchService
             message = "无法换算屏幕坐标";
             return false;
         }
-        var x = origin.X + (int)Math.Round(width * TongaStartButtonRelX);
-        var y = origin.Y + (int)Math.Round(height * TongaStartButtonRelY);
-
-        // 置顶并激活，确保点击落在 Tonga 窗口而不是被其他窗口遮挡
-        ShowWindow(hwnd, SwRestore);
-        SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
-        SetForegroundWindow(hwnd);
-        Thread.Sleep(250);
+        var x = origin.X + (int)Math.Round(width * relX);
+        var y = origin.Y + (int)Math.Round(height * relY);
 
         GetCursorPos(out var oldPos);
         SetCursorPos(x, y);
@@ -367,328 +457,74 @@ public static class Bf5DirectLaunchService
         SetCursorPos(oldPos.X, oldPos.Y);
         SetWindowPos(hwnd, HwndNotTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
 
-        message = $"({x},{y})";
+        message = $"({x},{y})，窗口 {width}×{height}";
         return true;
     }
 
-    private static IntPtr WaitForMainWindow(Process process, int timeoutSeconds)
-    {
-        var deadline = Environment.TickCount64 + timeoutSeconds * 1000L;
-        while (Environment.TickCount64 < deadline)
-        {
-            try
-            {
-                if (process.HasExited)
-                {
-                    return IntPtr.Zero;
-                }
-                process.Refresh();
-                var hwnd = process.MainWindowHandle;
-                if (hwnd != IntPtr.Zero && IsWindowVisible(hwnd))
-                {
-                    return hwnd;
-                }
-            }
-            catch
-            {
-                return IntPtr.Zero;
-            }
-            Thread.Sleep(250);
-        }
-        return IntPtr.Zero;
-    }
-
-    // ---------- Frosty 与游戏进程 ----------
-
-    private static int StartFrostyLaunch(string frostyExe, string packName, out bool started, out string error)
-    {
-        started = false;
-        error = string.Empty;
-        try
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = frostyExe,
-                WorkingDirectory = Path.GetDirectoryName(frostyExe) ?? string.Empty,
-                UseShellExecute = false,
-                CreateNoWindow = false,
-                WindowStyle = ProcessWindowStyle.Minimized,
-            };
-            psi.ArgumentList.Add("-launch");
-            psi.ArgumentList.Add(packName);
-            var process = Process.Start(psi);
-            if (process is null)
-            {
-                error = "系统未返回进程句柄";
-                return 0;
-            }
-            var pid = process.Id;
-            started = true;
-
-            // Frosty 是 WPF 程序：窗口一出现就最小化，避免弹到前台抢焦点
-            _ = Task.Run(() =>
-            {
-                try
-                {
-                    var deadline = Environment.TickCount64 + 15000;
-                    while (Environment.TickCount64 < deadline)
-                    {
-                        if (process.HasExited)
-                        {
-                            break;
-                        }
-                        process.Refresh();
-                        var hwnd = process.MainWindowHandle;
-                        if (hwnd != IntPtr.Zero)
-                        {
-                            ShowWindow(hwnd, SwMinimize);
-                        }
-                        Thread.Sleep(120);
-                    }
-                }
-                catch
-                {
-                    // 进程退出或无窗口时忽略
-                }
-            });
-            return pid;
-        }
-        catch (Exception ex)
-        {
-            error = ex.Message;
-            return 0;
-        }
-    }
-
-    private sealed class SteamPromptTracker
-    {
-        public SteamPromptTracker(string? logPath, long offset)
-        {
-            LogPath = logPath;
-            Offset = offset;
-        }
-
-        public string? LogPath { get; }
-        public long Offset { get; }
-        public bool Detected { get; set; }
-        public bool Done { get; set; }
-        public int Attempts { get; set; }
-        public long LastAttemptTick { get; set; }
-    }
-
     /// <summary>
-    /// Frosty 通过 Steam 以自定义参数拉起 bfv.exe 时，Steam 客户端会弹出「用自定义参数启动游戏」确认框（CEF 渲染，无独立窗口句柄），
-    /// 不点「继续」则 bfv.exe 永远不会启动。这里通过 Steam console_log.txt 的 ShowGameArgs 记录得知提示出现，
-    /// 再在 Steam 主窗口中央偏下的固定相对位置点击蓝色「继续」按钮（像素颜色校验，避免误点）。
+    /// 后台把点击「开始游戏」后 Tonga 重启弹出的新窗口最小化（约 40 秒），避免盖住桌面或抢焦点。
     /// </summary>
-    private static bool HasSteamLaunchPrompt(SteamPromptTracker prompt)
+    private static long _minimizePauseUntil;
+
+    private static void StartTongaMinimizeWatcher(Action<string> log)
     {
-        if (prompt.LogPath is null)
+        _ = Task.Run(() =>
         {
-            return false;
-        }
-        try
-        {
-            using var stream = new FileStream(prompt.LogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var offset = prompt.Offset;
-            if (offset > stream.Length)
-            {
-                offset = Math.Max(0, stream.Length - 8192);
-            }
-            stream.Seek(offset, SeekOrigin.Begin);
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            return reader.ReadToEnd().Contains("ShowGameArgs", StringComparison.Ordinal);
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static bool ConfirmSteamCustomArgsPrompt(Action<string> log)
-    {
-        try
-        {
-            // Steam 的 SDL_app 主界面窗口由 steamwebhelper.exe 承载（不是 steam.exe），两者都要收集
-            var pids = new HashSet<int>();
-            foreach (var processName in new[] { "steam", "steamwebhelper" })
-            {
-                foreach (var process in Process.GetProcessesByName(processName))
-                {
-                    pids.Add(process.Id);
-                    process.Dispose();
-                }
-            }
-            if (pids.Count == 0)
-            {
-                log("未找到 Steam 进程，无法自动确认启动提示。");
-                return false;
-            }
-            // Process.MainWindowHandle 在 Steam 窗口最小化或 CEF 子窗口干扰下可能为 0，改为按 PID + SDL_app 类名枚举顶层窗口
-            var hwnd = FindSteamWindow(pids);
-            if (hwnd == IntPtr.Zero)
-            {
-                log("未找到 Steam 主窗口（SDL_app），无法自动确认启动提示。");
-                return false;
-            }
-            // 最小化时窗口矩形会跑到屏幕外，先还原再读取尺寸
-            ShowWindow(hwnd, SwRestore);
-            Thread.Sleep(300);
-            if (!GetWindowRect(hwnd, out var rect) ||
-                rect.Right - rect.Left < 400 || rect.Bottom - rect.Top < 300)
-            {
-                log($"Steam 窗口尺寸异常（{rect.Left},{rect.Top},{rect.Right},{rect.Bottom}），未点击启动提示。");
-                return false;
-            }
-
-            var scale = GetDpiForWindow(hwnd) / 96.0;
-            if (scale <= 0)
-            {
-                scale = 1.0;
-            }
-            // Steam 确认框在其主窗口内居中；「继续」按钮中心约为窗口中心 +(4dp, 97dp)
-            var x = (rect.Left + rect.Right) / 2 + (int)Math.Round(4 * scale);
-            var y = (rect.Top + rect.Bottom) / 2 + (int)Math.Round(97 * scale);
-            var sampleY = y - (int)Math.Round(12 * scale);
-            if (!LooksLikeBlueButton(x, sampleY, out var colorText))
-            {
-                log($"检测到 Steam 启动确认提示，但 ({x},{sampleY}) 像素为 {colorText}，不是蓝色按钮，未自动点击；请手动点「继续」。");
-                return false;
-            }
-
-            ShowWindow(hwnd, SwRestore);
-            SetForegroundWindow(hwnd);
-            Thread.Sleep(250);
-            GetCursorPos(out var oldPos);
-            SetCursorPos(x, y);
-            Thread.Sleep(120);
-            mouse_event(MouseEventLeftDown, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(80);
-            mouse_event(MouseEventLeftUp, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(200);
-            SetCursorPos(oldPos.X, oldPos.Y);
-            log($"已自动点击 Steam 启动确认框「继续」：({x},{y})，像素 {colorText}");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            log($"自动确认 Steam 启动提示出错：{ex.Message}");
-            return false;
-        }
-    }
-
-    private static IntPtr FindSteamWindow(HashSet<int> pids)
-    {
-        var best = IntPtr.Zero;
-        var bestArea = 0L;
-        EnumWindows((h, _) =>
-        {
-            if (!IsWindowVisible(h))
-            {
-                return true;
-            }
-            GetWindowThreadProcessId(h, out var pid);
-            if (!pids.Contains((int)pid))
-            {
-                return true;
-            }
-            var className = new StringBuilder(64);
-            GetClassNameW(h, className, className.Capacity);
-            if (!string.Equals(className.ToString(), "SDL_app", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-            if (!GetWindowRect(h, out var r))
-            {
-                return true;
-            }
-            var area = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
-            if (area > bestArea)
-            {
-                bestArea = area;
-                best = h;
-            }
-            return true;
-        }, IntPtr.Zero);
-        return best;
-    }
-
-    private static bool LooksLikeBlueButton(int x, int y, out string colorText)
-    {
-        colorText = "n/a";
-        var hdc = GetDC(IntPtr.Zero);
-        if (hdc == IntPtr.Zero)
-        {
-            return false;
-        }
-        try
-        {
-            var color = GetPixel(hdc, x, y);
-            if (color == 0xFFFFFFFF)
-            {
-                return false;
-            }
-            var r = (int)(color & 0xFF);
-            var g = (int)((color >> 8) & 0xFF);
-            var b = (int)((color >> 16) & 0xFF);
-            colorText = $"RGB({r},{g},{b})";
-            return b >= 120 && b - r >= 40 && b >= g + 15;
-        }
-        finally
-        {
-            ReleaseDC(IntPtr.Zero, hdc);
-        }
-    }
-
-    private static string? FindSteamConsoleLog()
-    {
-        foreach (var process in Process.GetProcessesByName("steam"))
-        {
+            var deadline = Environment.TickCount64 + 40000;
             try
             {
-                var dir = Path.GetDirectoryName(process.MainModule?.FileName);
-                if (!string.IsNullOrWhiteSpace(dir))
+                while (Environment.TickCount64 < deadline)
                 {
-                    var log = Path.Combine(dir, "logs", "console_log.txt");
-                    if (File.Exists(log))
+                    if (Environment.TickCount64 < Volatile.Read(ref _minimizePauseUntil))
                     {
-                        return log;
+                        Thread.Sleep(150);
+                        continue;
                     }
+                    var pids = new HashSet<int>();
+                    foreach (var process in Process.GetProcessesByName("TongaLauncher"))
+                    {
+                        pids.Add(process.Id);
+                        process.Dispose();
+                    }
+                    if (pids.Count > 0)
+                    {
+                        EnumWindows((h, _) =>
+                        {
+                            if (!IsWindowVisible(h) || IsIconic(h))
+                            {
+                                return true;
+                            }
+                            GetWindowThreadProcessId(h, out var pid);
+                            if (!pids.Contains((int)pid))
+                            {
+                                return true;
+                            }
+                            if (GetWindowRect(h, out var r) && r.Right - r.Left >= 200 && r.Bottom - r.Top >= 200)
+                            {
+                                ShowWindow(h, SwMinimize);
+                            }
+                            return true;
+                        }, IntPtr.Zero);
+                    }
+                    Thread.Sleep(300);
                 }
             }
             catch
             {
-                // 读取进程路径失败时尝试注册表
+                // 后台最小化失败不影响启动
             }
-            finally
-            {
-                process.Dispose();
-            }
-        }
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
-            if (key?.GetValue("SteamPath") is string path && !string.IsNullOrWhiteSpace(path))
-            {
-                var log = Path.Combine(path.Replace('/', '\\'), "logs", "console_log.txt");
-                if (File.Exists(log))
-                {
-                    return log;
-                }
-            }
-        }
-        catch
-        {
-            // 注册表不可用时忽略
-        }
-        return null;
+        });
     }
 
-    private static int? WaitForGameProcess(string gameExe, int timeoutSeconds, Action<string> log, Action<string> stage, SteamPromptTracker prompt)
+    private static int? WaitForGameProcess(string gameExe, int launcherPid, string tongaExe, int timeoutSeconds,
+        Action<string> log, Action<string> stage, IntPtr previousForeground)
     {
         var startTick = Environment.TickCount64;
         var deadline = startTick + timeoutSeconds * 1000L;
         var lastReport = startTick;
+        var lastRetryTick = startTick;
+        var retries = 0;
+        var launcherGone = false;
         while (Environment.TickCount64 < deadline)
         {
             var pids = FindGameProcesses(gameExe);
@@ -696,28 +532,38 @@ public static class Bf5DirectLaunchService
             {
                 return pids[0];
             }
-            if (!prompt.Detected && HasSteamLaunchPrompt(prompt))
+
+            // 原启动器进程退出 = Tonga 已接管并重启了底座，接下来只需等游戏进程
+            if (!launcherGone && !IsProcessAlive(launcherPid))
             {
-                prompt.Detected = true;
-                log("检测到 Steam「用自定义参数启动游戏」确认提示（ShowGameArgs）。");
+                launcherGone = true;
+                log("Tonga 启动器已切换到启动流程，继续等待游戏进程。");
+                stage("Tonga 正在拉起游戏，等待游戏进程出现…");
             }
-            if (prompt.Detected && !prompt.Done && Environment.TickCount64 - prompt.LastAttemptTick >= 2500)
-            {
-                prompt.LastAttemptTick = Environment.TickCount64;
-                prompt.Attempts++;
-                if (ConfirmSteamCustomArgsPrompt(log))
-                {
-                    prompt.Done = true;
-                    stage("已确认 Steam 启动提示，等待游戏进程出现…");
-                }
-                else if (prompt.Attempts >= 4)
-                {
-                    prompt.Done = true;
-                    log("多次尝试仍未能自动确认 Steam 提示；请手动点击 Steam 窗口里的「继续」。");
-                    stage("请手动点击 Steam 窗口里的「继续」");
-                }
-            }
+
+            // 点击后 8 秒仍无任何进展（原启动器还活着）→ 说明「开始游戏」可能没点到，重新找窗口再点一次
             var now = Environment.TickCount64;
+            if (!launcherGone && retries < 2 && now - lastRetryTick >= 8000)
+            {
+                retries++;
+                lastRetryTick = now;
+                var pid = FindTongaLauncherPidWithWindow(tongaExe);
+                var window = pid != 0 ? FindMainWindowOfPids(new HashSet<int> { pid }) : IntPtr.Zero;
+                var retryError = string.Empty;
+                if (window != IntPtr.Zero && ClickTongaButtons(window, log, out retryError))
+                {
+                    log($"未检测到启动迹象，已重试点击「开始游戏」（第 {retries} 次）。");
+                    if (previousForeground != IntPtr.Zero && previousForeground != window)
+                    {
+                        SetForegroundWindow(previousForeground);
+                    }
+                }
+                else
+                {
+                    log($"重试点击未执行：{retryError}");
+                }
+            }
+
             if (now - lastReport >= 5000)
             {
                 lastReport = now;
@@ -729,6 +575,8 @@ public static class Bf5DirectLaunchService
         }
         return null;
     }
+
+    // ---------- 进程工具 ----------
 
     private static List<int> FindGameProcesses(string gameExe)
     {
@@ -762,32 +610,6 @@ public static class Bf5DirectLaunchService
             }
         }
         return pids;
-    }
-
-    private static int? FindProcessByPath(string executable)
-    {
-        var target = Path.GetFullPath(executable);
-        foreach (var process in Process.GetProcesses())
-        {
-            try
-            {
-                var path = process.MainModule?.FileName;
-                if (!string.IsNullOrWhiteSpace(path) &&
-                    string.Equals(Path.GetFullPath(path), target, StringComparison.OrdinalIgnoreCase))
-                {
-                    return process.Id;
-                }
-            }
-            catch
-            {
-                // 系统进程或权限不足时跳过
-            }
-            finally
-            {
-                process.Dispose();
-            }
-        }
-        return null;
     }
 
     private static bool IsProcessAlive(int pid)
@@ -879,19 +701,10 @@ public static class Bf5DirectLaunchService
     private static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetDpiForWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetDC(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
-
-    [DllImport("gdi32.dll")]
-    private static extern uint GetPixel(IntPtr hdc, int x, int y);
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
@@ -900,9 +713,6 @@ public static class Bf5DirectLaunchService
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
