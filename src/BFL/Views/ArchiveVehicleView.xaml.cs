@@ -388,17 +388,23 @@ public sealed partial class ArchiveVehicleView : UserControl
         var body = LoadoutUi.Body(box);
 
         // 路线列头：固定列位，保证三条路线上下对齐
-        var header = TierRow(cols, "层级");
+        var header = LoadoutUi.SpecTierRow(cols, "层级");
         var heads = header.Children.OfType<Grid>().First();
         for (var c = 0; c < cols; c++)
-            heads.Children.Add(ArchiveUi.Text(cols == 3 ? $"路线 {c + 1}" : $"路线 {c + 1}",
+            heads.Children.Add(ArchiveUi.Text($"路线 {c + 1}",
                 11, "TextSecondary", bold: true, horizontal: HorizontalAlignment.Center));
         body.Children.Add(header);
 
+        var colByIndex = tree.Nodes.ToDictionary(n => n.Index, n => n.Col);
         for (var tier = 0; tier < tree.Tiers; tier++)
         {
-            if (tier > 0) body.Children.Add(BuildSpecConnectors(tree, tier, cols));
-            var row = TierRow(cols, $"第 {tier + 1} 层");
+            if (tier > 0)
+            {
+                var children = tree.Nodes.Where(n => n.Tier == tier)
+                    .Select(n => (n.Index, n.Col, (IReadOnlyList<int>)n.Parents)).ToList();
+                body.Children.Add(LoadoutUi.SpecConnectors(cols, children, colByIndex, i => _specIdx.Contains(i)));
+            }
+            var row = LoadoutUi.SpecTierRow(cols, $"第 {tier + 1} 层");
             var cells = (Grid)row.Children[1];
             foreach (var n in tree.Nodes.Where(n => n.Tier == tier).OrderBy(n => n.Col))
             {
@@ -414,73 +420,6 @@ public sealed partial class ArchiveVehicleView : UserControl
             body.Children.Add(row);
         }
         stack.Children.Add(box);
-    }
-
-    private static Grid TierRow(int cols, string? label)
-    {
-        var row = new Grid { Margin = new Thickness(0, 0, 0, 4) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        if (!string.IsNullOrWhiteSpace(label))
-            row.Children.Add(ArchiveUi.Text(label, 11, "TextSecondary", bold: true,
-                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 14, 0)));
-        var cells = new Grid();
-        for (var c = 0; c < cols; c++)
-            cells.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(cells, 1);
-        row.Children.Add(cells);
-        return row;
-    }
-
-    /// <summary>按 parents 在两层之间绘制古典曲线连线：竖直直线 + 三次贝塞尔 S 弯 + 竖直直线。</summary>
-    private UIElement BuildSpecConnectors(OfflineVehicleSpecTree tree, int childTier, int cols)
-    {
-        const double h = 36;
-        var row = new Grid { Height = h };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var canvas = new Canvas { Width = cols * 100, Height = h };
-        foreach (var child in tree.Nodes.Where(n => n.Tier == childTier))
-        {
-            foreach (var parentIdx in child.Parents)
-            {
-                var parent = tree.Nodes.FirstOrDefault(n => n.Index == parentIdx);
-                if (parent is null) continue;
-                var active = _specIdx.Contains(parent.Index);
-                var x1 = (Math.Clamp(parent.Col, 0, cols - 1) + 0.5) * 100;
-                var x2 = (Math.Clamp(child.Col, 0, cols - 1) + 0.5) * 100;
-
-                var figure = new PathFigure { StartPoint = new Point(x1, 0) };
-                if (Math.Abs(x1 - x2) < 0.5)
-                {
-                    figure.Segments.Add(new LineSegment(new Point(x2, h), true));
-                }
-                else
-                {
-                    figure.Segments.Add(new LineSegment(new Point(x1, 8), true));
-                    figure.Segments.Add(new BezierSegment(
-                        new Point(x1, h * 0.62),
-                        new Point(x2, h * 0.38),
-                        new Point(x2, h - 8), true));
-                    figure.Segments.Add(new LineSegment(new Point(x2, h), true));
-                }
-                var path = new Path
-                {
-                    Data = new PathGeometry { Figures = { figure } },
-                    StrokeThickness = active ? 1.9 : 1.15,
-                    StrokeStartLineCap = PenLineCap.Round,
-                    StrokeEndLineCap = PenLineCap.Round,
-                    Opacity = active ? 0.88 : 0.72,
-                };
-                path.SetResourceReference(Shape.StrokeProperty, active ? "Accent" : "CardBorder");
-                if (!active) path.StrokeDashArray = new DoubleCollection { 2.5, 3.5 };
-                canvas.Children.Add(path);
-            }
-        }
-        var view = new Viewbox { Stretch = Stretch.Fill, Child = canvas };
-        Grid.SetColumn(view, 1);
-        row.Children.Add(view);
-        return row;
     }
 
     private void ToggleVehicleSpec(OfflineVehicleVariant vr, OfflineVehicleSpecNode target)

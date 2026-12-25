@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using BFL.Models;
 using BFL.Services;
 
@@ -102,7 +103,7 @@ internal static class LoadoutUi
         {
             Height = tileHeight,
             CornerRadius = new CornerRadius(7),
-            Margin = fillWidth ? new Thickness(2, 0, 10, 0) : new Thickness(0, 0, 8, 8),
+            Margin = fillWidth ? new Thickness(5, 0, 5, 0) : new Thickness(0, 0, 8, 8),
             Padding = new Thickness(5, 5, 5, 5),
             Cursor = locked ? null : Cursors.Hand,
             Opacity = locked ? 0.45 : 1,
@@ -138,6 +139,78 @@ internal static class LoadoutUi
             border.MouseLeave += (_, _) => { if (!selected) border.SetResourceReference(Border.BorderBrushProperty, "CardBorder"); };
         }
         return border;
+    }
+
+    /// <summary>专长树层行：层级标签 + N 个等宽列容器，保证多路线上下对齐并铺满可用宽度。</summary>
+    public static Grid SpecTierRow(int cols, string? label)
+    {
+        var row = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 54 });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        if (!string.IsNullOrWhiteSpace(label))
+            row.Children.Add(ArchiveUi.Text(label, 11, "TextSecondary", bold: true,
+                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 14, 0)));
+        var cells = new Grid();
+        for (var c = 0; c < cols; c++)
+            cells.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(cells, 1);
+        row.Children.Add(cells);
+        return row;
+    }
+
+    /// <summary>
+    /// 按 parents 在两层之间绘制古典曲线连线：两端竖直直线 + 三次贝塞尔 S 弯。
+    /// 已选中的父子路径用 Accent 实线，其余用浅色实线。
+    /// </summary>
+    public static UIElement SpecConnectors(
+        int cols,
+        IEnumerable<(int ChildIndex, int ChildCol, IReadOnlyList<int> Parents)> children,
+        IReadOnlyDictionary<int, int> colByIndex,
+        Func<int, bool> isSelected,
+        double height = 36)
+    {
+        const double unit = 100;
+        var row = new Grid { Height = height };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 54 });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var canvas = new Canvas { Width = cols * unit, Height = height };
+        foreach (var (childIndex, childCol, parents) in children)
+        {
+            var x2 = (Math.Clamp(childCol, 0, cols - 1) + 0.5) * unit;
+            foreach (var parentIdx in parents)
+            {
+                if (!colByIndex.TryGetValue(parentIdx, out var parentCol)) continue;
+                var active = isSelected(parentIdx) && isSelected(childIndex);
+                var x1 = (Math.Clamp(parentCol, 0, cols - 1) + 0.5) * unit;
+
+                var figure = new PathFigure { StartPoint = new Point(x1, 0) };
+                if (Math.Abs(x1 - x2) < 0.5)
+                    figure.Segments.Add(new LineSegment(new Point(x2, height), true));
+                else
+                {
+                    figure.Segments.Add(new LineSegment(new Point(x1, 8), true));
+                    figure.Segments.Add(new BezierSegment(
+                        new Point(x1, height * 0.62),
+                        new Point(x2, height * 0.38),
+                        new Point(x2, height - 8), true));
+                    figure.Segments.Add(new LineSegment(new Point(x2, height), true));
+                }
+                var path = new Path
+                {
+                    Data = new PathGeometry { Figures = { figure } },
+                    StrokeThickness = active ? 1.9 : 1.15,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    Opacity = active ? 0.88 : 0.85,
+                };
+                path.SetResourceReference(Shape.StrokeProperty, active ? "Accent" : "CardBorder");
+                canvas.Children.Add(path);
+            }
+        }
+        var view = new Viewbox { Stretch = Stretch.Fill, Child = canvas };
+        Grid.SetColumn(view, 1);
+        row.Children.Add(view);
+        return row;
     }
 
     public static Button ActionButton(string text, bool primary, Action onClick)

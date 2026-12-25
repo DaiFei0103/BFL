@@ -372,22 +372,39 @@ public sealed partial class ArchiveInfantryView : UserControl
         var selectedIndices = new HashSet<int>(
             w.SpecTree.Where(n => selectedGuids.Contains(n.UnlockGuid)).Select(n => n.Index));
 
+        var cols = Math.Max(2, w.SpecTree.Max(n => n.Col) + 1);
         var box = LoadoutUi.SectionBox("4 层专长", $"已选 {selectedIndices.Count} / 4 层", top: 0);
         var body = LoadoutUi.Body(box);
 
+        // 路线列头：固定列位，保证各层模块上下对齐并横向铺满
+        var header = LoadoutUi.SpecTierRow(cols, "层级");
+        var heads = header.Children.OfType<Grid>().First();
+        for (var c = 0; c < cols; c++)
+            heads.Children.Add(ArchiveUi.Text($"路线 {c + 1}",
+                11, "TextSecondary", bold: true, horizontal: HorizontalAlignment.Center));
+        body.Children.Add(header);
+
+        var colByIndex = w.SpecTree.ToDictionary(n => n.Index, n => n.Col);
         foreach (var tier in w.SpecTree.Select(n => n.Tier).Distinct().OrderBy(t => t))
         {
-            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
-            row.Children.Add(ArchiveUi.Text($"第 {tier + 1} 层", 11, "TextSecondary", bold: true,
-                vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 12, 0)));
+            if (tier > 0)
+            {
+                var children = w.SpecTree.Where(n => n.Tier == tier)
+                    .Select(n => (n.Index, n.Col, (IReadOnlyList<int>)n.Parents)).ToList();
+                body.Children.Add(LoadoutUi.SpecConnectors(cols, children, colByIndex, selectedIndices.Contains));
+            }
+            var row = LoadoutUi.SpecTierRow(cols, $"第 {tier + 1} 层");
+            var cells = (Grid)row.Children[1];
             foreach (var node in w.SpecTree.Where(n => n.Tier == tier).OrderBy(n => n.Col))
             {
                 var locked = node.Parents.Count > 0 && !node.Parents.Any(selectedIndices.Contains);
-                row.Children.Add(LoadoutUi.Tile(node.Name, node.Desc, node.ImageUrl,
+                var tile = LoadoutUi.Tile(node.Name, node.Desc, node.ImageUrl,
                     selectedIndices.Contains(node.Index), () => ToggleSpec(node), locked: locked,
-                    tileWidth: 248, tileHeight: 96, iconWidth: 68, iconHeight: 30,
+                    tileHeight: 96, iconWidth: 68, iconHeight: 30,
                     tooltip: $"{node.Name}：{node.Desc}",
-                    wrapSubtitle: true, titleSize: 12, subtitleSize: 10.5));
+                    wrapSubtitle: true, titleSize: 12, subtitleSize: 10.5, fillWidth: true);
+                Grid.SetColumn(tile, Math.Clamp(node.Col, 0, cols - 1));
+                cells.Children.Add(tile);
             }
             body.Children.Add(row);
         }
