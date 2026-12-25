@@ -21,6 +21,10 @@ public sealed partial class PlayerProfilePage : UserControl
     private readonly Action _onGoVersionSelect;
     private readonly Action _onAvatarChanged;
     private Bf5ArchiveSnapshot? _snapshot;
+    // BF1 账户选择在同一游戏系列的五个分区之间保持，但绝不跨版本串用
+    private static string? _bf1SelectedIdentity;
+    private static GameFamily _bf1SelectedFamily;
+
     private Bf1ArchiveSnapshot? _bf1Snapshot;
     private string? _playerName;
 
@@ -81,11 +85,14 @@ public sealed partial class PlayerProfilePage : UserControl
         EmptyHint.Text = "战地 4 目前仅作展示占位，未配置档案读取。切换至战地 1 或战地 5 可查看各自独立档案。";
     }
 
+    private string? Bf1SelectedIdentity =>
+        _bf1SelectedFamily == GameFamily.BF1 ? _bf1SelectedIdentity : null;
+
     private void RenderBf1(PlayerIdentity? identity)
     {
-        _bf1Snapshot = Bf1ArchiveService.Load(_profile, identity?.Name);
+        _bf1Snapshot = Bf1ArchiveService.Load(_profile, Bf1SelectedIdentity ?? identity?.Name);
         SourcePath.Text = _bf1Snapshot is null || !string.IsNullOrWhiteSpace(_bf1Snapshot.Error)
-            ? "探测位置：<BF1 游戏目录>\\BF1BOT_Alpha_Solo\\bf1stats_v2.bin"
+            ? "探测位置：<BF1 游戏目录及一层子目录>\\bf1stats_v2.bin"
             : $"玩家 ID：{_bf1Snapshot.SelectedName ?? identity?.Name ?? "未识别"} · {_bf1Snapshot.SavePath}";
 
         if (_bf1Snapshot is null || !string.IsNullOrWhiteSpace(_bf1Snapshot.Error) || _bf1Snapshot.Accounts.Count == 0)
@@ -98,25 +105,31 @@ public sealed partial class PlayerProfilePage : UserControl
             return;
         }
 
+        var selectedName = _bf1Snapshot.SelectedName;
+        if (!string.IsNullOrWhiteSpace(selectedName) &&
+            !string.Equals(selectedName, identity?.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            _onIdentityChanged(new PlayerIdentity(
+                _family, selectedName, _bf1Snapshot.SavePath,
+                File.Exists(_bf1Snapshot.SavePath) ? File.GetLastWriteTime(_bf1Snapshot.SavePath) : null));
+        }
+
         EmptyCard.Visibility = Visibility.Collapsed;
         SectionHost.Visibility = Visibility.Visible;
         SectionHost.Content = new Bf1ArchiveView().Bind(
             _bf1Snapshot,
             identity,
-            AvatarStore.Get(AvatarStore.Load(), _family, identity?.Name),
+            AvatarStore.Get(AvatarStore.Load(), _family, selectedName ?? identity?.Name),
             _section,
             cfg =>
             {
-                AvatarStore.Set(AvatarStore.Load(), _family, identity?.Name, cfg);
+                AvatarStore.Set(AvatarStore.Load(), _family, selectedName ?? identity?.Name, cfg);
                 _onAvatarChanged();
             },
             accIdentity =>
             {
-                _bf1Snapshot.SelectedIdentity = accIdentity;
-                var selected = _bf1Snapshot.Accounts.FirstOrDefault(a => a.Identity == accIdentity)?.Name;
-                _onIdentityChanged(selected is null ? identity : new PlayerIdentity(
-                    _family, selected, _bf1Snapshot.SavePath,
-                    File.Exists(_bf1Snapshot.SavePath) ? File.GetLastWriteTime(_bf1Snapshot.SavePath) : null));
+                _bf1SelectedIdentity = accIdentity;
+                _bf1SelectedFamily = GameFamily.BF1;
                 Reload();
             },
             Reload);

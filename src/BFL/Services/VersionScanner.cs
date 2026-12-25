@@ -194,7 +194,11 @@ public static class VersionScanner
         var name = Path.GetFileNameWithoutExtension(path);
         var parent = Path.GetDirectoryName(path) ?? string.Empty;
         var score = 0;
-        // 分数越低越靠前
+        // 分数越低越靠前；exe 始终优先于 bat/cmd（脚本无法按路径追踪运行态）
+        if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            score += 100;
+        }
         if (!string.Equals(parent.TrimEnd(Path.DirectorySeparatorChar), rootPath.TrimEnd(Path.DirectorySeparatorChar),
             StringComparison.OrdinalIgnoreCase))
         {
@@ -203,10 +207,6 @@ public static class VersionScanner
         if (BaseLauncherHints.Any(h => name.Contains(h, StringComparison.OrdinalIgnoreCase)))
         {
             score -= 5;
-        }
-        if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
-        {
-            score += 2;
         }
         return score;
     }
@@ -245,6 +245,20 @@ public static class VersionScanner
             }
         }
         return found;
+    }
+
+    /// <summary>
+    /// 统一解析底座启动程序：优先用户登记路径，否则按版本与目录扫描评分最高的候选。
+    /// 供状态卡与启动服务共用，避免两处口径不一致。
+    /// </summary>
+    public static string? ResolveBaseLauncher(
+        GameFamily family, string? configuredExecutable, string? baseDirectory, string? gameDirectory)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredExecutable) && File.Exists(configuredExecutable))
+        {
+            return configuredExecutable;
+        }
+        return ScanBaseLaunchersForFamily(family, baseDirectory, gameDirectory).FirstOrDefault();
     }
 
     /// <summary>校验底座启动程序：exe 需通过 MZ 头检查，bat/cmd 仅需存在。</summary>

@@ -25,7 +25,7 @@ public partial class LaunchPage : UserControl
     {
         _profile = profile;
         _family = family;
-        if (family != GameFamily.BF5 || string.IsNullOrWhiteSpace(ResolveBaseDirectory()))
+        if (family != GameFamily.BF5 || (ResolveLauncher() is null && ResolveBaseDirectory() is null))
         {
             BotCard.Visibility = Visibility.Collapsed;
             return;
@@ -92,12 +92,9 @@ public partial class LaunchPage : UserControl
         {
             return null;
         }
-        if (!string.IsNullOrWhiteSpace(_profile.BaseExecutable) && File.Exists(_profile.BaseExecutable))
-        {
-            return _profile.BaseExecutable;
-        }
         var baseDir = ResolveBaseDirectory();
-        return VersionScanner.ScanBaseLaunchersForFamily(_family, baseDir, null).FirstOrDefault();
+        var gameDir = Path.GetDirectoryName(_profile.GameExecutable);
+        return VersionScanner.ResolveBaseLauncher(_family, _profile.BaseExecutable, baseDir, gameDir);
     }
 
     private void StartBot_Click(object sender, RoutedEventArgs e)

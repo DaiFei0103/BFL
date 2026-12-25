@@ -245,7 +245,7 @@ public partial class MainWindow : Window
         {
             var profile = ResolveProfile(_selectedFamily);
             result = offline && _selectedFamily == GameFamily.BF5
-                ? LaunchService.LaunchOfflineBot(profile)
+                ? LaunchService.LaunchOfflineBot(profile, alsoLaunchGame: true)
                 : LaunchService.Launch(profile, offline);
             if (result.Started)
             {

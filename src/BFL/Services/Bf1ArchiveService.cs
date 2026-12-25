@@ -152,6 +152,7 @@ public static class Bf1ArchiveService
                 snap.Accounts.Add(new Bf1Account(r.GetString(0), r.IsDBNull(1) ? string.Empty : r.GetString(1)));
             }
         }
+        var battlepacks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (tableSet.Contains("settings"))
         {
             using var cmd = conn.CreateCommand();
@@ -164,7 +165,7 @@ public static class Bf1ArchiveService
                 if (key == "last_account") snap.LastAccount = value;
                 else if (key.StartsWith("battlepacks:", StringComparison.Ordinal))
                 {
-                    ReadBattlepacks(snap, value);
+                    battlepacks[key] = value;
                 }
             }
         }
@@ -179,6 +180,12 @@ public static class Bf1ArchiveService
         }
         identity = matched?.Identity ?? identity;
         snap.SelectedIdentity = identity;
+
+        // 同一库中可能有多个账户的 battlepacks 记录，只取当前账户，避免资源与装备串号
+        if (battlepacks.TryGetValue("battlepacks:" + identity, out var packJson))
+        {
+            ReadBattlepacks(snap, packJson);
+        }
 
         if (tableSet.Contains("rounds"))
         {
@@ -240,7 +247,7 @@ public static class Bf1ArchiveService
                 if (AchievementKey.IsMatch(name))
                 {
                     snap.AchievementsTotal++;
-                    if (value > 0.5f || bits != 0) snap.AchievementsUnlocked++;
+                    if (value >= 0.5f) snap.AchievementsUnlocked++;
                 }
                 snap.Metrics[name] = value;
                 CollectNamed(snap, name, value);

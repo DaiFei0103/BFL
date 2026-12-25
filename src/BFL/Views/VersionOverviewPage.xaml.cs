@@ -84,7 +84,7 @@ public partial class VersionOverviewPage : UserControl
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "选择离线底座启动程序（仅登记路径）",
-            Filter = "可执行文件 (*.exe)|*.exe",
+            Filter = "可执行文件 (*.exe)|*.exe|批处理脚本 (*.bat;*.cmd)|*.bat;*.cmd",
             CheckFileExists = true,
         };
         if (!string.IsNullOrWhiteSpace(BaseExeBox.Text) && File.Exists(BaseExeBox.Text))
@@ -124,14 +124,22 @@ public partial class VersionOverviewPage : UserControl
             return;
         }
 
-        BaseDetectHint.Text = $"发现 {candidates.Count} 个候选启动程序，点选以填入（最多显示 12 个）：";
+        BaseDetectHint.Text = $"发现 {candidates.Count} 个候选启动程序，点选以填入（最多显示 12 个；exe 优先于 bat/cmd）：";
         var buttonStyle = Application.Current?.TryFindResource("SubtleButton") as Style;
-        foreach (var candidate in candidates.Take(12))
+        var shown = candidates.Take(12).ToList();
+        var duplicateNames = shown
+            .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var candidate in shown)
         {
             var path = candidate;
+            var fileName = Path.GetFileName(path);
+            var folder = Path.GetFileName(Path.GetDirectoryName(path) ?? string.Empty);
             var button = new Button
             {
-                Content = Path.GetFileName(path),
+                Content = duplicateNames.Contains(fileName) ? $"{fileName}（{folder}）" : fileName,
                 Style = buttonStyle,
                 Margin = new Thickness(0, 0, 6, 6),
                 ToolTip = path,

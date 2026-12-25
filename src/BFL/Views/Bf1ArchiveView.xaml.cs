@@ -55,9 +55,15 @@ public sealed partial class Bf1ArchiveView : UserControl
         _onAvatarSave = onAvatarSave;
         _onSelectIdentity = onSelectIdentity;
         _onRefresh = onRefresh;
-        Root.Children.Clear();
+        RenderSection(snapshot);
+        return this;
+    }
 
-        ArchiveUi.SectionHeaderTip(Root, section,
+    /// <summary>重绘当前分区：必须先清空根容器，否则点击卡片选择时会不断追加重复内容。</summary>
+    private void RenderSection(Bf1ArchiveSnapshot? snapshot)
+    {
+        Root.Children.Clear();
+        ArchiveUi.SectionHeaderTip(Root, _section,
             $"战地 1 · 只读来自 {snapshot?.SavePath ?? "bf1stats_v2.bin"} · 与 BF5 档案相互独立");
 
         if (snapshot is null || !string.IsNullOrWhiteSpace(snapshot.Error) || snapshot.Accounts.Count == 0)
@@ -66,10 +72,10 @@ public sealed partial class Bf1ArchiveView : UserControl
                 string.IsNullOrWhiteSpace(snapshot?.Error)
                     ? "未检测到 bf1stats_v2.bin 中的账户记录。请在「版本选择」中确认 BF1 游戏目录或存档路径。"
                     : snapshot!.Error!);
-            return this;
+            return;
         }
 
-        switch (section)
+        switch (_section)
         {
             case "步兵档案": RenderInfantry(snapshot); break;
             case "载具档案": RenderVehicle(snapshot); break;
@@ -77,7 +83,6 @@ public sealed partial class Bf1ArchiveView : UserControl
             case "功勋成绩": RenderHonours(snapshot); break;
             default: RenderPlayerInfo(snapshot); break;
         }
-        return this;
     }
 
     // ── 玩家信息 ──────────────────────────────────────────────────────────
@@ -100,7 +105,7 @@ public sealed partial class Bf1ArchiveView : UserControl
 
         var detail = new StackPanel();
         ArchiveUi.DetailHeader(detail, snap.SelectedName ?? "未识别玩家", null, ArchiveUi.Badge("战地 1"));
-        detail.ToolTip = $"来源：{snap.SavePath} · 场次/击杀/死亡/得分/时长来自 rounds 表，累计经验来自 battlepacks。";
+        detail.ToolTip = $"来源：{snap.SavePath} · 场次/击杀/死亡/得分/时长来自 rounds 表，累计经验来自 native_stats.sc_rank，军衔等级来自 battlepacks.rankClaimed。";
 
         AddMetrics(detail,
             ("总击杀", Bf1ArchiveSnapshot.FormatNumber(snap.TotalKills)),
@@ -159,7 +164,7 @@ public sealed partial class Bf1ArchiveView : UserControl
         var recent = Bf1ArchiveService.RecentRounds(snap, 12);
         if (recent.Count > 0)
         {
-            ArchiveUi.SubHeader(Root, "最近对局", ArchiveUi.Badge($"{recent.Count} 场"));
+            ArchiveUi.SubHeader(Root, "对局记录（按行序倒序）", ArchiveUi.Badge($"{recent.Count} 场"));
             var grid = ArchiveUi.CardGrid(4, 14);
             grid.ToolTip = "按 rounds 表行序倒序显示；卡片内容为真实单场数据。";
             foreach (var r in recent)
@@ -285,7 +290,7 @@ public sealed partial class Bf1ArchiveView : UserControl
             var (key, label) = classes[i];
             classGrid.Children.Add(ArchiveUi.ItemCard(label, "兵种得分", i == selected,
                 Bf1ArchiveSnapshot.FormatNumber(snap.Metric(key)),
-                () => { _selected["class"] = idx; RenderInfantry(snap); }));
+                () => { _selected["class"] = idx; RenderSection(snap); }));
         }
         Root.Children.Add(classGrid);
 
@@ -350,7 +355,7 @@ public sealed partial class Bf1ArchiveView : UserControl
             var (key, label) = scores[i];
             grid.Children.Add(ArchiveUi.ItemCard(label, "载具得分", i == selected,
                 Bf1ArchiveSnapshot.FormatNumber(snap.Metric(key)),
-                () => { _selected["vehicleScore"] = idx; RenderVehicle(snap); }));
+                () => { _selected["vehicleScore"] = idx; RenderSection(snap); }));
         }
         Root.Children.Add(grid);
 
@@ -460,7 +465,7 @@ public sealed partial class Bf1ArchiveView : UserControl
             var idx = i;
             var h = honours[i];
             grid.Children.Add(ArchiveUi.ItemCard(h.Title, h.Badge, i == selected, h.Value,
-                () => { _selected["honour"] = idx; RenderHonours(snap); }));
+                () => { _selected["honour"] = idx; RenderSection(snap); }));
         }
         Root.Children.Add(grid);
 
@@ -490,7 +495,7 @@ public sealed partial class Bf1ArchiveView : UserControl
             var a = awards[i];
             aGrid.Children.Add(ArchiveUi.ItemCard(a.Code, $"{a.Count} 次 · 组 {a.GroupId}", i == aSelected,
                 Bf1ArchiveSnapshot.FormatNumber(a.Score),
-                () => { _selected["award"] = idx; RenderHonours(snap); }));
+                () => { _selected["award"] = idx; RenderSection(snap); }));
         }
         Root.Children.Add(aGrid);
 
@@ -539,7 +544,7 @@ public sealed partial class Bf1ArchiveView : UserControl
             var item = ordered[i];
             grid.Children.Add(ArchiveUi.ItemCard(item.Code, "原生代码", i == selected,
                 Bf1ArchiveSnapshot.FormatNumber(item.Value),
-                () => { _selected[key] = idx; RenderCurrent(snap); }));
+                () => { _selected[key] = idx; RenderSection(snap); }));
         }
         Root.Children.Add(grid);
 
@@ -559,18 +564,6 @@ public sealed partial class Bf1ArchiveView : UserControl
             (string?)tooltip
         )).ToArray());
         Root.Children.Add(WrapCard(detail));
-    }
-
-    private void RenderCurrent(Bf1ArchiveSnapshot snap)
-    {
-        switch (_section)
-        {
-            case "步兵档案": RenderInfantry(snap); break;
-            case "载具档案": RenderVehicle(snap); break;
-            case "武器精通": RenderWeaponMastery(snap); break;
-            case "功勋成绩": RenderHonours(snap); break;
-            default: RenderPlayerInfo(snap); break;
-        }
     }
 
     private static void AddMetrics(StackPanel root, params (string Label, string Value)[] items)

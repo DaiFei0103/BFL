@@ -168,11 +168,9 @@ public static class LaunchService
 
         // 优先使用用户登记的程序；未登记时从底座目录中只读挑选评分最高的候选
         var autoSelected = false;
-        var target = profile.BaseExecutable;
-        if (string.IsNullOrWhiteSpace(target) || !File.Exists(target))
+        var target = VersionScanner.ResolveBaseLauncher(profile.Family, profile.BaseExecutable, baseDir, gameDir);
+        if (string.IsNullOrWhiteSpace(profile.BaseExecutable) || !File.Exists(profile.BaseExecutable))
         {
-            var candidates = VersionScanner.ScanBaseLaunchersForFamily(profile.Family, baseDir, gameDir);
-            target = candidates.FirstOrDefault();
             autoSelected = target is not null;
             Log(autoSelected
                 ? $"未指定启动程序，已自动选择候选：{target}"
@@ -224,6 +222,10 @@ public static class LaunchService
         }
 
         var message = $"离线底座已启动（PID {pid}）" + (autoSelected ? "，已自动选择启动程序" : string.Empty);
+        if (IsScript(target!))
+        {
+            message += "（批处理脚本无法按路径追踪运行态，建议在「版本设置 → 概览」登记 exe）";
+        }
 
         if (alsoLaunchGame || profile.LaunchGameWithBot)
         {
@@ -302,13 +304,20 @@ public static class LaunchService
                 {
                     continue;
                 }
-                process.Kill(entireProcessTree: true);
-                stopped++;
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                    stopped++;
+                }
+                catch
+                {
+                    // 仅当匹配目标路径的进程无法结束时才计入失败
+                    failed++;
+                }
             }
             catch
             {
-                // 权限不足或进程已退出
-                failed++;
+                // 无关进程、系统进程或权限不足时跳过，不干扰统计
             }
             finally
             {
@@ -347,12 +356,17 @@ public static class LaunchService
         return null;
     }
 
+    private static bool IsScript(string path)
+    {
+        var ext = Path.GetExtension(path);
+        return string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static (ProcessStartInfo Psi, string Display) BuildBaseStartInfo(string target, string? arguments, string workingDir)
     {
         var args = arguments ?? string.Empty;
-        var ext = Path.GetExtension(target);
-        if (string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase))
+        if (IsScript(target))
         {
             var quoted = $"\"{target}\"";
             var fullArgs = string.IsNullOrWhiteSpace(args) ? $"/c {quoted}" : $"/c {quoted} {args}";
@@ -367,6 +381,8 @@ public static class LaunchService
                 CreateNoWindow = true,
             }, $"cmd.exe {fullArgs}");
         }
+        // 底座启动程序通常是 GUI 助手（PE subsystem = Windows GUI），
+        // CreateNoWindow=true 会隐藏其主窗口，导致用户「启动成功却看不到界面」。
         return (new ProcessStartInfo
         {
             FileName = target,
@@ -375,7 +391,7 @@ public static class LaunchService
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            CreateNoWindow = true,
+            CreateNoWindow = false,
         }, $"\"{target}\" {args}".TrimEnd());
     }
 

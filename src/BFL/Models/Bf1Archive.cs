@@ -75,7 +75,7 @@ public sealed class Bf1ArchiveSnapshot
     public int CampaignLevels { get; set; }
 
     public string? SelectedName =>
-        Accounts.FirstOrDefault(a => a.Identity == SelectedIdentity)?.Name
+        Accounts.FirstOrDefault(a => string.Equals(a.Identity, SelectedIdentity, StringComparison.OrdinalIgnoreCase))?.Name
         ?? Accounts.FirstOrDefault()?.Name;
 
     public double Metric(string key) => Metrics.TryGetValue(key, out var v) ? v : 0;
@@ -107,6 +107,7 @@ public sealed class Bf1ArchiveSnapshot
         var parts = level.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var last = parts.Length > 0 ? parts[^1] : level;
         if (last.StartsWith("MP_", StringComparison.OrdinalIgnoreCase)) last = last[3..];
+        if (last.EndsWith("_", StringComparison.Ordinal)) last = last[..^1];
         return string.IsNullOrWhiteSpace(last) ? "未知地图" : last;
     }
 }

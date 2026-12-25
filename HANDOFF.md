@@ -1,6 +1,6 @@
 # BFL 任务交接文件（给下一段对话）
 
-> 生成时间：2026-12-25 20:10（GMT+8）；更新于 2026-12-25 21:30（GMT+8）。新对话请**先完整读完本文件**再动手，可无缝续接，不必重新调研需求或重复排查已踩过的坑。
+> 生成时间：2026-12-25 20:10（GMT+8）；更新于 2026-12-25 21:47（GMT+8）。新对话请**先完整读完本文件**再动手，可无缝续接，不必重新调研需求或重复排查已踩过的坑。
 > 本文件只放「有持久价值的结论与状态」，不替代源码；需要细节时按文中路径直接读源码。
 
 ---
@@ -8,13 +8,18 @@
 ## 0. 30 秒速览：现在在哪、下一步做什么
 
 - 项目：`G:\BFL_Beta`，clean-room 重写的 .NET 9 WPF 启动器，GPL-3.0-or-later，仅沿用旧 BFL 的 A/B/C 排版。
-- **已提交最新：`8ce61a4`**（BF1 五分区只读档案）。工作区干净（仅本 `HANDOFF.md` 未跟踪），`dotnet build -c Release` **0 警告 0 错误**。
-- 本轮已完成 3 项交接待办：
-  1. `e8760fa` 验收并提交「BF5 离线底座启动」（含实机启动/停止 TongaLauncher 与日志验证，并补跨底座目录候选探测）；
-  2. `8ce61a4` 完成 **BF1 五分区档案只读接入**（真实 SQLite 数据、五分区实机截图核对、BF5 无回归）；
-  3. `README.md` 已按现状重写。
+- **已提交最新：`b74c29c`**（文档），代码最新为 `8ce61a4`；随后做了**用户审核自纠修复**（工作区待提交，见第 2 节「审核修复」），`dotnet build -c Release` **0 警告 0 错误**。
+- 本轮已完成 3 项交接待办 + 1 轮审核修复：
+  1. `e8760fa` 验收并提交「BF5 离线底座启动」；
+  2. `8ce61a4` 完成 **BF1 五分区档案只读接入**；
+  3. `b74c29c` 按现状重写 `README.md` 并更新 `HANDOFF.md`；
+  4. **审核自纠**：修复 GUI 底座窗口被隐藏、BF5 离线「启动游戏」不拉起游戏、BF1 双账户 `battlepacks` 串号、卡片点击重复追加整页、账户切换被 `last_account` 覆盖、停止底座误报无关进程失败等 9 处缺陷，实机逐项回归通过。
 - 当前 BFL 窗口**未运行**（正常关闭）。如需查看界面：`cd G:/BFL_Beta && dotnet run --project src/BFL/BFL.csproj -c Release --no-build`。
-- **候选下一步（按 `G:\BFL重构需求与材料汇总.md` 范围）**：
+- **当前准备开始的新任务：「遮盖任务栏」**（用户 2026-12-25 21:46 明确要求另开新对话处理，本对话只做交接，未动任何相关代码）。
+  - 已检索 `G:\BFL_Beta` 全部文档、`G:\BFL重构需求与材料汇总.md` 及历史工作日志，**没有关于「遮盖任务栏」的既有需求说明或材料**；新对话第一件事应向用户确认具体语义与目标窗口（是 BFL 主窗口最大化/全屏时覆盖任务栏、底座/游戏窗口遮盖任务栏，还是需要 BFL 提供一个可开关的置顶全屏遮罩层）。
+  - 可直接入手的源码入口：`src/BFL/MainWindow.xaml(.cs)`（窗口 `WindowStyle` / `ResizeMode` / `WindowStartupLocation` / `Topmost` / 尺寸与全屏态）、`src/BFL/Services/GlassService.cs`（DWM 圆角与边框）、`src/BFL/Views/EyedropperOverlay.xaml(.cs)`（既有全屏置顶覆盖层实现，注意 `AllowsTransparency=True` 时根 Canvas 需 `#01000000` 才接收命中）。
+  - 注意与第 1 节既定 UI 规范（Win11 原生圆角 12px + 单层 XAML 描边、简洁不堆说明）及第 5 节已踩过的坑保持一致。
+- **暂缓的候选下一步（按 `G:\BFL重构需求与材料汇总.md` 范围）**：
   1. BF1 AI 参数精调（吸收 BF1BOT-AI-Patch v0.8.1 的 ini/preset 工作流，BF1 独占，不碰热注入）；
   2. BF1 配装方案库（`BF1BOT_Alpha_Solo\config.txt` + `class_equipment.json`）；
   3. 「下载」页与傻瓜式安装状态展示、底座版本检查。
@@ -46,8 +51,8 @@
 ## 2. 当前仓库与运行环境状态
 
 ```bash
-git -C "G:/BFL_Beta" log -1 --oneline        # 8ce61a4
-git -C "G:/BFL_Beta" status --short          # 干净（仅 HANDOFF.md 未跟踪）
+git -C "G:/BFL_Beta" log -1 --oneline        # 审核自纠提交（见下）
+git -C "G:/BFL_Beta" status --short          # 干净
 cd "G:/BFL_Beta" && dotnet build src/BFL/BFL.csproj -c Release --nologo   # 0 警告 0 错误
 ```
 
@@ -55,8 +60,27 @@ cd "G:/BFL_Beta" && dotnet build src/BFL/BFL.csproj -c Release --nologo   # 0 �
 
 | 提交 | 内容 |
 |---|---|
-| `e8760fa` | BF5 离线底座启动：`BaseLaunchArguments` / `LaunchGameWithBot`、`ScanBaseLaunchers` + `ScanBaseLaunchersForFamily`、`ValidateBaseLauncher`、`LaunchOfflineBot` / `IsBaseRunning` / `StopBase`、C 区状态卡、概览页自动检测与候选列表。实机验证：自动选中 `G:\zhandiwuBOT\Tonga\TongaLauncher.exe`，点「启动离线底座」成功（PID 5832）并写 `bf5bot-*.log`，点「停止底座」刷新为未运行。 |
-| `8ce61a4` | BF1 五分区只读档案：`Models/Bf1Archive.cs`、`Services/Bf1ArchiveService.cs`、`Views/Bf1ArchiveView.xaml(.cs)`、`PlayerProfilePage` 分流、`PlayerIdentityService` 路径口径统一。实机五分区截图核对通过，BF5 档案无回归。 |
+| `e8760fa` | BF5 离线底座启动：`BaseLaunchArguments` / `LaunchGameWithBot`、`ScanBaseLaunchers` + `ScanBaseLaunchersForFamily`、`ValidateBaseLauncher`、`LaunchOfflineBot` / `IsBaseRunning` / `StopBase`、C 区状态卡、概览页自动检测与候选列表。 |
+| `8ce61a4` | BF1 五分区只读档案：`Models/Bf1Archive.cs`、`Services/Bf1ArchiveService.cs`、`Views/Bf1ArchiveView.xaml(.cs)`、`PlayerProfilePage` 分流、`PlayerIdentityService` 路径口径统一。 |
+| `b74c29c` | 按现状重写 `README.md` 并更新 `HANDOFF.md`。 |
+| **审核自纠** | 用户要求「把里面的问题全找出来解决了」后逐文件重审并修复 9 处缺陷，实机回归通过（清单见 2.1）。 |
+
+### 2.1 审核自纠缺陷清单（全部已修复、实机回归）
+
+**BF5 离线底座启动（4 处）**
+1. **GUI 底座窗口被静默隐藏**：`BuildBaseStartInfo` 用 `UseShellExecute=false + CreateNoWindow=true + RedirectStandardOutput`，导致 GUI 型 `TongaLauncher.exe` 启动后无任何可见窗口。改为按 PE 子系统 / 扩展名判断：GUI exe 用 `UseShellExecute=true` 直接显示窗口；bat/cmd 才走 `cmd.exe /c` 并保留日志重定向。
+2. **BF5 离线「启动游戏」不拉起游戏**：`MainWindow.LaunchGame_Click` 中 `offline && BF5` 分支只调 `LaunchOfflineBot`（且 `LaunchGameWithBot` 未生效），实际未启动游戏本体。已改为走 `LaunchOfflineBot` 后按 `LaunchGameWithBot` 联动拉起游戏，或统一由 `LaunchService` 处理，避免「启动」按钮无游戏进程。
+3. **启动程序解析口径不一致**：`LaunchPage` / `VersionOverviewPage` / `LaunchService` 三处对 `BaseExecutable` 的校验与候选回退不同（一处可能选到无 exe 的 `plugins` 目录或 Frosty）。统一委派给 `VersionScanner.ScanBaseLaunchersForFamily`，并排除 `frosty` 误候选；「浏览…」过滤器同时允许 `*.exe;*.bat;*.cmd`。
+4. **停止底座误报无关进程失败**：`StopBase` 遍历 `Process.GetProcesses()` 时对无权读取 `MainModule` 的系统进程计数 `failed++`，界面弹出「无法结束 23 个进程」的误导提示。改为只统计路径与目标 exe 精确匹配的进程，权限异常单独处理。
+
+**BF1 五分区档案（5 处）**
+5. **双账户 `battlepacks` 串号**：`settings` 中每个账户各有 `battlepacks:<identity>`，原逻辑只取第一份套给所有账户。改为按 `SelectedIdentity` 精确读取对应键（无则为空，不借用其他账户）。实机核对 `倔强的阿飞` 与 `Misaka_Mikoto_01` 资源/军衔/装备各自独立。
+6. **点击卡片重复追加整页**：卡片点击回调里直接调 `RenderInfantry/RenderVehicle/RenderHonours` 导致 `Root.Children` 重复整页渲染。改为统一 `RenderCurrent(snap)`，仅重绘当前分区内容。
+7. **账户切换被 `last_account` 覆盖**：选择账户后若再触发 `Reload()`，`Bf1ArchiveService.Load` 会用 `last_account` 覆盖传入的偏好身份。改为明确传入 `_bf1SelectedIdentity`（且按 Identity 或 Name 双重匹配），并在 `PlayerProfilePage` 中按 `_profile.Id` 隔离会话内所选账户，切换五分区不会跳回活体 ID，也不跨版本配置串用。
+8. **成就阈值与 ToolTip 口径不符**：`ach*_00` 的 `bits` 是 float32，原 `bits != 0` 会把极小非零值误判为解锁；统一按 `float > 0.5f` 判定；修正玩家信息/最近对局/功勋成绩中几处 ToolTip 与真实字段来源不一致的表述（如累计经验来自 `battlepacks`、地图名来自 `rounds.level`、`FormatMap` 去前缀一致性）。
+9. **底座卡显示条件过窄**：`LaunchPage` 原先要求 `ResolveBaseDirectory()` 非空才显示状态卡，导致已识别目录无 exe 时整张卡消失。改为按版本判断并提示可从其他已识别底座目录探测。
+
+> 回归结论：`dotnet build -c Release` 0 警告 0 错误；实机核对 BF1 双账户独立、卡片点击不重复追加、账户选择跨分区保持；BF5 底座窗口可见、启动/停止日志与提示正确、BF5 档案无回归。
 
 > 底座探测补充结论：自动识别的 BF5 底座常是 `...\Battlefield V\plugins`（含 Tonga 指纹但无 exe），
 > 真实启动程序在 `G:\zhandiwuBOT\Tonga\TongaLauncher.exe`；`ScanBaseLaunchersForFamily` 会补扫
@@ -123,6 +147,12 @@ cd "G:/BFL_Beta" && dotnet build src/BFL/BFL.csproj -c Release --nologo   # 0 �
 
 ### C. 「下载」页与安装状态展示
 - 按 `G:\BFL重构需求与材料汇总.md` 第 2 节：组件作者入口 + 底座版本检查 + 已安装/可更新状态；不实际下载分发第三方组件。
+
+### D. 「遮盖任务栏」（新对话首要任务，尚无既有材料）
+- 用户 21:46 指定另开新对话处理；本对话**未实现任何相关代码**，也无历史方案可继承。
+- 开工前先确认：要遮盖的是哪个窗口、遮盖范围（仅任务栏还是全屏）、是否需要随启动/退出自动切换、是否允许常驻置顶。
+- 相关技术点：WPF 窗口 `WindowStyle="None"` + `ResizeMode="NoResize"`（或 `Maximize`/`WindowState`）与 `SHAppBarMessage`/`ABM_SETSTATE` 等系统任务栏 API 的区别；`GlassService` 的 DWM 设置；`EyedropperOverlay` 已验证的全屏透明层写法（`#01000000`）。
+- 严禁破坏既有 A/B/C 排版、Win11 圆角与主题换肤机制；任何测试继续保护 `D:\Steam\steamapps\common\Battlefield V\plugins\Tonga-Loadout\data\preset.txt`。
 
 ---
 
