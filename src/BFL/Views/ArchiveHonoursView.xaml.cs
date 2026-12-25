@@ -17,6 +17,7 @@ public sealed partial class ArchiveHonoursView : UserControl
     public ArchiveHonoursView()
     {
         InitializeComponent();
+        ArchiveUi.AttachScrollToTop(PageScroll, ToTopButton);
     }
 
     public void Bind(Bf5PlayerStats? player, IReadOnlyList<Bf5KitInfo> kits, Bf5ArchiveSnapshot? snapshot)

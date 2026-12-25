@@ -1,7 +1,10 @@
 <UserControl x:Class="BFL.Views.ArchivePlayerInfoView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="Root" Margin="28,24,28,28" />
-    </ScrollViewer>
+    <Grid>
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Root" Margin="28,24,28,28" />
+        </ScrollViewer>
+        <Button x:Name="ToTopButton" Style="{StaticResource ToTopButton}" Content="↑" ToolTip="返回顶部" />
+    </Grid>
 </UserControl>

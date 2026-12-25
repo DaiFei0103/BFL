@@ -37,6 +37,7 @@ public sealed partial class ArchiveVehicleView : UserControl
     public ArchiveVehicleView()
     {
         InitializeComponent();
+        ArchiveUi.AttachScrollToTop(PageScroll, ToTopButton);
         _initialized = true;
         _watchTimer.Tick += (_, _) => CheckExternalChange();
         Loaded += (_, _) => _watchTimer.Start();

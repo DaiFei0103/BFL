@@ -23,6 +23,7 @@ public sealed partial class ArchiveWeaponMasteryView : UserControl
     public ArchiveWeaponMasteryView()
     {
         InitializeComponent();
+        ArchiveUi.AttachScrollToTop(PageScroll, ToTopButton);
     }
 
     public void Bind(Bf5PlayerStats? player, OfficialCatalog? catalog)

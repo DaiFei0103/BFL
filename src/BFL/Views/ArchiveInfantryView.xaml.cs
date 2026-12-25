@@ -34,6 +34,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     public ArchiveInfantryView()
     {
         InitializeComponent();
+        ArchiveUi.AttachScrollToTop(PageScroll, ToTopButton);
         _initialized = true;
         _watchTimer.Tick += (_, _) => CheckExternalChange();
         Loaded += (_, _) => _watchTimer.Start();
@@ -390,13 +391,6 @@ public sealed partial class ArchiveInfantryView : UserControl
             }
             body.Children.Add(row);
         }
-        var reset = LoadoutUi.ActionButton("重置专长", false, () =>
-        {
-            _draft.Specs.Clear();
-            RenderAll();
-        });
-        reset.HorizontalAlignment = HorizontalAlignment.Right;
-        body.Children.Add(reset);
         stack.Children.Add(box);
     }
 

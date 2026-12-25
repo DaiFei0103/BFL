@@ -23,6 +23,15 @@ internal static class ArchiveUi
         return card;
     }
 
+    /// <summary>为档案分区绑定悬浮「返回顶部」圆形按钮：向下滚动后出现，点击回到顶部。</summary>
+    public static void AttachScrollToTop(ScrollViewer scroll, Button button)
+    {
+        void Update() => button.Visibility = scroll.VerticalOffset > 60 ? Visibility.Visible : Visibility.Collapsed;
+        scroll.ScrollChanged += (_, _) => Update();
+        button.Click += (_, _) => scroll.ScrollToTop();
+        Update();
+    }
+
     public static TextBlock Text(string text, double size = 12.5, string brush = "TextPrimary",
         bool bold = false, TextWrapping wrap = TextWrapping.NoWrap, double? maxWidth = null,
         Thickness? margin = null, HorizontalAlignment horizontal = HorizontalAlignment.Left,

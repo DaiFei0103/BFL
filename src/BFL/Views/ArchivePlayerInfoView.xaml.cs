@@ -22,6 +22,7 @@ public sealed partial class ArchivePlayerInfoView : UserControl
     public ArchivePlayerInfoView()
     {
         InitializeComponent();
+        ArchiveUi.AttachScrollToTop(PageScroll, ToTopButton);
     }
 
     public void Bind(
