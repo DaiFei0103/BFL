@@ -174,6 +174,8 @@ internal static class LoadoutUi
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 54 });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var canvas = new Canvas { Width = cols * unit, Height = height };
+        var inactive = new List<Path>();
+        var activePaths = new List<Path>();
         foreach (var (childIndex, childCol, parents) in children)
         {
             var x2 = (Math.Clamp(childCol, 0, cols - 1) + 0.5) * unit;
@@ -198,15 +200,17 @@ internal static class LoadoutUi
                 var path = new Path
                 {
                     Data = new PathGeometry { Figures = { figure } },
-                    StrokeThickness = active ? 1.9 : 1.15,
+                    StrokeThickness = active ? 2.0 : 1.4,
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round,
-                    Opacity = active ? 0.88 : 0.85,
+                    Opacity = active ? 0.95 : 0.38,
                 };
-                path.SetResourceReference(Shape.StrokeProperty, active ? "Accent" : "CardBorder");
-                canvas.Children.Add(path);
+                path.SetResourceReference(Shape.StrokeProperty, active ? "Accent" : "TextSecondary");
+                (active ? activePaths : inactive).Add(path);
             }
         }
+        foreach (var p in inactive) canvas.Children.Add(p);
+        foreach (var p in activePaths) canvas.Children.Add(p);
         var view = new Viewbox { Stretch = Stretch.Fill, Child = canvas };
         Grid.SetColumn(view, 1);
         row.Children.Add(view);
