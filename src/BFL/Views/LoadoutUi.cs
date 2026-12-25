@@ -63,7 +63,15 @@ internal static class LoadoutUi
     }
 
     public static Border Icon(string? url, double width = 140, double height = 44,
-        string fallback = "—")
+        string fallback = "—", string? skinKey = null)
+    {
+        var src = skinKey is null
+            ? OfflineCompanyStateService.LoadImage(url)
+            : OfflineCompanyStateService.LoadSkinIcon(skinKey, url);
+        return IconBorder(src, width, height, fallback);
+    }
+
+    private static Border IconBorder(ImageSource? src, double width, double height, string fallback)
     {
         var border = new Border
         {
@@ -73,7 +81,6 @@ internal static class LoadoutUi
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var src = OfflineCompanyStateService.LoadImage(url);
         if (src is not null)
         {
             border.Child = new Image
@@ -97,7 +104,7 @@ internal static class LoadoutUi
         bool selected, Action onClick, bool locked = false, double tileWidth = 118, double tileHeight = 74,
         double iconWidth = 84, double iconHeight = 34, string? tooltip = null,
         bool wrapSubtitle = false, double titleSize = 11, double subtitleSize = 9.5,
-        bool fillWidth = false)
+        bool fillWidth = false, string? skinKey = null)
     {
         var border = new Border
         {
@@ -116,8 +123,8 @@ internal static class LoadoutUi
         border.BorderThickness = new Thickness(selected ? 1.4 : 1);
 
         var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        if (!string.IsNullOrWhiteSpace(imageUrl))
-            stack.Children.Add(Icon(imageUrl, iconWidth, iconHeight));
+        if (!string.IsNullOrWhiteSpace(imageUrl) || !string.IsNullOrWhiteSpace(skinKey))
+            stack.Children.Add(Icon(imageUrl, iconWidth, iconHeight, skinKey: skinKey));
         var name = ArchiveUi.Text(title, titleSize, selected ? "Accent" : "TextPrimary", bold: selected,
             horizontal: HorizontalAlignment.Center, margin: new Thickness(0, 3, 0, 0));
         name.TextTrimming = TextTrimming.CharacterEllipsis;

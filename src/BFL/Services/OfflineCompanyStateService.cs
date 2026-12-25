@@ -93,10 +93,72 @@ public static class OfflineCompanyStateService
         return File.Exists(full) ? full : null;
     }
 
+    /// <summary>游戏原生武器涂装图标本地缓存目录（%LOCALAPPDATA%\BFL\SkinIcons）。</summary>
+    public static string SkinIconDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BFL", "SkinIcons");
+
+    private static Dictionary<string, string> _skinImagePaths = new(StringComparer.OrdinalIgnoreCase);
+    private static string? _skinDbStamp;
+
+    private static void EnsureSkinPaths()
+    {
+        var appDir = AppDirectory ?? Bf5ArchiveService.ResolveWorkbenchAppDirectory();
+        var db = string.IsNullOrWhiteSpace(appDir) ? null
+            : Path.Combine(Path.GetDirectoryName(appDir) ?? appDir, "official_db.json");
+        var stamp = db is not null && File.Exists(db) ? $"{db}|{File.GetLastWriteTimeUtc(db).Ticks}" : "";
+        if (stamp == _skinDbStamp) return;
+        _skinDbStamp = stamp;
+        _skinImagePaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (db is null || !File.Exists(db)) return;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(db));
+            if (!doc.RootElement.TryGetProperty("skinSets", out var sets)) return;
+            foreach (var p in sets.EnumerateObject())
+            {
+                if (p.Value.TryGetProperty("imagePath", out var ip) && !string.IsNullOrWhiteSpace(ip.GetString()))
+                    _skinImagePaths[p.Name] = ip.GetString()!.Replace('\\', '/');
+            }
+        }
+        catch
+        {
+            // 官方资料库不可读时仅按 key 直接探测
+        }
+    }
+
+    /// <summary>加载涂装预览：优先用工作台 catalog 的 imageUrl，缺失时回退到游戏原生 WeaponSets 图标缓存。</summary>
+    public static ImageSource? LoadSkinIcon(string? skinKey, string? url = null)
+    {
+        var direct = LoadImage(url);
+        if (direct is not null || string.IsNullOrWhiteSpace(skinKey)) return direct;
+        EnsureSkinPaths();
+        var root = SkinIconDirectory;
+        var key = skinKey.Trim().ToLowerInvariant();
+        var candidates = new List<string>();
+        if (_skinImagePaths.TryGetValue(skinKey, out var mapped))
+            candidates.Add(mapped.TrimStart('/').Replace("UI/", "ui/"));
+        candidates.Add($"ui/textures/metadata/weaponsets/{key}");
+        candidates.Add($"ui/textures/metadata/weaponsets/{key}_set");
+        candidates.Add($"ui/textures/metadata/weaponsets/pacific/{key}");
+        // 工作台 catalog 的少数别名与游戏内 WeaponSets 资源名不一致
+        if (key == "nightoperation") candidates.Add("ui/textures/metadata/weaponsets/nightops");
+        if (key == "twotonebluing") candidates.Add("ui/textures/metadata/weaponsets/twotonedblue");
+        foreach (var rel in candidates)
+        {
+            var full = Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar) + ".png");
+            if (File.Exists(full)) return LoadFile(full);
+        }
+        return null;
+    }
+
     public static ImageSource? LoadImage(string? url)
     {
         var path = ResolveAssetPath(url);
-        if (path is null) return null;
+        return path is null ? null : LoadFile(path);
+    }
+
+    private static ImageSource? LoadFile(string path)
+    {
         lock (Sync)
         {
             if (ImageCache.TryGetValue(path, out var cached)) return cached;

@@ -521,7 +521,8 @@ public sealed partial class ArchiveInfantryView : UserControl
                     _draft.Weapons["0"] = w.Name;
                 _draft.Skin = s.Key;
                 RenderAll();
-            }, tileWidth: 112, tileHeight: 78, iconWidth: 74, iconHeight: 32, tooltip: $"{s.Label} ({s.Key})"));
+            }, tileWidth: 112, tileHeight: 78, iconWidth: 74, iconHeight: 32,
+               tooltip: $"{s.Label} ({s.Key})", skinKey: s.Key));
         }
     }
 
