@@ -702,6 +702,25 @@ public static class Bf5DirectLaunchService
         return null;
     }
 
+    /// <summary>当前是否有 bfv.exe 进程在运行（用于界面实时刷新真实运行状态，不依赖历史结果）。</summary>
+    public static bool GameProcessRunning()
+    {
+        try
+        {
+            var list = Process.GetProcessesByName("bfv");
+            var any = list.Length > 0;
+            foreach (var p in list)
+            {
+                p.Dispose();
+            }
+            return any;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static List<int> FindGameProcesses(string gameExe)
     {
         var name = Path.GetFileNameWithoutExtension(gameExe);

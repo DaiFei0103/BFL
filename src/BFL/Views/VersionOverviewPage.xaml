@@ -12,54 +12,48 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="快捷方式" FontSize="14" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimary}" />
-                    <WrapPanel Margin="0,12,0,0">
-                        <Button Content="版本文件夹" Style="{StaticResource SubtleButton}"
-                                Margin="0,0,8,6" Click="OpenGameDir_Click" />
-                        <Button Content="底座文件夹" Style="{StaticResource SubtleButton}"
-                                Margin="0,0,8,6" Click="OpenBaseDir_Click" />
-                        <Button Content="存档文件夹" Style="{StaticResource SubtleButton}"
-                                Margin="0,0,8,6" Click="OpenSaveDir_Click" />
-                        <Button Content="Mod 文件夹" Style="{StaticResource SubtleButton}"
-                                Margin="0,0,8,6" Click="OpenModDir_Click" />
-                    </WrapPanel>
-                    <TextBlock x:Name="LastLaunchText" FontSize="12" Margin="0,6,0,0"
-                               Foreground="{DynamicResource TextSecondary}" />
-                </StackPanel>
-            </Border>
-
-            <!-- 启动配置（合并自原「设置」页） -->
+            <!-- 启动配置（BF5 只需 DISPATCH 路径；旧 Tonga 底座字段仅 BF1 显示） -->
             <Border x:Name="ConfigCard" Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="启动配置" FontSize="14" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimary}" />
 
-                    <TextBlock Text="启动参数" FontSize="12.5" Margin="0,14,0,6"
-                               Foreground="{DynamicResource TextSecondary}" />
-                    <TextBox x:Name="ArgsBox" Height="32" Padding="8,5" FontSize="12.5"
-                             VerticalContentAlignment="Center"
-                             Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
-                             BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
-
-                    <TextBlock Text="工作目录（留空则使用游戏主程序所在目录）" FontSize="12.5" Margin="0,12,0,6"
-                               Foreground="{DynamicResource TextSecondary}" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="WorkDirBox" Height="32" Padding="8,5" FontSize="12.5"
+                    <StackPanel x:Name="LegacyBasePanel">
+                        <TextBlock Text="启动参数" FontSize="12.5" Margin="0,14,0,6"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                        <TextBox x:Name="ArgsBox" Height="32" Padding="8,5" FontSize="12.5"
                                  VerticalContentAlignment="Center"
                                  Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
                                  BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
-                        <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
-                                Margin="8,0,0,0" Click="BrowseWorkDir_Click" />
-                    </Grid>
 
-                    <TextBlock x:Name="BaseExeLabel" Text="离线底座启动程序（离线模式启动 BF5 离线 bot 时执行；留空则自动检测）" FontSize="12.5" Margin="0,12,0,6"
+                        <TextBlock Text="工作目录（留空则使用游戏主程序所在目录）" FontSize="12.5" Margin="0,12,0,6"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="WorkDirBox" Height="32" Padding="8,5" FontSize="12.5"
+                                     VerticalContentAlignment="Center"
+                                     Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                     BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+                            <Button Grid.Column="1" Content="浏览…" Style="{StaticResource SubtleButton}"
+                                    Margin="8,0,0,0" Click="BrowseWorkDir_Click" />
+                        </Grid>
+
+                        <TextBlock Text="离线底座启动参数（可选）" FontSize="12.5" Margin="0,12,0,6"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                        <TextBox x:Name="BaseArgsBox" Height="32" Padding="8,5" FontSize="12.5"
+                                 VerticalContentAlignment="Center"
+                                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
+
+                        <CheckBox x:Name="LaunchGameWithBotCheck" Margin="0,12,0,0" FontSize="12.5"
+                                  Foreground="{DynamicResource TextPrimary}"
+                                  Content="启动离线底座时同时启动游戏本体" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="BaseExeLabel" Text="离线底座启动程序（留空则自动检测）" FontSize="12.5" Margin="0,14,0,6"
                                Foreground="{DynamicResource TextSecondary}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -79,17 +73,6 @@
                     <WrapPanel x:Name="BaseCandidatesPanel" Margin="0,8,0,0" />
                     <TextBlock x:Name="BaseDetectHint" FontSize="11.5" TextWrapping="Wrap"
                                Margin="0,6,0,0" Foreground="{DynamicResource TextSecondary}" />
-
-                    <TextBlock Text="离线底座启动参数（可选）" FontSize="12.5" Margin="0,12,0,6"
-                               Foreground="{DynamicResource TextSecondary}" />
-                    <TextBox x:Name="BaseArgsBox" Height="32" Padding="8,5" FontSize="12.5"
-                             VerticalContentAlignment="Center"
-                             Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
-                             BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" />
-
-                    <CheckBox x:Name="LaunchGameWithBotCheck" Margin="0,12,0,0" FontSize="12.5"
-                              Foreground="{DynamicResource TextPrimary}"
-                              Content="启动离线底座时同时启动游戏本体" />
 
                     <TextBlock Text="存档路径（留空则自动探测）" FontSize="12.5" Margin="0,12,0,6"
                                Foreground="{DynamicResource TextSecondary}" />
@@ -116,10 +99,10 @@
                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                         <Button Content="保存配置" Style="{StaticResource PrimaryButton}"
                                 Padding="16,7" FontSize="13" Click="Save_Click" />
-                        <Button Content="前往版本选择调整目录" Style="{StaticResource SubtleButton}"
-                                Margin="8,0,0,0" Click="OpenVersionSelect_Click" />
                         <TextBlock x:Name="SaveHint" FontSize="12" VerticalAlignment="Center"
                                    Margin="12,0,0,0" Foreground="{DynamicResource TextSecondary}" />
+                        <TextBlock x:Name="LastLaunchText" FontSize="12" VerticalAlignment="Center"
+                                   Margin="18,0,0,0" Foreground="{DynamicResource TextSecondary}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -127,13 +110,18 @@
             <!-- BF5 服务器规则（仅 BF5 显示；对应 Tonga/DISPATCH 规则页，实时生效） -->
             <Border x:Name="Bf5RulesCard" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="BF5 服务器规则" FontSize="14" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock x:Name="RulesIntroText" FontSize="12.5" Margin="0,8,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondary}"
-                               Text="对应 DISPATCH / Tonga 的「规则」页：高级开关、倍率、武器 / 载具 / 兵种开关。点「保存规则」写入版本配置；对局运行中点「应用到当前对局」即时下发（票数、回合时间在下一回合完全生效）。" />
-                    <StackPanel x:Name="RulesPanel" Margin="0,4,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                    <TextBlock x:Name="RulesTitle" Text="BF5 服务器规则" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}">
+                        <TextBlock.ToolTip>
+                            <ToolTip MaxWidth="460">
+                                <TextBlock TextWrapping="Wrap">
+                                    对应 DISPATCH / Tonga 的「规则」页：高级开关、倍率、武器 / 载具 / 兵种开关。&#x0a;点「保存配置」写入版本配置；对局运行中点「应用到当前对局」即时下发（票数与回合时间在下一回合完全生效）。&#x0a;&#x0a;说明：「禁用观战延迟」经实测当前游戏版本控制台拒绝写入，已省略；其余 40 项均实测可写。「禁用队伍平衡」默认开启与游戏默认一致；「突破模式进攻方兵力」目前只能保存，暂无法下发。
+                                </TextBlock>
+                            </ToolTip>
+                        </TextBlock.ToolTip>
+                    </TextBlock>
+                    <StackPanel x:Name="RulesPanel" Margin="0,6,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                         <Button x:Name="ApplyRulesButton" Content="应用到当前对局" Style="{StaticResource PrimaryButton}"
                                 Padding="16,7" FontSize="13" Click="ApplyRules_Click" />
                         <TextBlock x:Name="RulesHint" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"

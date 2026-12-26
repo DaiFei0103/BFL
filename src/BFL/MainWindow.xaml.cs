@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         BuildGameFamilyTabs();
         SelectPrimary("启动");
         ThemeService.Changed += ApplyThemeVisuals;
+        Bf5Session.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateLaunchSubtitle));
         ApplyThemeVisuals();
         Activated += Window_Activated;
         _initialized = true;
@@ -215,8 +216,31 @@ public partial class MainWindow : Window
     private void UpdateLaunchSubtitle()
     {
         var hasProfile = _state.Profiles.Any(p => p.Family == _selectedFamily);
+        if (_selectedFamily == GameFamily.BF5 && OfflineModeRadio.IsChecked == true)
+        {
+            LaunchSubtitle.Text = $"战地 5 · {Bf5LiveStateText()}";
+            return;
+        }
         var suffix = _launchHint ?? (hasProfile ? "已配置" : _identity is not null ? "已读取档案" : "未选择版本");
         LaunchSubtitle.Text = $"{FamilyNames[_selectedFamily]} · {suffix}";
+    }
+
+    /// <summary>BF5 离线：底部按钮副标题按真实进程/控制通道实时推导，不保留过期的“已启动”。</summary>
+    private string Bf5LiveStateText()
+    {
+        if (_launching)
+        {
+            return "正在启动…";
+        }
+        if (Bf5Session.IsConnected)
+        {
+            return Bf5Session.State?.InMatch == true ? "对局中" : "已连接";
+        }
+        if (Bf5DirectLaunchService.GameProcessRunning())
+        {
+            return "游戏运行中";
+        }
+        return _launchHint == "未能启动" ? "未能启动" : "未运行";
     }
 
     private GameProfile ResolveProfile(GameFamily family) =>
@@ -318,7 +342,7 @@ public partial class MainWindow : Window
                 profile.LastLaunchedAt = DateTimeOffset.Now;
                 SaveProfile(profile);
             }
-            _launchHint = result.Started ? "已启动" : "未能启动";
+            _launchHint = result.Started ? null : "未能启动";
             UpdateLaunchSubtitle();
             page.ShowLaunchResult(result, familyName, "离线");
             if (_primary == "启动" && _launchSubView is null)

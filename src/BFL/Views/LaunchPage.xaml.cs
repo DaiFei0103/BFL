@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using BFL.Models;
 using BFL.Services;
 
@@ -16,6 +17,11 @@ public partial class LaunchPage : UserControl
     private GameFamily _family = GameFamily.BF1;
     private List<Bf5RotationEntry> _rotation = [];
     private bool _loadingUi;
+    private LaunchResult? _lastResult;
+    private string _lastMode = "离线";
+    private bool _progressActive;
+    private string _progressText = string.Empty;
+    private readonly DispatcherTimer _liveTimer;
 
     /// <summary>由 MainWindow 注入：保存当前 profile（BFL 配置持久化）。</summary>
     public Action<GameProfile>? SaveProfile { get; set; }
@@ -25,9 +31,19 @@ public partial class LaunchPage : UserControl
         InitializeComponent();
         Bf5Session.Changed += OnSessionChanged;
         Bf5Session.Log += OnSessionLog;
+        _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _liveTimer.Tick += (_, _) =>
+        {
+            if (_family == GameFamily.BF5)
+            {
+                RefreshStateUi();
+                RefreshFeedback();
+            }
+        };
+        _liveTimer.Start();
     }
 
-    /// <summary>绑定当前游戏版本：BF5 时显示离线服务器控制面板并回填已保存的服务器配置。</summary>
+    /// <summary>绑定当前游戏版本：BF5 时显示离线服务器控制面板并回填已保存的服务器配置；其他版本不显示 BF5 任何卡片。</summary>
     public void Bind(GameProfile profile, GameFamily family)
     {
         _profile = profile;
@@ -35,31 +51,111 @@ public partial class LaunchPage : UserControl
         if (family != GameFamily.BF5)
         {
             ServerCard.Visibility = Visibility.Collapsed;
+            FeedbackCard.Visibility = Visibility.Collapsed;
+            _lastResult = null;
+            _progressActive = false;
             return;
         }
         ServerCard.Visibility = Visibility.Visible;
         LoadFromProfile(profile);
         RefreshStateUi();
+        RefreshFeedback();
     }
 
     public void ShowLaunchResult(LaunchResult result, string familyName, string mode)
     {
+        if (_family != GameFamily.BF5)
+        {
+            FeedbackCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        _lastResult = result;
+        _lastMode = mode;
+        _progressActive = false;
         _logPath = result.LogPath;
-        StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex(result.Started ? "#22A06B" : "#E0A100"));
-        StatusTitle.Text = $"{familyName} · {(result.Started ? "启动成功" : "未能启动")}";
-        StatusDetail.Text = $"{mode}模式：{result.Message}";
-        LogPathText.Text = result.LogPath is null ? string.Empty : $"日志：{result.LogPath}";
-        FeedbackCard.Visibility = Visibility.Visible;
+        RefreshFeedback();
     }
 
     /// <summary>启动编排进行中：C 区先显示进度态，结束后由 ShowLaunchResult 覆盖。</summary>
     public void ShowLaunchProgress(string text)
     {
-        StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
-        StatusTitle.Text = "战地 5 · 正在启动游戏";
-        StatusDetail.Text = text;
-        LogPathText.Text = string.Empty;
+        if (_family != GameFamily.BF5)
+        {
+            return;
+        }
+        _progressActive = true;
+        _progressText = text;
+        RefreshFeedback();
+    }
+
+    /// <summary>按真实运行状态刷新启动反馈卡（不沿用已过期的“启动成功”）。</summary>
+    private void RefreshFeedback()
+    {
+        if (_family != GameFamily.BF5)
+        {
+            FeedbackCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (_progressActive)
+        {
+            FeedbackCard.Visibility = Visibility.Visible;
+            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
+            StatusTitle.Text = "战地 5 · 正在启动游戏";
+            StatusDetail.Text = _progressText;
+            LogPathText.Text = string.Empty;
+            return;
+        }
+        if (_lastResult is null)
+        {
+            FeedbackCard.Visibility = Visibility.Collapsed;
+            return;
+        }
         FeedbackCard.Visibility = Visibility.Visible;
+        LogPathText.Text = _lastResult.LogPath is null ? string.Empty : $"日志：{_lastResult.LogPath}";
+        var connected = Bf5Session.IsConnected;
+        var state = Bf5Session.State;
+        var gameRunning = Bf5DirectLaunchService.GameProcessRunning();
+        if (connected)
+        {
+            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#22A06B"));
+            if (state?.InMatch == true)
+            {
+                StatusTitle.Text = "战地 5 · 对局中";
+                var seconds = state.RoundTime > 36000 ? state.RoundTime / 1000.0 : state.RoundTime;
+                var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
+                StatusDetail.Text = $"{Bf5CatalogService.MapDisplayName(state.Level)} · {Bf5CatalogService.ModeDisplayName(state.Mode, state.ModeName)} · 回合 {time.Minutes:00}:{time.Seconds:00}";
+            }
+            else if (state?.InMainMenu == true)
+            {
+                StatusTitle.Text = "战地 5 · 已连接（主菜单）";
+                StatusDetail.Text = "控制通道已连接，可在上方选择地图与模式后点「开局 / 换图」。";
+            }
+            else
+            {
+                StatusTitle.Text = "战地 5 · 已连接";
+                StatusDetail.Text = "控制通道已连接，正在加载游戏…";
+            }
+            return;
+        }
+        if (gameRunning)
+        {
+            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
+            StatusTitle.Text = "战地 5 · 游戏运行中";
+            StatusDetail.Text = "已检测到 bfv.exe 进程，等待 Tonga 控制通道就绪…";
+            return;
+        }
+        if (_lastResult.Started)
+        {
+            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#8A94A6"));
+            StatusTitle.Text = "战地 5 · 未运行";
+            StatusDetail.Text = "游戏已退出，当前没有运行中的对局。";
+        }
+        else
+        {
+            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
+            StatusTitle.Text = "战地 5 · 未能启动";
+            StatusDetail.Text = _lastResult.Message;
+        }
     }
 
     // ---------- 会话事件 ----------
@@ -72,6 +168,7 @@ public partial class LaunchPage : UserControl
             return;
         }
         RefreshStateUi();
+        RefreshFeedback();
     }
 
     private void OnSessionLog(string message)

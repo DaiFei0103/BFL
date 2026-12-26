@@ -17,7 +17,30 @@ public sealed record LaunchResult(
 /// </summary>
 public static class LaunchService
 {
-    public static string LogDir => Path.Combine(ProfileStore.ConfigDir, "Logs");
+    /// <summary>日志目录：优先落在 BFL 仓库根目录下的 Logs（便于人手查看/调整），非源码运行时退回配置目录。</summary>
+    public static string LogDir => Path.Combine(ResolveRepoRoot() ?? ProfileStore.ConfigDir, "Logs");
+
+    private static string? ResolveRepoRoot()
+    {
+        try
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent)
+            {
+                if (Directory.Exists(Path.Combine(dir.FullName, ".git")) ||
+                    File.Exists(Path.Combine(dir.FullName, "BFL.sln")) ||
+                    Directory.Exists(Path.Combine(dir.FullName, "src", "BFL")))
+                {
+                    return dir.FullName;
+                }
+            }
+        }
+        catch
+        {
+            // 路径不可读时退回配置目录
+        }
+        return null;
+    }
 
     public static LaunchResult Launch(GameProfile profile, bool offlineMode)
     {
