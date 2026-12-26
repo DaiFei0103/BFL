@@ -61,8 +61,8 @@ public sealed partial class PlayerProfilePage : UserControl
             : $"玩家 ID：{identity.Name} · {PlayerIdentityService.DescribeSource(identity)}";
         var isBf5 = _family == GameFamily.BF5;
         var bf5Ready = isBf5 && OfflineCompanySetupService.IsReady;
-        // BF5 下标题栏在所有分区常驻，作为离线连队部署/自检/删除的统一入口
-        HeaderCard.Visibility = isBf5 || _section == "玩家信息" ? Visibility.Visible : Visibility.Collapsed;
+        // 离线连队部署/自检/删除只在「玩家信息」分区显示，其余分区不重复
+        HeaderCard.Visibility = _section == "玩家信息" ? Visibility.Visible : Visibility.Collapsed;
         DeployButton.Visibility = isBf5 && !bf5Ready ? Visibility.Visible : Visibility.Collapsed;
         UninstallButton.Visibility = bf5Ready ? Visibility.Visible : Visibility.Collapsed;
         HealthText.Visibility = Visibility.Collapsed;
@@ -159,7 +159,7 @@ public sealed partial class PlayerProfilePage : UserControl
         var health = OfflineCompanySetupService.CheckHealth();
         HealthText.Text = health.Summary;
         HealthText.ToolTip = health.Detail;
-        HealthText.Visibility = Visibility.Visible;
+        HealthText.Visibility = health.Healthy ? Visibility.Collapsed : Visibility.Visible;
 
         var dir = Bf5ArchiveService.ResolveDataDirectory(_profile);
         _snapshot = Bf5ArchiveService.Load(dir, _profile.BaseDirectory);

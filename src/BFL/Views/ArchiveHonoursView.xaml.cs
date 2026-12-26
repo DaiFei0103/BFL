@@ -71,16 +71,5 @@ public sealed partial class ArchiveHonoursView : UserControl
         card.Child = detail;
         _host.Children.Add(card);
 
-        var bits = new List<string>();
-        if (!string.IsNullOrWhiteSpace(snapshot?.StatusPlayer)) bits.Add($"最近角色：{snapshot.StatusPlayer}");
-        if (!string.IsNullOrWhiteSpace(snapshot?.StatusVersion)) bits.Add($"工作台 v{snapshot.StatusVersion}");
-        if (snapshot?.MasteryModifiedAt is { } mt) bits.Add($"精通更新 {mt:MM-dd HH:mm}");
-        var boundary = ArchiveUi.Card(16, 0);
-        var title = ArchiveUi.Text("数据来源与边界", 13, "TextPrimary", bold: true);
-        title.ToolTip = (bits.Count > 0 ? string.Join(" · ", bits) + "。" : string.Empty)
-            + "BF5 离线连队存档不包含游戏内勋章 / 任务 / 连队经验字段，因此这里只展示真实存在的击杀、精通与配装成绩；"
-            + "BF1 的 awards 与原生战绩请在「版本选择」切至战地 1 后查看。";
-        boundary.Child = title;
-        _host.Children.Add(boundary);
     }
 }
