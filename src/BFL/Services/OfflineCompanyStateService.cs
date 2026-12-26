@@ -37,9 +37,8 @@ public static class OfflineCompanyStateService
 
     public static OfflineCompanyState? Load(bool force = false)
     {
-        var appDir = Bf5ArchiveService.ResolveWorkbenchAppDirectory();
-        var port = ResolvePort(appDir);
-        var url = $"http://127.0.0.1:{port}/api/state";
+        var appDir = OfflineCompanyPaths.RootDir;
+        var url = "http://127.0.0.1:18555/api/state";
         try
         {
             var json = Http.GetStringAsync(url).GetAwaiter().GetResult();
@@ -63,33 +62,13 @@ public static class OfflineCompanyStateService
         }
     }
 
-    private static int ResolvePort(string? appDir)
-    {
-        if (string.IsNullOrWhiteSpace(appDir)) return 18555;
-        try
-        {
-            var config = Path.Combine(Directory.GetParent(appDir)?.FullName ?? appDir, "config.json");
-            if (File.Exists(config))
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(config));
-                if (doc.RootElement.TryGetProperty("port", out var p) && p.TryGetInt32(out var port))
-                    return port;
-            }
-        }
-        catch
-        {
-            // 使用默认端口
-        }
-        return 18555;
-    }
-
     public static string? ResolveAssetPath(string? url)
     {
-        var appDir = AppDirectory ?? Bf5ArchiveService.ResolveWorkbenchAppDirectory();
-        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(appDir)) return null;
+        var root = OfflineCompanyPaths.RootDir;
+        if (string.IsNullOrWhiteSpace(url)) return null;
         var relative = url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var full = Path.GetFullPath(Path.Combine(appDir, relative));
-        if (!full.StartsWith(Path.GetFullPath(appDir), StringComparison.OrdinalIgnoreCase)) return null;
+        var full = Path.GetFullPath(Path.Combine(root, relative));
+        if (!full.StartsWith(Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase)) return null;
         return File.Exists(full) ? full : null;
     }
 
@@ -102,9 +81,7 @@ public static class OfflineCompanyStateService
 
     private static void EnsureSkinPaths()
     {
-        var appDir = AppDirectory ?? Bf5ArchiveService.ResolveWorkbenchAppDirectory();
-        var db = string.IsNullOrWhiteSpace(appDir) ? null
-            : Path.Combine(Path.GetDirectoryName(appDir) ?? appDir, "official_db.json");
+        var db = Path.Combine(OfflineCompanyPaths.CatalogDir, "official_db.json");
         var stamp = db is not null && File.Exists(db) ? $"{db}|{File.GetLastWriteTimeUtc(db).Ticks}" : "";
         if (stamp == _skinDbStamp) return;
         _skinDbStamp = stamp;

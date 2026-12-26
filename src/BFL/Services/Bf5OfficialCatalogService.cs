@@ -16,35 +16,7 @@ public static class Bf5OfficialCatalogService
 
     public static OfficialCatalog? Resolve(GameProfile profile, string? dataDirectory = null)
     {
-        var namesPath = Bf5ArchiveService.ResolveNamesPath(dataDirectory ?? string.Empty, profile.BaseDirectory);
-        var appDir = string.IsNullOrWhiteSpace(namesPath) ? null : Path.GetDirectoryName(namesPath);
-        var candidates = new List<string>();
-        if (!string.IsNullOrWhiteSpace(appDir))
-            candidates.Add(Path.Combine(appDir, "official_db.json"));
-
-        var root = profile.BaseDirectory;
-        for (var i = 0; i < 3 && !string.IsNullOrWhiteSpace(root); i++)
-        {
-            candidates.Add(Path.Combine(root, "official_db.json"));
-            candidates.Add(Path.Combine(root, "app", "official_db.json"));
-            root = Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        }
-        foreach (var drive in Environment.GetLogicalDrives())
-        {
-            try
-            {
-                foreach (var dir in Directory.EnumerateDirectories(drive))
-                {
-                    candidates.Add(Path.Combine(dir, "BFV-Offline-Company-main", "app", "official_db.json"));
-                }
-            }
-            catch
-            {
-                // 跳过无权限盘符
-            }
-        }
-
-        var path = candidates.FirstOrDefault(File.Exists);
+        var path = Path.Combine(OfflineCompanyPaths.CatalogDir, "official_db.json");
         if (path is null) return null;
         try
         {

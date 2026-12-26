@@ -51,41 +51,16 @@ public static class Bf5ArchiveService
         {
             candidates.Add(Path.Combine(gameDir, "plugins", "Tonga-Loadout", "data"));
         }
-        if (!string.IsNullOrWhiteSpace(profile.BaseDirectory))
-        {
-            var parent = Path.GetDirectoryName(profile.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            if (!string.IsNullOrWhiteSpace(parent))
-            {
-                candidates.Add(Path.Combine(parent, "BFV-Offline-Company-main", "config.json"));
-            }
-        }
-
-        // 若候选里有离线连队 config.json，读取其中的 gameDir 派生数据目录
-        foreach (var cfg in candidates.Where(p => p.EndsWith("config.json", StringComparison.OrdinalIgnoreCase)).ToList())
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(cfg));
-                if (doc.RootElement.TryGetProperty("gameDir", out var gd) && gd.ValueKind == JsonValueKind.String)
-                {
-                    var dir = gd.GetString();
-                    if (!string.IsNullOrWhiteSpace(dir))
-                    {
-                        candidates.Add(Path.Combine(dir, "plugins", "Tonga-Loadout", "data"));
-                    }
-                }
-            }
-            catch
-            {
-                // 忽略损坏或不可读的配置
-            }
-        }
-
         // 用户尚未在 BFL 里配置版本时，用只读扫描兜底定位游戏目录
         foreach (var exe in VersionScanner.ScanGameCandidates(profile.Family))
         {
             candidates.Add(Path.Combine(Path.GetDirectoryName(exe) ?? string.Empty,
                 "plugins", "Tonga-Loadout", "data"));
+        }
+        var resolvedGameDir = OfflineCompanyPaths.ResolveGameDir(profile);
+        if (!string.IsNullOrWhiteSpace(resolvedGameDir))
+        {
+            candidates.Add(Path.Combine(resolvedGameDir, "plugins", "Tonga-Loadout", "data"));
         }
 
         return candidates
@@ -624,7 +599,7 @@ public static class Bf5ArchiveService
         return new NameTables(itemNames, faction, cls, slot, skin, combatRole);
     }
 
-    /// <summary>只读探测本机离线连队工作台 app 目录（不复制任何文件）。</summary>
+    /// <summary>BFL 自身的离线连队资料目录（不再是外部工作台 app 目录）。</summary>
     public static string? ResolveWorkbenchAppDirectory(string? dataDirectory = null, string? baseDirectory = null)
     {
         var names = ResolveNamesPath(dataDirectory ?? ResolveDataDirectory(new GameProfile { Family = GameFamily.BF5 }) ?? string.Empty, baseDirectory);
@@ -633,64 +608,13 @@ public static class Bf5ArchiveService
 
     internal static string? ResolveNamesPath(string dataDirectory, string? baseDirectory)
     {
-        var explicitProbes = new List<string>();
-        if (!string.IsNullOrWhiteSpace(baseDirectory))
+        var probes = new List<string>
         {
-            var parent = Path.GetDirectoryName(baseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            if (!string.IsNullOrWhiteSpace(parent))
-            {
-                explicitProbes.Add(Path.Combine(parent, "BFV-Offline-Company-main", "app", "names_zh.py"));
-            }
-        }
-
-        var roots = new List<string>();
-        var current = dataDirectory;
-        for (var i = 0; i < 5 && !string.IsNullOrWhiteSpace(current); i++)
-        {
-            roots.Add(current);
-            current = Path.GetDirectoryName(current);
-        }
-        foreach (var scanned in VersionScanner.ScanBaseCandidates(GameFamily.BF5,
-                     Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(dataDirectory)))))
-        {
-            explicitProbes.Add(Path.Combine(scanned, "app", "names_zh.py"));
-            var parent = Path.GetDirectoryName(scanned.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            if (!string.IsNullOrWhiteSpace(parent))
-            {
-                explicitProbes.Add(Path.Combine(parent, "app", "names_zh.py"));
-            }
-        }
-        // 离线连队工作台常与游戏/底座放在同一盘符下，只读探测一级与二级目录中的译名表
-        foreach (var drive in Environment.GetLogicalDrives())
-        {
-            try
-            {
-                foreach (var dir in Directory.EnumerateDirectories(drive))
-                {
-                    explicitProbes.Add(Path.Combine(dir, "BFV-Offline-Company-main", "app", "names_zh.py"));
-                    explicitProbes.Add(Path.Combine(dir, "app", "names_zh.py"));
-                }
-            }
-            catch
-            {
-                // 跳过无权限盘符
-            }
-        }
-
-        string? found = explicitProbes.FirstOrDefault(File.Exists);
-        if (found is null)
-        {
-            foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    var probe = Path.Combine(root, "app", "names_zh.py");
-                    if (File.Exists(probe)) { found = probe; break; }
-                }
-                catch { }
-            }
-        }
-        return found;
+            Path.Combine(OfflineCompanyPaths.CatalogDir, "names_zh.py"),
+        };
+        if (!string.IsNullOrWhiteSpace(dataDirectory))
+            probes.Add(Path.Combine(dataDirectory, "names_zh.py"));
+        return probes.FirstOrDefault(File.Exists);
     }
 
     private static Dictionary<string, string> LoadChineseNames(string dataDirectory, string? baseDirectory) =>

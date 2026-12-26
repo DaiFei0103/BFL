@@ -14,6 +14,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\bfl_logo.png" />
+    <!-- 离线连队游戏内插件随 BFL 内置，首次启动时安装到 BF5 的 plugins 目录 -->
+    <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\plugin.json" LogicalName="BFL.OfflineCompany.plugin.json" />
+    <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\init.lua" LogicalName="BFL.OfflineCompany.Server.init.lua" />
+    <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\Catalog.lua" LogicalName="BFL.OfflineCompany.Server.Catalog.lua" />
     <!-- 仅用于文件夹选择对话框，不引入全局命名空间以免与 WPF 类型重名 -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
