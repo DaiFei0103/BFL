@@ -12,6 +12,8 @@ namespace BFL.Services;
 /// 2) 激活 DISPATCH 窗口 → 截屏定位绿色主按钮，用窗口消息（PostMessage）直接投递点击，最多 3 次；
 /// 3) 等 bfv.exe 出现 → 等 Tonga 控制通道 127.0.0.1:11790 就绪 → 建立唯一长连接；
 /// 4) 等游戏到主菜单 → 下发已保存的 BF5 规则（若有）→ 返回，不自动开局。
+/// 5) 检测到 bfv.exe 后立即隐藏 DISPATCH 窗口（进程保留运行以维持 EA 许可与注入），
+///    下次点「启动游戏」时再恢复显示同一进程的窗口。
 /// 开局 / 换图完全交给玩家在 BF5 面板手动点击（避免游戏刚启动就加载地图，导致卡顿、进不去对局）。
 /// 若游戏已在运行：直接接管 11790 控制通道；已在对局则原样返回，在主菜单则下发规则后返回。
 /// </summary>
@@ -87,6 +89,12 @@ public static class Bf5DirectLaunchService
             if (running.Count > 0)
             {
                 Log($"游戏已在运行（PID {running[0]}），尝试接管控制通道。");
+                // 游戏已在运行但 DISPATCH 窗口还露在外面：顺手隐藏
+                var visibleDispatch = FindDispatchWindow();
+                if (visibleDispatch != IntPtr.Zero)
+                {
+                    HideDispatchWindow(visibleDispatch, Log);
+                }
                 var attached = AttachAndHost(profile, running[0], config, logPath, lines, Log, Stage);
                 if (attached.Started)
                 {
@@ -121,6 +129,9 @@ public static class Bf5DirectLaunchService
                 return Fail($"等待超时：{GameWaitTimeoutSeconds} 秒内未检测到 bfv.exe（请查看 DISPATCH 日志确认启动过程）", logPath, lines);
             }
             Log($"检测到游戏进程 bfv.exe，PID {gamePid}");
+
+            // 游戏已经起来了：把 DISPATCH 窗口藏起来，进程继续在后台运行（EA 许可 / Tonga 注入不受影响）
+            HideDispatchWindow(hwnd, Log);
 
             var launched = AttachAndHost(profile, gamePid.Value, config, logPath, lines, Log, Stage);
             if (launched.Started)
@@ -265,7 +276,24 @@ public static class Bf5DirectLaunchService
         }
 
         var alreadyRunning = Process.GetProcessesByName("Dispatch").Length > 0;
-        if (!alreadyRunning)
+        if (alreadyRunning)
+        {
+            // 上一次启动后窗口被 BFL 隐藏了：恢复同一进程的窗口，不重复拉起进程
+            var hidden = FindDispatchWindow(includeHidden: true);
+            if (hidden != IntPtr.Zero)
+            {
+                ShowWindow(hidden, SwShow);
+                if (IsIconic(hidden))
+                {
+                    ShowWindow(hidden, SwRestore);
+                }
+                log("DISPATCH 进程已在运行，已恢复此前隐藏的窗口");
+                Thread.Sleep(900);
+                return hidden;
+            }
+            log("DISPATCH 进程已在运行，等待主窗口…");
+        }
+        else
         {
             try
             {
@@ -282,10 +310,6 @@ public static class Bf5DirectLaunchService
                 return IntPtr.Zero;
             }
             log("已启动 DISPATCH，等待窗口出现…");
-        }
-        else
-        {
-            log("DISPATCH 进程已在运行，等待主窗口…");
         }
 
         var timeoutSeconds = alreadyRunning ? 20 : 40;
@@ -305,13 +329,34 @@ public static class Bf5DirectLaunchService
         return IntPtr.Zero;
     }
 
-    private static IntPtr FindDispatchWindow()
+    /// <summary>
+    /// 游戏进程已经起来后把 DISPATCH 窗口隐藏（SW_HIDE），让用户看不到它的界面。
+    /// 实测隐藏后 Dispatch.exe 继续存活，EA 许可与已注入的 Tonga.dll / 11790 控制通道不受影响；
+    /// 下次点「启动游戏」时 <see cref="EnsureDispatchWindow"/> 会把同一进程的窗口恢复显示。
+    /// </summary>
+    private static void HideDispatchWindow(IntPtr hwnd, Action<string> log)
+    {
+        if (hwnd == IntPtr.Zero || !IsWindow(hwnd))
+        {
+            return;
+        }
+        if (!IsWindowVisible(hwnd))
+        {
+            log("DISPATCH 窗口已处于隐藏状态");
+            return;
+        }
+        ShowWindow(hwnd, SwHide);
+        log("已隐藏 DISPATCH 窗口（进程继续在后台运行）");
+    }
+
+    private static IntPtr FindDispatchWindow(bool includeHidden = false)
     {
         var best = IntPtr.Zero;
         var bestScore = 0L;
         EnumWindows((h, _) =>
         {
-            if (!IsWindowVisible(h))
+            var visible = IsWindowVisible(h);
+            if (!visible && !includeHidden)
             {
                 return true;
             }
@@ -343,8 +388,9 @@ public static class Bf5DirectLaunchService
             {
                 return true;
             }
-            // 非最小化窗口优先（按面积取最大），最小化窗口兜底
-            var score = iconic ? 1L : (long)w * hgt + 1;
+            // 可见窗口一律优先（按面积取最大），隐藏/最小化窗口仅在显式允许时兜底
+            var area = iconic ? 0L : (long)w * hgt;
+            var score = (visible ? 1L << 40 : 0L) + area + 1;
             if (score > bestScore)
             {
                 bestScore = score;
@@ -844,6 +890,8 @@ public static class Bf5DirectLaunchService
 
     // ---------- Win32 ----------
 
+    private const int SwHide = 0;
+    private const int SwShow = 5;
     private const int SwRestore = 9;
     private const uint WmMouseMove = 0x0200;
     private const uint WmLeftButtonDown = 0x0201;
@@ -879,6 +927,9 @@ public static class Bf5DirectLaunchService
 
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
     private static extern bool IsIconic(IntPtr hWnd);
