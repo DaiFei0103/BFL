@@ -99,6 +99,7 @@ public static class Bf5DirectLaunchService
                 if (attached.Started)
                 {
                     WriteLog(logPath, lines);
+                    StartExitWatcher(attached.ProcessId ?? running[0], logPath);
                 }
                 return attached;
             }
@@ -137,6 +138,7 @@ public static class Bf5DirectLaunchService
             if (launched.Started)
             {
                 WriteLog(logPath, lines);
+                StartExitWatcher(launched.ProcessId ?? gamePid.Value, logPath);
             }
             return launched;
         }
@@ -347,6 +349,160 @@ public static class Bf5DirectLaunchService
         }
         ShowWindow(hwnd, SwHide);
         log("已隐藏 DISPATCH 窗口（进程继续在后台运行）");
+    }
+
+    // ---------- 游戏退出后的收尾：恢复显示 DISPATCH 窗口，随即关闭 DISPATCH ----------
+
+    private static readonly object ExitWatchLock = new();
+    private static int _watchedGamePid;
+
+    /// <summary>
+    /// 游戏成功启动后挂一个后台监视线程：等 bfv.exe 退出 → 把之前被隐藏的 DISPATCH 窗口
+    /// 恢复显示（SW_SHOW）→ 立即关闭 DISPATCH 进程。
+    /// 目的：不留下「隐藏的后台单实例」——否则用户单独双击 DISPATCH 快捷方式时没有窗口，
+    /// 会表现为“DISPATCH 打不开”。
+    /// </summary>
+    private static void StartExitWatcher(int gamePid, string logPath)
+    {
+        lock (ExitWatchLock)
+        {
+            if (_watchedGamePid == gamePid)
+            {
+                return;
+            }
+            _watchedGamePid = gamePid;
+        }
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                while (IsGameAlive(gamePid))
+                {
+                    Thread.Sleep(1500);
+                }
+
+                // 已被更新的启动流程接管（玩家又开了一局）：不处理，交给新监视线程
+                if (Volatile.Read(ref _watchedGamePid) != gamePid)
+                {
+                    return;
+                }
+
+                // 稍等，避免玩家刚关闭后又立刻重开一局时误关 DISPATCH
+                Thread.Sleep(1200);
+                if (Process.GetProcessesByName("bfv").Length > 0)
+                {
+                    AppendWatchLog(logPath, "bfv.exe 已退出，但又有新的游戏进程在运行，保持 DISPATCH 不动");
+                    return;
+                }
+
+                CloseDispatchAfterGameExit(logPath);
+            }
+            catch (Exception ex)
+            {
+                AppendWatchLog(logPath, $"游戏退出监视线程异常：{ex.Message}");
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "BFL-BF5-GameExitWatch",
+        };
+        thread.Start();
+    }
+
+    private static bool IsGameAlive(int pid)
+    {
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            return !p.HasExited;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void CloseDispatchAfterGameExit(string logPath)
+    {
+        // 1) 把之前隐藏的 DISPATCH 窗口恢复显示
+        var hwnd = FindDispatchWindow(includeHidden: true);
+        if (hwnd != IntPtr.Zero)
+        {
+            ShowWindow(hwnd, SwShow);
+            if (IsIconic(hwnd))
+            {
+                ShowWindow(hwnd, SwRestore);
+            }
+            AppendWatchLog(logPath, "游戏已退出：已恢复显示 DISPATCH 窗口");
+            Thread.Sleep(400);
+        }
+
+        var procs = Process.GetProcessesByName("Dispatch");
+        if (procs.Length == 0)
+        {
+            AppendWatchLog(logPath, "游戏已退出：DISPATCH 进程已不在运行");
+            return;
+        }
+
+        // 2) 先正常关闭（WM_CLOSE），5 秒内没退出再强杀
+        foreach (var p in procs)
+        {
+            try
+            {
+                if (!p.HasExited)
+                {
+                    p.CloseMainWindow();
+                }
+            }
+            catch
+            {
+                // 忽略：后面统一兜底
+            }
+        }
+
+        var deadline = Environment.TickCount64 + 5000;
+        while (Environment.TickCount64 < deadline && Process.GetProcessesByName("Dispatch").Length > 0)
+        {
+            Thread.Sleep(300);
+        }
+
+        var remaining = Process.GetProcessesByName("Dispatch");
+        if (remaining.Length > 0)
+        {
+            foreach (var p in remaining)
+            {
+                try
+                {
+                    if (!p.HasExited)
+                    {
+                        p.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                    // 进程可能刚好自行退出
+                }
+            }
+            AppendWatchLog(logPath, "游戏已退出：已关闭 DISPATCH 进程（强制结束）");
+        }
+        else
+        {
+            AppendWatchLog(logPath, "游戏已退出：已关闭 DISPATCH 进程");
+        }
+    }
+
+    private static void AppendWatchLog(string logPath, string message)
+    {
+        try
+        {
+            var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}{Environment.NewLine}";
+            File.AppendAllText(logPath, line, new UTF8Encoding(false));
+        }
+        catch
+        {
+            // 日志不可写时不阻塞收尾
+        }
     }
 
     private static IntPtr FindDispatchWindow(bool includeHidden = false)
