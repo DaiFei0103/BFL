@@ -18,6 +18,14 @@
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\plugin.json" LogicalName="BFL.OfflineCompany.plugin.json" />
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\init.lua" LogicalName="BFL.OfflineCompany.Server.init.lua" />
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\Catalog.lua" LogicalName="BFL.OfflineCompany.Server.Catalog.lua" />
+    <!-- 离线连队只读提取脚本与中文译名表（从玩家本机正版 BF5 提取，随 BFL 轻量分发） -->
+    <EmbeddedResource Include="Resources\OfflineCompany\names_zh.py" LogicalName="BFL.OfflineCompany.names_zh.py" />
+    <EmbeddedResource Include="Resources\OfflineCompany\scripts\_CommonPaths.ps1" LogicalName="BFL.OfflineCompany.scripts._CommonPaths.ps1" />
+    <EmbeddedResource Include="Resources\OfflineCompany\scripts\export_set_previews.ps1" LogicalName="BFL.OfflineCompany.scripts.export_set_previews.ps1" />
+    <EmbeddedResource Include="Resources\OfflineCompany\scripts\export_ui_icons.ps1" LogicalName="BFL.OfflineCompany.scripts.export_ui_icons.ps1" />
+    <EmbeddedResource Include="Resources\OfflineCompany\scripts\extract_official_data.ps1" LogicalName="BFL.OfflineCompany.scripts.extract_official_data.ps1" />
+    <EmbeddedResource Include="Resources\OfflineCompany\scripts\extract_vehicle_structure.ps1" LogicalName="BFL.OfflineCompany.scripts.extract_vehicle_structure.ps1" />
+    <EmbeddedResource Include="Resources\OfflineCompany\scripts\build_exact_vehicle_map.ps1" LogicalName="BFL.OfflineCompany.scripts.build_exact_vehicle_map.ps1" />
     <!-- 仅用于文件夹选择对话框，不引入全局命名空间以免与 WPF 类型重名 -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />

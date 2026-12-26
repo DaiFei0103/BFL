@@ -15,7 +15,8 @@ public static class OfflineCompanyPaths
     /// <summary>BFL 自身的离线连队根目录（开发态位于仓库根，发布态位于 BFL.exe 同级）。</summary>
     public static string RootDir => Path.Combine(ResolveInstallRoot(), "OfflineCompany");
 
-    public static string CatalogDir => Path.Combine(RootDir, "catalog");
+    /// <summary>提取产物所在目录（与提取脚本的 -OutDir 一致，official_db.json / names_zh.py / assets 都在此）。</summary>
+    public static string CatalogDir => RootDir;
     public static string AssetsDir => Path.Combine(RootDir, "assets");
     public static string ScriptsDir => Path.Combine(RootDir, "scripts");
     public static string FrostyDir => Path.Combine(RootDir, "frosty");

@@ -60,9 +60,13 @@ public sealed partial class PlayerProfilePage : UserControl
             ? "未从本机存档读取到玩家 ID"
             : $"玩家 ID：{identity.Name} · {PlayerIdentityService.DescribeSource(identity)}";
         // 玩家 ID 与存档路径只在「玩家信息」分区展示，其余分区由各自顶栏呈现操作。
-        HeaderCard.Visibility = _section == "玩家信息" ? Visibility.Visible : Visibility.Collapsed;
+        var bf5Ready = _family != GameFamily.BF5 || OfflineCompanySetupService.IsReady;
+        HeaderCard.Visibility = _section == "玩家信息" && bf5Ready ? Visibility.Visible : Visibility.Collapsed;
         OpenDirButton.Visibility = identity is null ? Visibility.Collapsed : Visibility.Visible;
-        ExportButton.Visibility = _family == GameFamily.BF5 ? Visibility.Visible : Visibility.Collapsed;
+        ExportButton.Visibility = _family == GameFamily.BF5 && bf5Ready ? Visibility.Visible : Visibility.Collapsed;
+        StartOfflineCompanyButton.Visibility = Visibility.Collapsed;
+        GoVersionSelectButton.Visibility = Visibility.Visible;
+        SetupStatusText.Visibility = Visibility.Collapsed;
 
         if (_family == GameFamily.BF5)
         {
@@ -137,6 +141,18 @@ public sealed partial class PlayerProfilePage : UserControl
 
     private void RenderBf5(PlayerIdentity? identity)
     {
+        if (!OfflineCompanySetupService.IsReady)
+        {
+            EmptyCard.Visibility = Visibility.Visible;
+            SectionHost.Visibility = Visibility.Collapsed;
+            EmptyTitle.Text = "启动离线连队";
+            EmptyHint.Text = "点一下，BFL 会自动准备 Frosty SDK、安装游戏内插件，"
+                + "并从本机正版战地 5 只读提取官方资料与图标。全程不修改游戏文件；首次约需 1~2 分钟。";
+            StartOfflineCompanyButton.Visibility = Visibility.Visible;
+            GoVersionSelectButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         var dir = Bf5ArchiveService.ResolveDataDirectory(_profile);
         _snapshot = Bf5ArchiveService.Load(dir, _profile.BaseDirectory);
         SourcePath.Text = _snapshot is null
@@ -193,6 +209,28 @@ public sealed partial class PlayerProfilePage : UserControl
         var view = new T();
         bind(view);
         return view;
+    }
+
+    private async void StartOfflineCompany_Click(object sender, RoutedEventArgs e)
+    {
+        StartOfflineCompanyButton.IsEnabled = false;
+        SetupStatusText.Visibility = Visibility.Visible;
+        SetupStatusText.Text = "准备中…";
+        try
+        {
+            await OfflineCompanySetupService.PrepareAsync(msg =>
+                Dispatcher.BeginInvoke(() => SetupStatusText.Text = msg));
+            Reload();
+        }
+        catch (Exception ex)
+        {
+            SetupStatusText.Text = "初始化未完成：" + ex.Message;
+            MessageBox.Show(ex.Message, "离线连队初始化", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            StartOfflineCompanyButton.IsEnabled = true;
+        }
     }
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => Reload();

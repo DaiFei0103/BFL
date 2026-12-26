@@ -35,7 +35,12 @@
                            Foreground="{DynamicResource TextPrimary}" />
                 <TextBlock x:Name="EmptyHint" FontSize="12.5" Margin="0,8,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondary}" />
-                <Button Content="前往版本选择配置目录" Style="{StaticResource PrimaryButton}"
+                <Button x:Name="StartOfflineCompanyButton" Content="启动离线连队" Style="{StaticResource PrimaryButton}"
+                        HorizontalAlignment="Left" Margin="0,18,0,0" Click="StartOfflineCompany_Click"
+                        Visibility="Collapsed" ToolTip="从本机正版战地 5 只读提取官方资料与图标，并安装离线连队插件" />
+                <TextBlock x:Name="SetupStatusText" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondary}" Visibility="Collapsed" />
+                <Button x:Name="GoVersionSelectButton" Content="前往版本选择配置目录" Style="{StaticResource PrimaryButton}"
                         HorizontalAlignment="Left" Margin="0,18,0,0" Click="GoVersionSelect_Click" />
             </StackPanel>
         </Border>
