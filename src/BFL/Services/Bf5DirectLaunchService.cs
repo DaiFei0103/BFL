@@ -7,20 +7,19 @@ using BFL.Models;
 namespace BFL.Services;
 
 /// <summary>
-/// BF5 离线「一键直启 + 自动主持」：点一次 BFL「启动游戏」后，BFL 在后台完成：
+/// BF5 离线「一键直启」：点一次 BFL「启动游戏」后，BFL 在后台完成：
 /// 1) 找到或拉起 DISPATCH（新版 Tonga 启动器）；
-/// 2) 激活 DISPATCH 窗口 → 截屏定位绿色主按钮，用窗口消息（PostMessage）直接投递点击，最多 2 次；
+/// 2) 激活 DISPATCH 窗口 → 截屏定位绿色主按钮，用窗口消息（PostMessage）直接投递点击，最多 3 次；
 /// 3) 等 bfv.exe 出现 → 等 Tonga 控制通道 127.0.0.1:11790 就绪 → 建立唯一长连接；
-/// 4) 等游戏到主菜单 → 下发已保存的 BF5 规则（若有）→ 发送 server 消息自动开局；
-/// 5) 等 clientstate 进入对局后返回。
-/// 若游戏已在运行：直接接管 11790 控制通道；已在对局则原样返回，在主菜单则自动开局。
+/// 4) 等游戏到主菜单 → 下发已保存的 BF5 规则（若有）→ 返回，不自动开局。
+/// 开局 / 换图完全交给玩家在 BF5 面板手动点击（避免游戏刚启动就加载地图，导致卡顿、进不去对局）。
+/// 若游戏已在运行：直接接管 11790 控制通道；已在对局则原样返回，在主菜单则下发规则后返回。
 /// </summary>
 public static class Bf5DirectLaunchService
 {
     private const int GameWaitTimeoutSeconds = 90;
     private const int RconConnectTimeoutSeconds = 90;
     private const int MainMenuTimeoutSeconds = 120;
-    private const int MatchStartTimeoutSeconds = 120;
 
     private const string DefaultLevel = "Levels/MP/MP_ArcticFjord/MP_ArcticFjord";
     private const string DefaultMode = "Breakthrough0";
@@ -137,7 +136,7 @@ public static class Bf5DirectLaunchService
         }
     }
 
-    // ---------- 控制通道 + 自动开局 ----------
+    // ---------- 控制通道（连接 + 下发规则，不自动开局） ----------
 
     private static LaunchResult AttachAndHost(
         GameProfile profile, int gamePid, Bf5ServerConfig config,
@@ -167,9 +166,11 @@ public static class Bf5DirectLaunchService
                 logPath, gamePid);
         }
 
-        log("游戏已到主菜单，开始自动主持服务器…");
+        // 只把游戏送到主菜单并下发规则，不再自动发 server 消息开局：
+        // 开局 / 换图由玩家在 BF5 面板点「开局 / 换图」触发，避免游戏刚启动就加载地图导致卡顿、进不去对局。
+        log("游戏已到主菜单，不自动开局；等待玩家在 BF5 面板点击「开局 / 换图」。");
 
-        // 先下发规则（若有保存值），再开局
+        // 先下发规则（若有保存值），这样玩家点开局时规则已经生效
         var rules = profile.Bf5Rules ?? new Bf5RulesState();
         if (rules.Toggles.Count > 0 || rules.Scales.Count > 0)
         {
@@ -189,29 +190,8 @@ public static class Bf5DirectLaunchService
             }
         }
 
-        var mapName = Bf5CatalogService.MapDisplayName(config.Level);
-        var modeName = Bf5CatalogService.ModeDisplayName(config.Mode);
-        stage($"正在开局：{mapName} · {modeName}…");
-        try
-        {
-            Bf5Session.SendServerAsync(config).GetAwaiter().GetResult();
-            log($"已发送 server 消息：{config.Level} / {config.Mode}（{mapName} · {modeName}）");
-        }
-        catch (Exception ex)
-        {
-            log($"发送 server 消息失败：{ex.Message}");
-            return Fail($"发送开局指令失败：{ex.Message}", logPath, lines);
-        }
-
-        var match = WaitForState(s => s.InMatch, MatchStartTimeoutSeconds, log, stage, "进入对局");
-        if (match is null)
-        {
-            return Fail("已发送开局指令，但等待进入对局超时（请查看游戏画面与 Tonga 日志）", logPath, lines);
-        }
-
-        log($"已进入对局：{match.LevelName}/{match.ModeName}");
         return new LaunchResult(true,
-            $"游戏已启动并自动开局：{Bf5CatalogService.MapDisplayName(match.Level)} · {Bf5CatalogService.ModeDisplayName(match.Mode, match.ModeName)}（PID {gamePid}）",
+            $"游戏已启动并到达主菜单（PID {gamePid}）：请在 BF5 面板选择地图与模式后点「开局 / 换图」",
             logPath, gamePid);
     }
 

@@ -293,7 +293,7 @@ public partial class VersionOverviewPage : UserControl
         _onSave(_profile);
         if (!Bf5Session.IsConnected)
         {
-            RulesHint.Text = "规则已保存。当前未连接服务器：点击「启动游戏」自动开局时会一并下发。";
+            RulesHint.Text = "规则已保存。当前未连接服务器：点击「启动游戏」进入主菜单时会自动下发。";
             return;
         }
         ApplyRulesButton.IsEnabled = false;

@@ -128,7 +128,7 @@ public partial class LaunchPage : UserControl
             else if (state?.InMainMenu == true)
             {
                 StatusTitle.Text = "战地 5 · 已连接（主菜单）";
-                StatusDetail.Text = "控制通道已连接，可在上方选择地图与模式后点「开局 / 换图」。";
+                StatusDetail.Text = "控制通道已连接，请选择地图与模式后点「开局 / 换图」。";
             }
             else
             {
@@ -447,7 +447,7 @@ public partial class LaunchPage : UserControl
         }
         if (!Bf5Session.IsConnected)
         {
-            SetHint("尚未连接控制通道：请先点击「启动游戏」，BFL 会自动拉起游戏并开局。");
+            SetHint("尚未连接控制通道：请先点击「启动游戏」，待游戏进入主菜单后再点「开局 / 换图」。");
             return;
         }
         var config = BuildConfigFromUi();
