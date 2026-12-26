@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using BFL.Models;
 using BFL.Services;
 
@@ -11,27 +12,34 @@ namespace BFL.Views;
 public partial class LaunchPage : UserControl
 {
     private string? _logPath;
-    private string? _botLogPath;
     private GameProfile? _profile;
     private GameFamily _family = GameFamily.BF1;
+    private List<Bf5RotationEntry> _rotation = [];
+    private bool _loadingUi;
+
+    /// <summary>由 MainWindow 注入：保存当前 profile（BFL 配置持久化）。</summary>
+    public Action<GameProfile>? SaveProfile { get; set; }
 
     public LaunchPage()
     {
         InitializeComponent();
+        Bf5Session.Changed += OnSessionChanged;
+        Bf5Session.Log += OnSessionLog;
     }
 
-    /// <summary>绑定当前游戏版本，决定是否显示 BF5 离线底座状态卡并刷新运行态。</summary>
+    /// <summary>绑定当前游戏版本：BF5 时显示离线服务器控制面板并回填已保存的服务器配置。</summary>
     public void Bind(GameProfile profile, GameFamily family)
     {
         _profile = profile;
         _family = family;
-        if (family != GameFamily.BF5 || (ResolveLauncher() is null && ResolveBaseDirectory() is null))
+        if (family != GameFamily.BF5)
         {
-            BotCard.Visibility = Visibility.Collapsed;
+            ServerCard.Visibility = Visibility.Collapsed;
             return;
         }
-        BotCard.Visibility = Visibility.Visible;
-        RefreshBotStatus();
+        ServerCard.Visibility = Visibility.Visible;
+        LoadFromProfile(profile);
+        RefreshStateUi();
     }
 
     public void ShowLaunchResult(LaunchResult result, string familyName, string mode)
@@ -54,92 +62,394 @@ public partial class LaunchPage : UserControl
         FeedbackCard.Visibility = Visibility.Visible;
     }
 
-    private void RefreshBotStatus()
+    // ---------- 会话事件 ----------
+
+    private void OnSessionChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(OnSessionChanged));
+            return;
+        }
+        RefreshStateUi();
+    }
+
+    private void OnSessionLog(string message)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action<string>(OnSessionLog), message);
+            return;
+        }
+        if (_family == GameFamily.BF5)
+        {
+            SetHint(message);
+        }
+    }
+
+    // ---------- 回填 / 读取界面 ----------
+
+    private void LoadFromProfile(GameProfile profile)
+    {
+        _loadingUi = true;
+        try
+        {
+            var config = profile.Bf5Server ?? new Bf5ServerConfig();
+            var maps = Bf5CatalogService.Maps;
+            MapBox.ItemsSource = maps;
+            RotMapBox.ItemsSource = maps;
+            if (maps.Count == 0)
+            {
+                SetHint("未找到 DISPATCH 自带的地图素材（assets/products/tonga/catalog.json），地图 / 模式列表不可用；其余参数仍可手动开局。");
+            }
+            ServerNameBox.Text = config.ServerName;
+            PasswordBox.Text = config.Password;
+            MaxPlayersSlider.Value = Math.Clamp(config.MaxPlayers <= 0 ? 64 : config.MaxPlayers, MaxPlayersSlider.Minimum, MaxPlayersSlider.Maximum);
+            TicketSlider.Value = Math.Clamp(config.TicketCountScale <= 0 ? 100 : config.TicketCountScale, TicketSlider.Minimum, TicketSlider.Maximum);
+            RoundTimeSlider.Value = Math.Clamp(config.RoundTimeLimit <= 0 ? 300 : config.RoundTimeLimit, RoundTimeSlider.Minimum, RoundTimeSlider.Maximum);
+            DisablePreRoundCheck.IsChecked = config.DisablePreRound;
+            SpectatorCheck.IsChecked = config.Spectator;
+            ProxyCheck.IsChecked = config.UseProxy;
+            SelectLevelAndMode(config.Level, config.Mode);
+            _rotation = config.Rotation?.Select(r => new Bf5RotationEntry(r.Level, r.Mode)).ToList() ?? [];
+            RotationEnabledCheck.IsChecked = config.RotationEnabled;
+            RebuildRotationList();
+            if (maps.Count > 0)
+            {
+                RotMapBox.SelectedIndex = 0;
+            }
+            UpdateSliderLabels();
+        }
+        finally
+        {
+            _loadingUi = false;
+        }
+        UpdatePreview();
+    }
+
+    private void SelectLevelAndMode(string? level, string? mode)
+    {
+        var maps = Bf5CatalogService.Maps;
+        Bf5MapInfo? map = null;
+        if (!string.IsNullOrWhiteSpace(level))
+        {
+            map = maps.FirstOrDefault(m => string.Equals(m.Level, level, StringComparison.OrdinalIgnoreCase))
+                  ?? maps.FirstOrDefault(m => string.Equals(Path.GetFileName(m.Level), Path.GetFileName(level), StringComparison.OrdinalIgnoreCase));
+        }
+        map ??= maps.FirstOrDefault();
+        MapBox.SelectedItem = map;
+        PopulateModes(map, mode);
+    }
+
+    private void PopulateModes(Bf5MapInfo? map, string? modeId)
+    {
+        var modes = map?.Modes ?? [];
+        ModeBox.ItemsSource = modes;
+        Bf5MapMode? mode = null;
+        if (!string.IsNullOrWhiteSpace(modeId))
+        {
+            mode = modes.FirstOrDefault(m => string.Equals(m.Id, modeId, StringComparison.OrdinalIgnoreCase));
+        }
+        mode ??= modes.FirstOrDefault();
+        ModeBox.SelectedItem = mode;
+        UpdateMapPathText();
+    }
+
+    private void UpdateMapPathText()
+    {
+        var map = MapBox.SelectedItem as Bf5MapInfo;
+        var mode = ModeBox.SelectedItem as Bf5MapMode;
+        MapPathText.Text = map is null
+            ? string.Empty
+            : $"{map.Level}   ·   {mode?.Id ?? "（无可用模式）"}";
+    }
+
+    private void ModeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi)
+        {
+            return;
+        }
+        UpdateMapPathText();
+    }
+
+    private Bf5ServerConfig BuildConfigFromUi()
+    {
+        var config = (_profile?.Bf5Server ?? new Bf5ServerConfig()).Clone();
+        config.ServerName = ServerNameBox.Text.Trim();
+        config.Password = PasswordBox.Text.Trim();
+        config.MaxPlayers = (int)Math.Round(MaxPlayersSlider.Value);
+        config.TicketCountScale = (int)Math.Round(TicketSlider.Value);
+        config.RoundTimeLimit = (int)Math.Round(RoundTimeSlider.Value);
+        config.Tickrate = (TickBox.SelectedItem as ComboBoxItem)?.Tag is string tag && int.TryParse(tag, out var tick) ? tick : 1;
+        if (MapBox.SelectedItem is Bf5MapInfo map)
+        {
+            config.Level = map.Level;
+        }
+        if (ModeBox.SelectedItem is Bf5MapMode mode)
+        {
+            config.Mode = mode.Id;
+        }
+        config.DisablePreRound = DisablePreRoundCheck.IsChecked == true;
+        config.Spectator = SpectatorCheck.IsChecked == true;
+        config.UseProxy = ProxyCheck.IsChecked == true;
+        config.Rotation = _rotation.Select(r => new Bf5RotationEntry(r.Level, r.Mode)).ToList();
+        config.RotationEnabled = RotationEnabledCheck.IsChecked == true;
+        return config;
+    }
+
+    /// <summary>把界面值写回 profile 并持久化；对局已连接时同步给会话（轮换列表即时生效）。</summary>
+    private void PersistConfigFromUi()
+    {
+        if (_profile is null || _loadingUi)
+        {
+            return;
+        }
+        var config = BuildConfigFromUi();
+        _profile.Bf5Server = config;
+        SaveProfile?.Invoke(_profile);
+        if (Bf5Session.IsConnected)
+        {
+            Bf5Session.UpdateConfig(config);
+        }
+    }
+
+    private void ServerValue_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        UpdateSliderLabels();
+    }
+
+    private void UpdateSliderLabels()
+    {
+        if (MaxPlayersValue is null || TicketValue is null || RoundTimeValue is null)
+        {
+            return;
+        }
+        MaxPlayersValue.Text = $"{Math.Round(MaxPlayersSlider.Value):0}";
+        TicketValue.Text = $"{Math.Round(TicketSlider.Value):0}%";
+        RoundTimeValue.Text = $"{Math.Round(RoundTimeSlider.Value):0}%";
+    }
+
+    // ---------- 地图 / 模式 / 预览 ----------
+
+    private void MapBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi)
+        {
+            return;
+        }
+        PopulateModes(MapBox.SelectedItem as Bf5MapInfo, null);
+        UpdatePreview();
+    }
+
+    private void UpdatePreview()
+    {
+        var map = MapBox.SelectedItem as Bf5MapInfo;
+        BitmapImage? image = null;
+        if (map is not null && !string.IsNullOrWhiteSpace(map.ImagePath) && File.Exists(map.ImagePath))
+        {
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.UriSource = new Uri(map.ImagePath, UriKind.Absolute);
+                bitmap.DecodePixelWidth = 640;
+                bitmap.EndInit();
+                bitmap.Freeze();
+                image = bitmap;
+            }
+            catch
+            {
+                image = null;
+            }
+        }
+        MapPreview.Source = image;
+        PreviewFallback.Visibility = image is null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void RotMapBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var map = RotMapBox.SelectedItem as Bf5MapInfo;
+        var modes = map?.Modes ?? [];
+        RotModeBox.ItemsSource = modes;
+        RotModeBox.SelectedIndex = modes.Count > 0 ? 0 : -1;
+    }
+
+    private void AddRotation_Click(object sender, RoutedEventArgs e)
+    {
+        if (RotMapBox.SelectedItem is not Bf5MapInfo map || RotModeBox.SelectedItem is not Bf5MapMode mode)
+        {
+            SetHint("请先在右侧选择要加入轮换的地图与模式。");
+            return;
+        }
+        _rotation.Add(new Bf5RotationEntry(map.Level, mode.Id));
+        RebuildRotationList();
+        PersistConfigFromUi();
+        SetHint($"已添加到轮换：{map.DisplayName} · {mode.ChineseName}");
+    }
+
+    private void RotationEnabled_Changed(object sender, RoutedEventArgs e)
+    {
+        PersistConfigFromUi();
+    }
+
+    private void RebuildRotationList()
+    {
+        RotListPanel.Children.Clear();
+        if (_rotation.Count == 0)
+        {
+            RotListPanel.Children.Add(new TextBlock
+            {
+                Text = "（轮换列表为空：始终只玩当前地图）",
+                FontSize = 12,
+                Foreground = BrushOf("TextSecondary", "#6B7280"),
+            });
+            return;
+        }
+        for (var i = 0; i < _rotation.Count; i++)
+        {
+            var entry = _rotation[i];
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            row.Children.Add(new TextBlock
+            {
+                Text = $"{i + 1}. {Bf5CatalogService.MapDisplayName(entry.Level)} · {Bf5CatalogService.ModeDisplayName(entry.Mode)}",
+                FontSize = 12.5,
+                MinWidth = 220,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = BrushOf("TextPrimary", "#1D2430"),
+            });
+            var remove = new Button
+            {
+                Content = "移除",
+                Style = TryFindResource("SubtleButton") as Style,
+                Margin = new Thickness(8, 0, 0, 0),
+            };
+            var index = i;
+            remove.Click += (_, _) =>
+            {
+                if (index >= 0 && index < _rotation.Count)
+                {
+                    _rotation.RemoveAt(index);
+                    RebuildRotationList();
+                    PersistConfigFromUi();
+                }
+            };
+            row.Children.Add(remove);
+            RotListPanel.Children.Add(row);
+        }
+    }
+
+    // ---------- 服务器操作 ----------
+
+    private async void SendServer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_family != GameFamily.BF5 || _profile is null)
+        {
+            return;
+        }
+        if (!Bf5Session.IsConnected)
+        {
+            SetHint("尚未连接控制通道：请先点击「启动游戏」，BFL 会自动拉起游戏并开局。");
+            return;
+        }
+        var config = BuildConfigFromUi();
+        _profile.Bf5Server = config;
+        SaveProfile?.Invoke(_profile);
+        SendServerButton.IsEnabled = false;
+        try
+        {
+            await Bf5Session.SendServerAsync(config);
+            SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}");
+        }
+        catch (Exception ex)
+        {
+            SetHint($"下发失败：{ex.Message}");
+        }
+        finally
+        {
+            SendServerButton.IsEnabled = true;
+        }
+    }
+
+    private async void RestartRound_Click(object sender, RoutedEventArgs e)
     {
         if (_family != GameFamily.BF5)
         {
             return;
         }
-        var launcher = ResolveLauncher();
-        var pid = LaunchService.IsBaseRunning(launcher);
-        BotStatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex(pid is null ? "#8A94A6" : "#22A06B"));
-        BotStatusText.Text = pid is null ? "当前状态：未运行" : $"当前状态：运行中（PID {pid}）";
-        if (launcher is null)
+        if (!Bf5Session.IsConnected)
         {
-            BotExeText.Text = "启动程序：未找到，请在「版本设置 → 概览」自动检测或手动指定";
+            SetHint("尚未连接控制通道：请先点击「启动游戏」。");
+            return;
         }
-        else
+        RestartButton.IsEnabled = false;
+        try
         {
-            var ext = Path.GetExtension(launcher);
-            var scriptNote = string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase) ||
-                             string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase)
-                ? "（批处理脚本无法按路径追踪运行态，建议登记 exe）"
-                : string.Empty;
-            BotExeText.Text = $"启动程序：{launcher}{scriptNote}";
+            await Bf5Session.RestartRoundAsync();
+            SetHint("已发送重新开始回合指令。");
+        }
+        catch (Exception ex)
+        {
+            SetHint($"重开回合失败：{ex.Message}");
+        }
+        finally
+        {
+            RestartButton.IsEnabled = true;
         }
     }
 
-    private string? ResolveBaseDirectory()
-    {
-        if (_profile is null)
-        {
-            return null;
-        }
-        if (!string.IsNullOrWhiteSpace(_profile.BaseDirectory) && Directory.Exists(_profile.BaseDirectory))
-        {
-            return _profile.BaseDirectory;
-        }
-        var detected = VersionScanner.Detect(_profile).Base;
-        return (detected.State == CheckState.Ready || detected.State == CheckState.Unrecognized)
-            && Directory.Exists(detected.Path)
-            ? detected.Path
-            : null;
-    }
+    // ---------- 状态显示 ----------
 
-    private string? ResolveLauncher()
+    private void RefreshStateUi()
     {
-        if (_profile is null)
-        {
-            return null;
-        }
-        var baseDir = ResolveBaseDirectory();
-        var gameDir = Path.GetDirectoryName(_profile.GameExecutable);
-        return VersionScanner.ResolveBaseLauncher(_family, _profile.BaseExecutable, baseDir, gameDir);
-    }
-
-    private void StartBot_Click(object sender, RoutedEventArgs e)
-    {
-        if (_profile is null)
+        if (_family != GameFamily.BF5)
         {
             return;
         }
-        var result = LaunchService.LaunchOfflineBot(_profile);
-        _botLogPath = result.LogPath;
-        ShowLaunchResult(result, "BF5 离线底座", "离线");
-        BotHintText.Text = result.Started ? string.Empty : result.Message;
-        RefreshBotStatus();
-    }
-
-    private void StopBot_Click(object sender, RoutedEventArgs e)
-    {
-        LaunchService.StopBase(ResolveLauncher(), out var message);
-        BotHintText.Text = message;
-        RefreshBotStatus();
-    }
-
-    private void OpenBotLog_Click(object sender, RoutedEventArgs e)
-    {
-        var path = _botLogPath;
-        if (path is null || !File.Exists(path))
+        if (!Bf5Session.IsConnected)
         {
-            path = Directory.Exists(LaunchService.LogDir)
-                ? Directory.GetFiles(LaunchService.LogDir, "bf5bot-*.log")
-                    .OrderByDescending(File.GetLastWriteTimeUtc)
-                    .FirstOrDefault()
-                : null;
+            SrvDot.Fill = BrushOf("TextSecondary", "#8A94A6");
+            SrvStateText.Text = "未连接";
+            return;
         }
-        OpenFile(path);
+        var state = Bf5Session.State;
+        if (state is null)
+        {
+            SrvDot.Fill = BrushOf("Warn", "#E0A100");
+            SrvStateText.Text = "已连接 · 等待状态";
+            return;
+        }
+        if (state.InMatch)
+        {
+            SrvDot.Fill = BrushOf("Success", "#22A06B");
+            var seconds = state.RoundTime > 36000 ? state.RoundTime / 1000.0 : state.RoundTime;
+            var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
+            SrvStateText.Text = $"对局中 · {Bf5CatalogService.MapDisplayName(state.Level)} · {Bf5CatalogService.ModeDisplayName(state.Mode, state.ModeName)} · 回合 {time.Minutes:00}:{time.Seconds:00}";
+        }
+        else if (state.InMainMenu)
+        {
+            SrvDot.Fill = BrushOf("Warn", "#E0A100");
+            SrvStateText.Text = "已连接 · 主菜单（点击「开局 / 换图」自动主持）";
+        }
+        else
+        {
+            SrvDot.Fill = BrushOf("Warn", "#E0A100");
+            SrvStateText.Text = $"已连接 · 加载中（状态 {state.State}）";
+        }
     }
+
+    private void SetHint(string text)
+    {
+        SrvHint.Text = text;
+    }
+
+    private Brush BrushOf(string key, string fallbackHex)
+    {
+        return TryFindResource(key) as Brush ?? new SolidColorBrush(ThemeService.ColorFromHex(fallbackHex));
+    }
+
+    // ---------- 日志 ----------
 
     private void OpenLog_Click(object sender, RoutedEventArgs e) => OpenFile(_logPath);
 

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using BFL.Models;
 using BFL.Services;
 
@@ -49,6 +50,27 @@ public partial class VersionOverviewPage : UserControl
         LaunchGameWithBotCheck.IsChecked = profile.LaunchGameWithBot;
         SaveBox.Text = profile.SavePath;
         NotesBox.Text = profile.Notes;
+
+        if (family == GameFamily.BF5)
+        {
+            Bf5RulesCard.Visibility = Visibility.Visible;
+            BuildRulesUi();
+            LoadRulesUi(profile);
+
+            BaseExeLabel.Text = "DISPATCH 启动程序（BF5 直启会自动使用 DISPATCH 拉起游戏；留空则自动检测）";
+            var savedIsDispatch = !string.IsNullOrWhiteSpace(profile.BaseExecutable) &&
+                                  File.Exists(profile.BaseExecutable) &&
+                                  string.Equals(Path.GetFileName(profile.BaseExecutable), "Dispatch.exe", StringComparison.OrdinalIgnoreCase);
+            if (!savedIsDispatch)
+            {
+                var dispatch = DispatchLocator.ResolveExecutable(profile);
+                if (dispatch is not null)
+                {
+                    BaseExeBox.Text = dispatch;
+                    BaseDetectHint.Text = $"已自动检测到 DISPATCH：{dispatch}";
+                }
+            }
+        }
     }
 
     private void OpenVersionSelect_Click(object sender, RoutedEventArgs e) => _openVersionSelect();
@@ -62,8 +84,239 @@ public partial class VersionOverviewPage : UserControl
         _profile.LaunchGameWithBot = LaunchGameWithBotCheck.IsChecked == true;
         _profile.SavePath = SaveBox.Text.Trim();
         _profile.Notes = NotesBox.Text.Trim();
+        if (_family == GameFamily.BF5)
+        {
+            ApplyRulesToProfile();
+        }
         _onSave(_profile);
-        SaveHint.Text = "已保存";
+        SaveHint.Text = _family == GameFamily.BF5 ? "已保存（含 BF5 规则）" : "已保存";
+    }
+
+    // ---------- BF5 规则页 ----------
+
+    private readonly Dictionary<Bf5RuleDefinition, CheckBox> _ruleToggles = [];
+    private readonly Dictionary<Bf5RuleDefinition, (Slider Slider, TextBlock Text)> _ruleScales = [];
+    private TextBox? _attackerTicketsBox;
+
+    private void BuildRulesUi()
+    {
+        RulesPanel.Children.Clear();
+        _ruleToggles.Clear();
+        _ruleScales.Clear();
+
+        foreach (var group in new[] { Bf5RuleGroup.Misc, Bf5RuleGroup.Scale, Bf5RuleGroup.Weapons, Bf5RuleGroup.Vehicles, Bf5RuleGroup.Kits })
+        {
+            var rules = Bf5RulesCatalog.ByGroup(group).ToList();
+            if (rules.Count == 0)
+            {
+                continue;
+            }
+            RulesPanel.Children.Add(new TextBlock
+            {
+                Text = Bf5RulesCatalog.GroupTitle(group),
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 16, 0, 6),
+                Foreground = BrushOf("TextPrimary", "#1D2430"),
+            });
+            if (group == Bf5RuleGroup.Scale)
+            {
+                RulesPanel.Children.Add(new TextBlock
+                {
+                    Text = "倍率 1.00 表示默认；0 = 地图默认（回合时间）。标「下一回合」的项在下一回合完全生效。",
+                    FontSize = 11.5,
+                    Margin = new Thickness(0, 0, 0, 8),
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = BrushOf("TextSecondary", "#6B7280"),
+                });
+            }
+            foreach (var rule in rules)
+            {
+                if (rule.Kind == Bf5RuleKind.Toggle)
+                {
+                    var check = new CheckBox
+                    {
+                        Content = rule.Label,
+                        FontSize = 12.5,
+                        Margin = new Thickness(0, 0, 0, 7),
+                        Foreground = BrushOf("TextPrimary", "#1D2430"),
+                    };
+                    _ruleToggles[rule] = check;
+                    RulesPanel.Children.Add(check);
+                }
+                else
+                {
+                    var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+                    var label = new TextBlock
+                    {
+                        Text = rule.NextRound ? $"{rule.Label}（下一回合）" : rule.Label,
+                        FontSize = 12.5,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Foreground = BrushOf("TextSecondary", "#6B7280"),
+                    };
+                    var slider = new Slider
+                    {
+                        Minimum = rule.Min,
+                        Maximum = rule.Max,
+                        TickFrequency = rule.Step,
+                        IsSnapToTickEnabled = true,
+                        Value = rule.DefaultScale,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(8, 0, 8, 0),
+                    };
+                    var valueText = new TextBlock
+                    {
+                        Text = rule.DefaultScale.ToString("0.00"),
+                        FontSize = 12.5,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Foreground = BrushOf("TextPrimary", "#1D2430"),
+                    };
+                    slider.ValueChanged += (_, _) => valueText.Text = slider.Value.ToString("0.00");
+                    Grid.SetColumn(label, 0);
+                    Grid.SetColumn(slider, 1);
+                    Grid.SetColumn(valueText, 2);
+                    row.Children.Add(label);
+                    row.Children.Add(slider);
+                    row.Children.Add(valueText);
+                    RulesPanel.Children.Add(row);
+                    _ruleScales[rule] = (slider, valueText);
+                }
+            }
+        }
+
+        RulesPanel.Children.Add(new TextBlock
+        {
+            Text = "说明：「禁用观战延迟」项经实测当前游戏版本控制台拒绝写入（true/false 均无效），已省略；其余 40 项均实测可写。「禁用队伍平衡」默认开启（与游戏默认一致）。",
+            FontSize = 11.5,
+            Margin = new Thickness(0, 10, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = BrushOf("TextSecondary", "#6B7280"),
+        });
+
+        // 突破模式进攻方兵力（实验性）
+        RulesPanel.Children.Add(new TextBlock
+        {
+            Text = "突破模式进攻方兵力（实验性）",
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 16, 0, 6),
+            Foreground = BrushOf("TextPrimary", "#1D2430"),
+        });
+        RulesPanel.Children.Add(new TextBlock
+        {
+            Text = "实测游戏与 Tonga 暂未开放进攻方兵力的写入接口（只有读取接口），该项先保存设置，待验证可行方案后再接入下发。0 = 游戏默认。",
+            FontSize = 11.5,
+            Margin = new Thickness(0, 0, 0, 8),
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = BrushOf("TextSecondary", "#6B7280"),
+        });
+        var attackerRow = new StackPanel { Orientation = Orientation.Horizontal };
+        attackerRow.Children.Add(new TextBlock
+        {
+            Text = "进攻方兵力",
+            FontSize = 12.5,
+            Width = 160,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = BrushOf("TextSecondary", "#6B7280"),
+        });
+        _attackerTicketsBox = new TextBox
+        {
+            Width = 90,
+            Height = 30,
+            FontSize = 12.5,
+            Padding = new Thickness(6, 4, 6, 4),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Text = "0",
+            Background = TryFindResource("CardBg") as Brush,
+            Foreground = BrushOf("TextPrimary", "#1D2430"),
+            BorderBrush = TryFindResource("CardBorder") as Brush,
+            BorderThickness = new Thickness(1),
+        };
+        attackerRow.Children.Add(_attackerTicketsBox);
+        attackerRow.Children.Add(new TextBlock
+        {
+            Text = "  人（0 = 不修改）",
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = BrushOf("TextSecondary", "#6B7280"),
+        });
+        RulesPanel.Children.Add(attackerRow);
+    }
+
+    private void LoadRulesUi(GameProfile profile)
+    {
+        var rules = profile.Bf5Rules ?? new Bf5RulesState();
+        foreach (var (rule, check) in _ruleToggles)
+        {
+            check.IsChecked = rules.GetToggle(rule);
+        }
+        foreach (var (rule, control) in _ruleScales)
+        {
+            var value = Math.Clamp(rules.GetScale(rule), rule.Min, rule.Max);
+            control.Slider.Value = value;
+            control.Text.Text = value.ToString("0.00");
+        }
+        if (_attackerTicketsBox is not null)
+        {
+            _attackerTicketsBox.Text = Math.Max(0, profile.Bf5Server?.AttackerTickets ?? 0).ToString();
+        }
+    }
+
+    private void ApplyRulesToProfile()
+    {
+        if (_family != GameFamily.BF5)
+        {
+            return;
+        }
+        var rules = _profile.Bf5Rules ??= new Bf5RulesState();
+        foreach (var (rule, check) in _ruleToggles)
+        {
+            rules.SetToggle(rule, check.IsChecked == true);
+        }
+        foreach (var (rule, control) in _ruleScales)
+        {
+            rules.SetScale(rule, Math.Round(control.Slider.Value, 2));
+        }
+        if (_attackerTicketsBox is not null && int.TryParse(_attackerTicketsBox.Text.Trim(), out var attacker))
+        {
+            _profile.Bf5Server ??= new Bf5ServerConfig();
+            _profile.Bf5Server.AttackerTickets = Math.Clamp(attacker, 0, 9999);
+        }
+    }
+
+    private async void ApplyRules_Click(object sender, RoutedEventArgs e)
+    {
+        ApplyRulesToProfile();
+        _onSave(_profile);
+        if (!Bf5Session.IsConnected)
+        {
+            RulesHint.Text = "规则已保存。当前未连接服务器：点击「启动游戏」自动开局时会一并下发。";
+            return;
+        }
+        ApplyRulesButton.IsEnabled = false;
+        try
+        {
+            var (sent, failed) = await Bf5Session.ApplyRulesAsync(_profile.Bf5Rules,
+                text => Dispatcher.BeginInvoke(new Action(() => RulesHint.Text = $"正在下发：{text}")));
+            RulesHint.Text = $"已下发 {sent} 项，失败 {failed} 项（票数与回合时间在下一回合完全生效）。";
+        }
+        catch (Exception ex)
+        {
+            RulesHint.Text = $"下发失败：{ex.Message}";
+        }
+        finally
+        {
+            ApplyRulesButton.IsEnabled = true;
+        }
+    }
+
+    private Brush BrushOf(string key, string fallbackHex)
+    {
+        return TryFindResource(key) as Brush ?? new SolidColorBrush(ThemeService.ColorFromHex(fallbackHex));
     }
 
     private void BrowseWorkDir_Click(object sender, RoutedEventArgs e)
@@ -100,6 +353,18 @@ public partial class VersionOverviewPage : UserControl
     private void DetectBaseLauncher_Click(object sender, RoutedEventArgs e)
     {
         BaseCandidatesPanel.Children.Clear();
+        if (_family == GameFamily.BF5)
+        {
+            var dispatch = DispatchLocator.ResolveExecutable(_profile);
+            if (dispatch is null)
+            {
+                BaseDetectHint.Text = "未检测到 DISPATCH（默认安装于 %LOCALAPPDATA%\\Programs\\Dispatch\\Dispatch.exe），请点「浏览…」手动指定。";
+                return;
+            }
+            BaseExeBox.Text = dispatch;
+            BaseDetectHint.Text = $"已检测到 DISPATCH：{dispatch}";
+            return;
+        }
         var baseDir = !string.IsNullOrWhiteSpace(_profile.BaseDirectory) && Directory.Exists(_profile.BaseDirectory)
             ? _profile.BaseDirectory
             : VersionScanner.Detect(_profile).Base.Path;

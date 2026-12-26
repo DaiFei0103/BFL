@@ -32,6 +32,12 @@ public sealed class GameProfile
     public bool GamePathManual { get; set; }
     public bool BasePathManual { get; set; }
     public bool FrostyPathManual { get; set; }
+    // ---- BF5 离线服务器（DISPATCH + Tonga）配置 ----
+    /// <summary>BF5 离线服务器参数（开局/换图/人数/票数/回合时间等）。</summary>
+    public Bf5ServerConfig Bf5Server { get; set; } = new();
+    /// <summary>版本设置 → BF5 规则页的开关与倍率。</summary>
+    public Bf5RulesState Bf5Rules { get; set; } = new();
+
     public string Notes { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
     public DateTimeOffset? LastLaunchedAt { get; set; }

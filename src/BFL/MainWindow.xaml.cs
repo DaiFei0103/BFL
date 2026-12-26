@@ -225,9 +225,12 @@ public partial class MainWindow : Window
 
     private LaunchPage GetLaunchPage()
     {
-        var page = _launchPage ??= new LaunchPage();
-        page.Bind(ResolveProfile(_selectedFamily), _selectedFamily);
-        return page;
+        if (_launchPage is null)
+        {
+            _launchPage = new LaunchPage { SaveProfile = SaveProfile };
+        }
+        _launchPage.Bind(ResolveProfile(_selectedFamily), _selectedFamily);
+        return _launchPage;
     }
 
     private bool _launching;

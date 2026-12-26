@@ -59,7 +59,7 @@
                                 Margin="8,0,0,0" Click="BrowseWorkDir_Click" />
                     </Grid>
 
-                    <TextBlock Text="离线底座启动程序（离线模式启动 BF5 离线 bot 时执行；留空则自动检测）" FontSize="12.5" Margin="0,12,0,6"
+                    <TextBlock x:Name="BaseExeLabel" Text="离线底座启动程序（离线模式启动 BF5 离线 bot 时执行；留空则自动检测）" FontSize="12.5" Margin="0,12,0,6"
                                Foreground="{DynamicResource TextSecondary}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -119,6 +119,24 @@
                         <Button Content="前往版本选择调整目录" Style="{StaticResource SubtleButton}"
                                 Margin="8,0,0,0" Click="OpenVersionSelect_Click" />
                         <TextBlock x:Name="SaveHint" FontSize="12" VerticalAlignment="Center"
+                                   Margin="12,0,0,0" Foreground="{DynamicResource TextSecondary}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- BF5 服务器规则（仅 BF5 显示；对应 Tonga/DISPATCH 规则页，实时生效） -->
+            <Border x:Name="Bf5RulesCard" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="BF5 服务器规则" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock x:Name="RulesIntroText" FontSize="12.5" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondary}"
+                               Text="对应 DISPATCH / Tonga 的「规则」页：高级开关、倍率、武器 / 载具 / 兵种开关。点「保存规则」写入版本配置；对局运行中点「应用到当前对局」即时下发（票数、回合时间在下一回合完全生效）。" />
+                    <StackPanel x:Name="RulesPanel" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button x:Name="ApplyRulesButton" Content="应用到当前对局" Style="{StaticResource PrimaryButton}"
+                                Padding="16,7" FontSize="13" Click="ApplyRules_Click" />
+                        <TextBlock x:Name="RulesHint" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Margin="12,0,0,0" Foreground="{DynamicResource TextSecondary}" />
                     </StackPanel>
                 </StackPanel>
