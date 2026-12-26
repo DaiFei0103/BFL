@@ -898,6 +898,33 @@ public static class Bf5DirectLaunchService
         return null;
     }
 
+    /// <summary>
+    /// BFL 退出时的兜底：若 DISPATCH 窗口当前处于隐藏状态（游戏启动后被 BFL 隐藏），
+    /// 把它恢复显示，避免留下「有进程、没窗口」的隐藏单实例——那种状态下用户单独双击
+    /// DISPATCH 快捷方式不会有窗口，看起来像“打不开”。
+    /// 只恢复显示，不关闭 DISPATCH 进程（游戏可能仍在运行；游戏退出后的关闭由监视线程负责）。
+    /// </summary>
+    public static void RestoreHiddenDispatchWindow()
+    {
+        try
+        {
+            var hwnd = FindDispatchWindow(includeHidden: true);
+            if (hwnd == IntPtr.Zero || !IsWindow(hwnd) || IsWindowVisible(hwnd))
+            {
+                return;
+            }
+            ShowWindow(hwnd, SwShow);
+            if (IsIconic(hwnd))
+            {
+                ShowWindow(hwnd, SwRestore);
+            }
+        }
+        catch
+        {
+            // 退出兜底：失败不影响 BFL 正常关闭
+        }
+    }
+
     /// <summary>当前是否有 bfv.exe 进程在运行（用于界面实时刷新真实运行状态，不依赖历史结果）。</summary>
     public static bool GameProcessRunning()
     {
