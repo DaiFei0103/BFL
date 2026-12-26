@@ -600,7 +600,7 @@ public static class Bf5ArchiveService
     }
 
     /// <summary>BFL 自身的离线连队资料目录（不再是外部工作台 app 目录）。</summary>
-    public static string? ResolveWorkbenchAppDirectory(string? dataDirectory = null, string? baseDirectory = null)
+    public static string? ResolveOfflineCompanyCatalogDir(string? dataDirectory = null, string? baseDirectory = null)
     {
         var names = ResolveNamesPath(dataDirectory ?? ResolveDataDirectory(new GameProfile { Family = GameFamily.BF5 }) ?? string.Empty, baseDirectory);
         return string.IsNullOrWhiteSpace(names) ? null : Path.GetDirectoryName(names);

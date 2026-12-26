@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace BFL.Models;
 
 /// <summary>
-/// 本机「战地 5 离线连队」工作台 /api/state 的只读快照模型。
-/// BFL 只读取该本地接口用于渲染目录与当前预设；写入由 LoadoutPresetService 直接原子写 preset.txt 等文本完成。
+/// BFL 自有「战地 5 离线连队」目录状态的只读快照模型。
+/// 由 BFL 内置引擎从本机游戏资料与插件数据直接组装；写入由 LoadoutPresetService 直接原子写 preset.txt 等文本完成。
 /// </summary>
 public sealed class OfflineCompanyState
 {

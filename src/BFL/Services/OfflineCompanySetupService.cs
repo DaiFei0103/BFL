@@ -18,6 +18,8 @@ public static class OfflineCompanySetupService
 {
     private const string FrostyZipUrl =
         "https://github.com/CadeEvs/FrostyToolsuite/releases/download/v1.0.6.3/FrostyModManager.zip";
+    private const string PythonZipUrl =
+        "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip";
 
     private static readonly string[] ExtractScripts =
     [
@@ -26,15 +28,26 @@ public static class OfflineCompanySetupService
         "extract_official_data.ps1",
         "extract_vehicle_structure.ps1",
         "build_exact_vehicle_map.ps1",
+        "extract_ebx_names.ps1",
     ];
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(5) };
 
-    /// <summary>离线连队所需官方资料是否已提取完成。</summary>
-    public static bool IsReady =>
-        File.Exists(Path.Combine(OfflineCompanyPaths.RootDir, "official_db.json")) &&
-        File.Exists(Path.Combine(OfflineCompanyPaths.RootDir, "names_zh.py")) &&
-        Directory.Exists(Path.Combine(OfflineCompanyPaths.RootDir, "assets"));
+    /// <summary>离线连队所需官方资料与目录引擎是否已就绪。</summary>
+    public static bool IsReady
+    {
+        get
+        {
+            var root = OfflineCompanyPaths.RootDir;
+            return File.Exists(Path.Combine(root, "official_db.json")) &&
+                   File.Exists(Path.Combine(root, "names_zh.py")) &&
+                   File.Exists(Path.Combine(root, "catalog_state.py")) &&
+                   File.Exists(Path.Combine(root, "state_engine.py")) &&
+                   File.Exists(Path.Combine(root, "data", "vehicles_catalog.json")) &&
+                   File.Exists(Path.Combine(root, "data", "weapon_parts.json")) &&
+                   Directory.Exists(Path.Combine(root, "assets"));
+        }
+    }
 
     public static async Task PrepareAsync(Action<string> progress, CancellationToken ct = default)
     {
@@ -47,22 +60,105 @@ public static class OfflineCompanySetupService
         var frostyDir = await EnsureFrostyAsync(gameDir, progress, ct);
         Log($"frostyDir={frostyDir}");
 
+        progress("准备本地 Python 运行时…");
+        var python = await EnsurePythonAsync(progress, ct);
+        Log($"python={python}");
+
         progress("安装内置 Tonga-Loadout 插件…");
         var (_, pluginMsg) = OfflineCompanyPaths.InstallBundledPlugin(gameDir);
         progress(pluginMsg);
         Log(pluginMsg);
 
         ReleaseEmbedded();
+        Environment.SetEnvironmentVariable("BFL_OFFLINE_COMPANY_DIR", OfflineCompanyPaths.RootDir);
+        Environment.SetEnvironmentVariable("BFV_GAME_DIR", gameDir);
+        Environment.SetEnvironmentVariable("BFV_FROSTY_DIR", frostyDir);
+        var frostyCfg = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Frosty", "manager_config.json");
+        Environment.SetEnvironmentVariable("BFV_FROSTY_CFG", frostyCfg);
+
         foreach (var script in ExtractScripts)
         {
             ct.ThrowIfCancellationRequested();
             progress($"正在提取：{script}");
             await RunPowerShellAsync(script, gameDir, frostyDir, progress, ct);
         }
+        progress("正在生成辅助目录（武器部件 / 服装 / 载具）…");
+        await RunPythonAsync(python,
+            $"\"{Path.Combine(OfflineCompanyPaths.RootDir, "derive_aux_catalog.py")}\" \"{OfflineCompanyPaths.RootDir}\"",
+            progress, ct);
+
         if (!IsReady)
-            throw new InvalidOperationException("提取结束但未生成完整资料（official_db.json / names_zh.py / assets）。请查看 " + LogPath);
+            throw new InvalidOperationException("提取结束但未生成完整资料（official_db.json / data / assets）。请查看 " + LogPath);
+        OfflineCompanyStateService.Invalidate();
         progress("离线连队资源已就绪");
         Log("READY");
+    }
+
+    /// <summary>解析可用的 Python 运行时；缺失时自动下载官方嵌入式运行时到 BFL 自有目录。</summary>
+    public static async Task<string> EnsurePythonAsync(Action<string> progress, CancellationToken ct = default)
+    {
+        var bundled = Path.Combine(OfflineCompanyPaths.RootDir, "runtime", "python.exe");
+        if (File.Exists(bundled)) return bundled;
+
+        var pyLauncher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "py.exe");
+        if (File.Exists(pyLauncher)) return pyLauncher;
+        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(dir.Trim(), "python.exe");
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        var runtimeDir = Path.Combine(OfflineCompanyPaths.RootDir, "runtime");
+        Directory.CreateDirectory(runtimeDir);
+        var zip = Path.Combine(runtimeDir, "python-embed.zip");
+        progress("首次使用：下载 Python 嵌入式运行时（约 11 MB）…");
+        using (var resp = await Http.GetAsync(PythonZipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+        {
+            resp.EnsureSuccessStatusCode();
+            await using var src = await resp.Content.ReadAsStreamAsync(ct);
+            await using var dst = new FileStream(zip, FileMode.Create, FileAccess.Write, FileShare.None);
+            await src.CopyToAsync(dst, ct);
+        }
+        ZipFile.ExtractToDirectory(zip, runtimeDir, overwriteFiles: true);
+        File.Delete(zip);
+        if (!File.Exists(bundled))
+            throw new InvalidOperationException("Python 嵌入式运行时解压失败：" + runtimeDir);
+        return bundled;
+    }
+
+    private static async Task RunPythonAsync(string python, string arguments, Action<string> progress, CancellationToken ct)
+    {
+        var psi = new ProcessStartInfo(python, arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            WorkingDirectory = OfflineCompanyPaths.RootDir,
+        };
+        using var proc = new Process { StartInfo = psi };
+        var errors = new StringBuilder();
+        proc.OutputDataReceived += (_, e) =>
+        {
+            if (string.IsNullOrWhiteSpace(e.Data)) return;
+            Log($"python: {e.Data.Trim()}");
+            progress(e.Data.Trim());
+        };
+        proc.ErrorDataReceived += (_, e) =>
+        {
+            if (string.IsNullOrWhiteSpace(e.Data)) return;
+            errors.AppendLine(e.Data.Trim());
+            Log($"python [ERR]: {e.Data.Trim()}");
+        };
+        proc.Start();
+        proc.BeginOutputReadLine();
+        proc.BeginErrorReadLine();
+        await proc.WaitForExitAsync(ct);
+        if (proc.ExitCode != 0)
+            throw new InvalidOperationException($"Python 处理失败（退出码 {proc.ExitCode}）：{errors.ToString().Trim()}");
     }
 
     private static async Task<string> EnsureFrostyAsync(string gameDir, Action<string> progress, CancellationToken ct)
@@ -145,7 +241,12 @@ public static class OfflineCompanySetupService
         var files = new (string Resource, string Relative)[]
         {
             ("BFL.OfflineCompany.names_zh.py", "names_zh.py"),
+            ("BFL.OfflineCompany.official_resolver.py", "official_resolver.py"),
+            ("BFL.OfflineCompany.catalog_state.py", "catalog_state.py"),
+            ("BFL.OfflineCompany.state_engine.py", "state_engine.py"),
+            ("BFL.OfflineCompany.derive_aux_catalog.py", "derive_aux_catalog.py"),
             ("BFL.OfflineCompany.scripts._CommonPaths.ps1", @"scripts\_CommonPaths.ps1"),
+            ("BFL.OfflineCompany.scripts.extract_ebx_names.ps1", @"scripts\extract_ebx_names.ps1"),
             ("BFL.OfflineCompany.scripts.export_set_previews.ps1", @"scripts\export_set_previews.ps1"),
             ("BFL.OfflineCompany.scripts.export_ui_icons.ps1", @"scripts\export_ui_icons.ps1"),
             ("BFL.OfflineCompany.scripts.extract_official_data.ps1", @"scripts\extract_official_data.ps1"),

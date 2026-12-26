@@ -20,7 +20,12 @@
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\Catalog.lua" LogicalName="BFL.OfflineCompany.Server.Catalog.lua" />
     <!-- 离线连队只读提取脚本与中文译名表（从玩家本机正版 BF5 提取，随 BFL 轻量分发） -->
     <EmbeddedResource Include="Resources\OfflineCompany\names_zh.py" LogicalName="BFL.OfflineCompany.names_zh.py" />
+    <EmbeddedResource Include="Resources\OfflineCompany\official_resolver.py" LogicalName="BFL.OfflineCompany.official_resolver.py" />
+    <EmbeddedResource Include="Resources\OfflineCompany\catalog_state.py" LogicalName="BFL.OfflineCompany.catalog_state.py" />
+    <EmbeddedResource Include="Resources\OfflineCompany\state_engine.py" LogicalName="BFL.OfflineCompany.state_engine.py" />
+    <EmbeddedResource Include="Resources\OfflineCompany\derive_aux_catalog.py" LogicalName="BFL.OfflineCompany.derive_aux_catalog.py" />
     <EmbeddedResource Include="Resources\OfflineCompany\scripts\_CommonPaths.ps1" LogicalName="BFL.OfflineCompany.scripts._CommonPaths.ps1" />
+    <EmbeddedResource Include="Resources\OfflineCompany\scripts\extract_ebx_names.ps1" LogicalName="BFL.OfflineCompany.scripts.extract_ebx_names.ps1" />
     <EmbeddedResource Include="Resources\OfflineCompany\scripts\export_set_previews.ps1" LogicalName="BFL.OfflineCompany.scripts.export_set_previews.ps1" />
     <EmbeddedResource Include="Resources\OfflineCompany\scripts\export_ui_icons.ps1" LogicalName="BFL.OfflineCompany.scripts.export_ui_icons.ps1" />
     <EmbeddedResource Include="Resources\OfflineCompany\scripts\extract_official_data.ps1" LogicalName="BFL.OfflineCompany.scripts.extract_official_data.ps1" />

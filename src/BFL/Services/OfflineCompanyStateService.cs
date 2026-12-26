@@ -1,6 +1,7 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -9,12 +10,11 @@ using BFL.Models;
 namespace BFL.Services;
 
 /// <summary>
-/// 只读访问本机「战地 5 离线连队」工作台的 /api/state 明文接口与素材目录。
-/// 不复制第三方文件、不修改工作台代码，仅按路径 + 内容签名缓存。
+/// BFL 自有离线连队只读状态：由 BFL 内置引擎从本机游戏资料与插件数据直接组装，
+/// 不依赖任何外部工作台目录，也不启动或连接本地 HTTP 服务。
 /// </summary>
 public static class OfflineCompanyStateService
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -35,31 +35,117 @@ public static class OfflineCompanyStateService
         }
     }
 
+    public static void Invalidate()
+    {
+        lock (Sync)
+        {
+            _cached = null;
+            _cacheSignature = null;
+            ImageCache.Clear();
+        }
+    }
+
     public static OfflineCompanyState? Load(bool force = false)
     {
         var appDir = OfflineCompanyPaths.RootDir;
-        var url = "http://127.0.0.1:18555/api/state";
+        if (!OfflineCompanySetupService.IsReady) return null;
+        var signature = ComputeSignature(appDir);
+        lock (Sync)
+        {
+            if (!force && _cached is not null && _cacheSignature == signature) return _cached;
+        }
         try
         {
-            var json = Http.GetStringAsync(url).GetAwaiter().GetResult();
-            var signature = $"{appDir}|{json.Length}|{json.GetHashCode():X8}";
+            var python = OfflineCompanySetupService.EnsurePythonAsync(_ => { }).GetAwaiter().GetResult();
+            var outJson = Path.Combine(appDir, "state_cache.json");
+            var psi = new ProcessStartInfo(python)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+                WorkingDirectory = appDir,
+            };
+            psi.ArgumentList.Add(Path.Combine(appDir, "state_engine.py"));
+            psi.ArgumentList.Add(outJson);
+            var env = psi.Environment;
+            env["BFL_OFFLINE_COMPANY_DIR"] = appDir;
+            var gameDir = OfflineCompanyPaths.ResolveGameDir();
+            if (!string.IsNullOrWhiteSpace(gameDir)) env["BFV_GAME_DIR"] = gameDir;
+            var frostyDir = OfflineCompanyPaths.ResolveFrostyDir();
+            if (!string.IsNullOrWhiteSpace(frostyDir)) env["BFV_FROSTY_DIR"] = frostyDir;
+            env["BFV_FROSTY_CFG"] = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Frosty", "manager_config.json");
+
+            using var proc = new Process { StartInfo = psi };
+            proc.Start();
+            var stdout = proc.StandardOutput.ReadToEndAsync();
+            var stderr = proc.StandardError.ReadToEndAsync();
+            if (!proc.WaitForExit(30000))
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                throw new TimeoutException("本地目录引擎超时（30 秒）");
+            }
+            if (proc.ExitCode != 0)
+                throw new InvalidOperationException("本地目录引擎失败：" + stderr.GetAwaiter().GetResult().Trim());
+            _ = stdout.GetAwaiter().GetResult();
+            var json = File.ReadAllText(outJson, Encoding.UTF8);
+            var state = JsonSerializer.Deserialize<OfflineCompanyState>(json, JsonOpts);
+            if (state is null) return null;
             lock (Sync)
             {
                 _appDirectory = appDir;
-                if (!force && _cached is not null && _cacheSignature == signature) return _cached;
-                var state = JsonSerializer.Deserialize<OfflineCompanyState>(json, JsonOpts);
-                if (state is not null)
-                {
-                    _cached = state;
-                    _cacheSignature = signature;
-                }
-                return state;
+                _cached = state;
+                _cacheSignature = signature;
             }
+            return state;
         }
-        catch
+        catch (Exception ex)
         {
+            try
+            {
+                Directory.CreateDirectory(LaunchService.LogDir);
+                File.AppendAllText(Path.Combine(LaunchService.LogDir, "offline-company-engine.log"),
+                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {ex}\n", Encoding.UTF8);
+            }
+            catch { }
             return null;
         }
+    }
+
+    private static string ComputeSignature(string appDir)
+    {
+        var sb = new StringBuilder();
+        var files = new[]
+        {
+            Path.Combine(appDir, "official_db.json"),
+            Path.Combine(appDir, "vehicle_structure.json"),
+            Path.Combine(appDir, "vehicle_exact_map.json"),
+            Path.Combine(appDir, "catalog_state.py"),
+            Path.Combine(appDir, "official_resolver.py"),
+            Path.Combine(appDir, "names_zh.py"),
+            Path.Combine(appDir, "data", "vehicles_catalog.json"),
+            Path.Combine(appDir, "data", "weapon_parts.json"),
+            Path.Combine(appDir, "data", "outfit_exact_map.json"),
+        };
+        foreach (var f in files)
+            sb.Append(File.Exists(f) ? $"{f}:{File.GetLastWriteTimeUtc(f).Ticks}:{new FileInfo(f).Length}|" : $"{f}:0|");
+        var assetsDir = Path.Combine(appDir, "assets");
+        if (Directory.Exists(assetsDir))
+            sb.Append($"assets:{Directory.GetLastWriteTimeUtc(assetsDir).Ticks}|");
+        var gameDir = OfflineCompanyPaths.ResolveGameDir();
+        if (!string.IsNullOrWhiteSpace(gameDir))
+        {
+            var dataDir = Path.Combine(gameDir, "plugins", "Tonga-Loadout", "data");
+            foreach (var name in new[] { "preset.txt", "mastery.txt", "status.txt", "company_catalog.json", "damage_log.txt" })
+            {
+                var f = Path.Combine(dataDir, name);
+                sb.Append(File.Exists(f) ? $"{name}:{File.GetLastWriteTimeUtc(f).Ticks}:{new FileInfo(f).Length}|" : $"{name}:0|");
+            }
+        }
+        return sb.ToString();
     }
 
     public static string? ResolveAssetPath(string? url)
@@ -177,8 +263,8 @@ public static class OfflineCompanyStateService
     }
 
     public static string DescribeUnavailable() =>
-        "未检测到本机「战地 5 离线连队」工作台服务（127.0.0.1:18555）。"
-        + "请先启动离线连队工作台，再点右上角「刷新」。BFL 只读取本机目录与预设，不复制其文件。";
+        "离线连队资源尚未就绪。请点「启动离线连队」，BFL 会自动从本机正版战地 5 提取所需资料与图标；"
+        + "完成后再点右上角「刷新」。";
 
     public static OfflineWeaponStats? PreviewStats(OfflineWeaponInfo? weapon, IReadOnlyList<string>? selectedTokens)
     {

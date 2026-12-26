@@ -1,5 +1,5 @@
-# Shared path resolution helper for BFV-Offline-Company (zero hardcoded user paths).
-# Resolution order: explicit param -> config.json -> env vars -> Frosty config / Steam VDF / Registry -> common defaults.
+# BFL 自有离线连队提取脚本公共路径解析（零硬编码用户路径、零外部工作台依赖）。
+# 优先级：显式参数 -> 环境变量 -> Frosty 配置 / Steam VDF / 注册表 -> 常见默认目录。
 
 function Get-BfvGameDirFromSteam {
     $steamPaths = New-Object System.Collections.Generic.List[string]
@@ -12,9 +12,7 @@ function Get-BfvGameDirFromSteam {
             $item = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
             foreach ($prop in @('SteamPath', 'InstallPath')) {
                 $val = $item.$prop
-                if ($val -and (Test-Path -LiteralPath $val)) {
-                    $steamPaths.Add($val)
-                }
+                if ($val -and (Test-Path -LiteralPath $val)) { $steamPaths.Add($val) }
             }
         } catch {}
     }
@@ -43,45 +41,25 @@ function Get-BfvGameDirFromSteam {
 
 function Get-BfvOfflineCompanyPaths {
     param(
-        [string]$RepoRoot,
+        [string]$RepoRoot = '',
         [string]$GameDir = '',
-        [string]$FrostyDir = '',
-        [string]$FrostyConfig = ''
+        [string]$FrostyDir = ''
     )
 
-    if (-not $RepoRoot) {
-        $RepoRoot = Split-Path -Parent $PSScriptRoot
-    }
-    $cfgPath = Join-Path $RepoRoot 'config.json'
-    $cfg = @{}
-    if (Test-Path -LiteralPath $cfgPath) {
-        try {
-            $parsed = Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
-            foreach ($p in $parsed.PSObject.Properties) { $cfg[$p.Name] = $p.Value }
-        } catch {}
+    # 脚本位于 BFL/OfflineCompany/scripts，上一级即 BFL 自有离线连队根目录
+    if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
+    if ($env:BFL_OFFLINE_COMPANY_DIR -and (Test-Path -LiteralPath $env:BFL_OFFLINE_COMPANY_DIR)) {
+        $RepoRoot = $env:BFL_OFFLINE_COMPANY_DIR
     }
 
-    # 1. Resolve FrostyConfig first (it often already knows exact Battlefield V GamePath!)
-    $resolvedFrostyCfg = $FrostyConfig
-    if (-not $resolvedFrostyCfg -and $cfg.ContainsKey('frostyConfigPath') -and $cfg['frostyConfigPath']) {
-        $resolvedFrostyCfg = [string]$cfg['frostyConfigPath']
-    }
-    if (-not $resolvedFrostyCfg -and $env:BFV_FROSTY_CFG) {
-        $resolvedFrostyCfg = $env:BFV_FROSTY_CFG
-    }
+    $resolvedFrostyCfg = $env:BFV_FROSTY_CFG
     if (-not $resolvedFrostyCfg) {
         $candCfg = Join-Path $env:LOCALAPPDATA 'Frosty\manager_config.json'
         if (Test-Path -LiteralPath $candCfg) { $resolvedFrostyCfg = $candCfg }
     }
 
-    # 2. Resolve Battlefield V GameDir
     $resolvedGame = $GameDir
-    if (-not $resolvedGame -and $cfg.ContainsKey('gameDir') -and $cfg['gameDir']) {
-        $resolvedGame = [string]$cfg['gameDir']
-    }
-    if (-not $resolvedGame -and $env:BFV_GAME_DIR) {
-        $resolvedGame = $env:BFV_GAME_DIR
-    }
+    if (-not $resolvedGame -and $env:BFV_GAME_DIR) { $resolvedGame = $env:BFV_GAME_DIR }
     if (-not $resolvedGame -and $resolvedFrostyCfg -and (Test-Path -LiteralPath $resolvedFrostyCfg)) {
         try {
             $fc = Get-Content -LiteralPath $resolvedFrostyCfg -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -89,9 +67,7 @@ function Get-BfvOfflineCompanyPaths {
             if ($gp -and (Test-Path -LiteralPath (Join-Path $gp 'bfv.exe'))) { $resolvedGame = [string]$gp }
         } catch {}
     }
-    if (-not $resolvedGame) {
-        $resolvedGame = Get-BfvGameDirFromSteam
-    }
+    if (-not $resolvedGame) { $resolvedGame = Get-BfvGameDirFromSteam }
     if (-not $resolvedGame) {
         foreach ($reg in @('HKLM:\SOFTWARE\WOW6432Node\EA Games\Battlefield V', 'HKLM:\SOFTWARE\EA Games\Battlefield V')) {
             try {
@@ -101,34 +77,22 @@ function Get-BfvOfflineCompanyPaths {
         }
     }
     if (-not $resolvedGame) {
-        foreach ($cand in @(
-            'C:\Program Files (x86)\Steam\steamapps\common\Battlefield V',
-            'C:\Program Files\EA Games\Battlefield V'
-        )) {
+        foreach ($cand in @('C:\Program Files (x86)\Steam\steamapps\common\Battlefield V', 'C:\Program Files\EA Games\Battlefield V')) {
             if (Test-Path -LiteralPath (Join-Path $cand 'bfv.exe')) { $resolvedGame = $cand; break }
         }
     }
 
-    # 3. Resolve FrostyModManager directory (containing FrostySdk.dll)
     $resolvedFrosty = $FrostyDir
-    if (-not $resolvedFrosty -and $cfg.ContainsKey('frostyDir') -and $cfg['frostyDir']) {
-        $resolvedFrosty = [string]$cfg['frostyDir']
-    }
-    if (-not $resolvedFrosty -and $env:BFV_FROSTY_DIR) {
-        $resolvedFrosty = $env:BFV_FROSTY_DIR
-    }
+    if (-not $resolvedFrosty -and $env:BFV_FROSTY_DIR) { $resolvedFrosty = $env:BFV_FROSTY_DIR }
     if (-not $resolvedFrosty) {
         $fmmCands = @(
+            (Join-Path $RepoRoot 'frosty'),
             (Join-Path $env:LOCALAPPDATA 'BFV-Mod-Kit-V2\FrostyModManager'),
-            (Join-Path $RepoRoot 'FrostyModManager'),
             (Join-Path $env:LOCALAPPDATA 'FrostyModManager'),
             'C:\FrostyModManager'
         )
         foreach ($c in $fmmCands) {
-            if ($c -and (Test-Path -LiteralPath (Join-Path $c 'FrostySdk.dll'))) {
-                $resolvedFrosty = $c
-                break
-            }
+            if ($c -and (Test-Path -LiteralPath (Join-Path $c 'FrostySdk.dll'))) { $resolvedFrosty = $c; break }
         }
     }
     if (-not $resolvedFrostyCfg -and $resolvedFrosty) {
@@ -137,40 +101,14 @@ function Get-BfvOfflineCompanyPaths {
         else { $resolvedFrostyCfg = Join-Path $env:LOCALAPPDATA 'Frosty\manager_config.json' }
     }
 
-    # 4. Resolve Browser executable for desktop --app mode (Edge -> Chrome -> system default)
-    $resolvedBrowser = ''
-    if ($cfg.ContainsKey('browserExe') -and $cfg['browserExe'] -and (Test-Path -LiteralPath $cfg['browserExe'])) {
-        $resolvedBrowser = [string]$cfg['browserExe']
-    }
-    if (-not $resolvedBrowser) {
-        $pf86 = [Environment]::GetFolderPath('ProgramFilesX86')
-        $pf64 = [Environment]::GetFolderPath('ProgramFiles')
-        foreach ($b in @(
-            (Join-Path $pf86 'Microsoft\Edge\Application\msedge.exe'),
-            (Join-Path $pf64 'Microsoft\Edge\Application\msedge.exe'),
-            (Join-Path $pf64 'Google\Chrome\Application\chrome.exe'),
-            (Join-Path $pf86 'Google\Chrome\Application\chrome.exe')
-        )) {
-            if ($b -and (Test-Path -LiteralPath $b)) { $resolvedBrowser = $b; break }
-        }
-    }
-
-    $port = 18555
-    if ($cfg.ContainsKey('port') -and $cfg['port']) {
-        try { $port = [int]$cfg['port'] } catch {}
-    }
-
     return [ordered]@{
         RepoRoot      = $RepoRoot
-        AppDir        = (Join-Path $RepoRoot 'app')
+        AppDir        = $RepoRoot
         ScriptsDir    = (Join-Path $RepoRoot 'scripts')
-        AssetsDir     = (Join-Path $RepoRoot 'app\assets')
-        ConfigPath    = $cfgPath
+        AssetsDir     = (Join-Path $RepoRoot 'assets')
         GameDir       = $resolvedGame
         FrostyDir     = $resolvedFrosty
         FrostyConfig  = $resolvedFrostyCfg
         FrostyModsDir = $(if ($resolvedFrosty) { Join-Path $resolvedFrosty 'Mods\bfv' } else { '' })
-        BrowserExe    = $resolvedBrowser
-        Port          = $port
     }
 }
