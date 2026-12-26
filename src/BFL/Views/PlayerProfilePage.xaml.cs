@@ -59,13 +59,17 @@ public sealed partial class PlayerProfilePage : UserControl
         SourcePath.Text = identity is null
             ? "未从本机存档读取到玩家 ID"
             : $"玩家 ID：{identity.Name} · {PlayerIdentityService.DescribeSource(identity)}";
-        // 玩家 ID 与存档路径只在「玩家信息」分区展示，其余分区由各自顶栏呈现操作。
-        var bf5Ready = _family != GameFamily.BF5 || OfflineCompanySetupService.IsReady;
-        HeaderCard.Visibility = _section == "玩家信息" && bf5Ready ? Visibility.Visible : Visibility.Collapsed;
-        OpenDirButton.Visibility = identity is null ? Visibility.Collapsed : Visibility.Visible;
-        ExportButton.Visibility = _family == GameFamily.BF5 && bf5Ready ? Visibility.Visible : Visibility.Collapsed;
-        StartOfflineCompanyButton.Visibility = Visibility.Collapsed;
-        GoVersionSelectButton.Visibility = Visibility.Visible;
+        var isBf5 = _family == GameFamily.BF5;
+        var bf5Ready = isBf5 && OfflineCompanySetupService.IsReady;
+        // BF5 下标题栏在所有分区常驻，作为离线连队部署/自检/删除的统一入口
+        HeaderCard.Visibility = isBf5 || _section == "玩家信息" ? Visibility.Visible : Visibility.Collapsed;
+        DeployButton.Visibility = isBf5 && !bf5Ready ? Visibility.Visible : Visibility.Collapsed;
+        UninstallButton.Visibility = bf5Ready ? Visibility.Visible : Visibility.Collapsed;
+        HealthText.Visibility = Visibility.Collapsed;
+        RefreshButton.Visibility = isBf5 ? Visibility.Collapsed : Visibility.Visible;
+        OpenDirButton.Visibility = isBf5 ? Visibility.Collapsed : (identity is null ? Visibility.Collapsed : Visibility.Visible);
+        ExportButton.Visibility = isBf5 ? Visibility.Collapsed : Visibility.Visible;
+        GoVersionSelectButton.Visibility = isBf5 ? Visibility.Collapsed : Visibility.Visible;
         SetupStatusText.Visibility = Visibility.Collapsed;
 
         if (_family == GameFamily.BF5)
@@ -143,15 +147,19 @@ public sealed partial class PlayerProfilePage : UserControl
     {
         if (!OfflineCompanySetupService.IsReady)
         {
+            SourcePath.Text = "尚未部署 · 点右侧「部署离线连队」，BFL 会自动从本机正版战地 5 提取所需资源";
             EmptyCard.Visibility = Visibility.Visible;
             SectionHost.Visibility = Visibility.Collapsed;
-            EmptyTitle.Text = "启动离线连队";
-            EmptyHint.Text = "点一下，BFL 会自动准备 Frosty SDK、安装游戏内插件，"
+            EmptyTitle.Text = "离线连队尚未部署";
+            EmptyHint.Text = "点击上方「部署离线连队」后，BFL 会自动准备 Frosty SDK、安装游戏内插件，"
                 + "并从本机正版战地 5 只读提取官方资料与图标。全程不修改游戏文件；首次约需 1~2 分钟。";
-            StartOfflineCompanyButton.Visibility = Visibility.Visible;
-            GoVersionSelectButton.Visibility = Visibility.Collapsed;
             return;
         }
+
+        var health = OfflineCompanySetupService.CheckHealth();
+        HealthText.Text = health.Summary;
+        HealthText.ToolTip = health.Detail;
+        HealthText.Visibility = Visibility.Visible;
 
         var dir = Bf5ArchiveService.ResolveDataDirectory(_profile);
         _snapshot = Bf5ArchiveService.Load(dir, _profile.BaseDirectory);
@@ -211,11 +219,12 @@ public sealed partial class PlayerProfilePage : UserControl
         return view;
     }
 
-    private async void StartOfflineCompany_Click(object sender, RoutedEventArgs e)
+    private async void DeployOfflineCompany_Click(object sender, RoutedEventArgs e)
     {
-        StartOfflineCompanyButton.IsEnabled = false;
+        DeployButton.IsEnabled = false;
+        UninstallButton.IsEnabled = false;
         SetupStatusText.Visibility = Visibility.Visible;
-        SetupStatusText.Text = "准备中…";
+        SetupStatusText.Text = "正在部署离线连队…";
         try
         {
             await OfflineCompanySetupService.PrepareAsync(msg =>
@@ -224,13 +233,36 @@ public sealed partial class PlayerProfilePage : UserControl
         }
         catch (Exception ex)
         {
-            SetupStatusText.Text = "初始化未完成：" + ex.Message;
-            MessageBox.Show(ex.Message, "离线连队初始化", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SetupStatusText.Text = "部署未完成：" + ex.Message;
+            MessageBox.Show(ex.Message, "部署离线连队", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
-            StartOfflineCompanyButton.IsEnabled = true;
+            DeployButton.IsEnabled = true;
+            UninstallButton.IsEnabled = true;
         }
+    }
+
+    private void UninstallOfflineCompany_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(
+            "确定删除 BFL 离线连队吗？\n\n将清除 G:\\BFL_Beta\\OfflineCompany 中的资料与图标，并卸载游戏内 Tonga-Loadout 插件；"
+            + "玩家档案数据（mastery / preset 等）会保留，之后可重新部署。",
+            "删除离线连队", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        DeployButton.IsEnabled = false;
+        UninstallButton.IsEnabled = false;
+        var (ok, message) = OfflineCompanySetupService.Uninstall();
+        Reload();
+        if (!ok)
+        {
+            SetupStatusText.Visibility = Visibility.Visible;
+            SetupStatusText.Text = "删除失败：" + message;
+            MessageBox.Show(message, "删除离线连队", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        DeployButton.IsEnabled = true;
+        UninstallButton.IsEnabled = true;
     }
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => Reload();

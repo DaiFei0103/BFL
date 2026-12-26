@@ -14,6 +14,8 @@ public static class Bf5OfficialCatalogService
 {
     private static readonly ConcurrentDictionary<string, OfficialCatalog> Cache = new(StringComparer.OrdinalIgnoreCase);
 
+    public static void ClearCache() => Cache.Clear();
+
     public static OfficialCatalog? Resolve(GameProfile profile, string? dataDirectory = null)
     {
         var path = Path.Combine(OfflineCompanyPaths.CatalogDir, "official_db.json");

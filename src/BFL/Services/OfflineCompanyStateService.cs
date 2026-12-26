@@ -263,8 +263,8 @@ public static class OfflineCompanyStateService
     }
 
     public static string DescribeUnavailable() =>
-        "离线连队资源尚未就绪。请点「启动离线连队」，BFL 会自动从本机正版战地 5 提取所需资料与图标；"
-        + "完成后再点右上角「刷新」。";
+        "离线连队尚未部署或功能检测未通过。请点击上方「战地 5 · 离线连队档案」栏的「部署离线连队」，"
+        + "BFL 会自动从本机正版战地 5 提取所需资料与图标。";
 
     public static OfflineWeaponStats? PreviewStats(OfflineWeaponInfo? weapon, IReadOnlyList<string>? selectedTokens)
     {

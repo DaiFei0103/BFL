@@ -143,9 +143,6 @@ public sealed partial class ArchiveInfantryView : UserControl
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改", "本机离线连队目录只读探测");
         ArchiveUi.AddEmpty(Root, "离线连队尚未就绪", OfflineCompanyStateService.DescribeUnavailable());
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(LoadoutUi.ActionButton("重新连接", true, () => Bind(_profile, _playerName, null)));
-        Root.Children.Add(row);
     }
 
     private void RenderAll()

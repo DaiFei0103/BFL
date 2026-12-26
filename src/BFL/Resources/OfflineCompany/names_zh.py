@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """战地5 离线连队：阵营、兵种、武器、瞄具、皮肤、衣物、载具与地图中文译名映射。"""
 
+from __future__ import annotations
+
 import re
 
 FACTION_ZH = {

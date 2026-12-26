@@ -8,3 +8,5 @@ artifacts/
 # 离线连队由本机游戏提取/生成的资料与图片，不随 BFL 仓库分发
 /OfflineCompany/
 /Logs/
+# 根目录单文件 exe 为本地构建产物，不随源码分发
+/BFL.exe

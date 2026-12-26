@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using BFL.Models;
 
@@ -46,6 +47,113 @@ public static class OfflineCompanySetupService
                    File.Exists(Path.Combine(root, "data", "vehicles_catalog.json")) &&
                    File.Exists(Path.Combine(root, "data", "weapon_parts.json")) &&
                    Directory.Exists(Path.Combine(root, "assets"));
+        }
+    }
+
+    /// <summary>离线连队功能自检结果：摘要直接展示，明细放在 ToolTip。</summary>
+    public sealed record OfflineCompanyHealth(bool Healthy, string Summary, string Detail);
+
+    /// <summary>检查离线连队的资料、图标、运行时、状态引擎与游戏插件是否全部正常。</summary>
+    public static OfflineCompanyHealth CheckHealth()
+    {
+        var issues = new List<string>();
+        var root = OfflineCompanyPaths.RootDir;
+        if (!IsReady) issues.Add("官方资料或目录引擎缺失");
+
+        var assetsDir = Path.Combine(root, "assets");
+        var iconCount = Directory.Exists(assetsDir) ? Directory.GetFiles(assetsDir).Length : 0;
+        if (iconCount < 100) issues.Add($"图标资源不足（{iconCount} 个）");
+
+        if (!IsUsablePython(Path.Combine(root, "runtime", "python.exe")) && FindUsableSystemPython() is null)
+            issues.Add("缺少 Python 3.10+ 运行时");
+
+        var gameDir = OfflineCompanyPaths.ResolveGameDir();
+        if (gameDir is null)
+        {
+            issues.Add("未找到正版战地 5 安装目录");
+        }
+        else
+        {
+            var pluginDir = Path.Combine(gameDir, "plugins", "Tonga-Loadout");
+            foreach (var rel in new[] { "plugin.json", @"Server\init.lua", @"Server\Catalog.lua" })
+                if (!File.Exists(Path.Combine(pluginDir, rel))) issues.Add($"插件缺少 {rel}");
+            var modlist = Path.Combine(gameDir, "plugins", "modlist.txt");
+            var enabled = File.Exists(modlist) && File.ReadAllLines(modlist)
+                .Any(l => string.Equals(l.Trim(), "Tonga-Loadout", StringComparison.OrdinalIgnoreCase));
+            if (!enabled) issues.Add("modlist.txt 未启用 Tonga-Loadout");
+        }
+
+        var cachePath = Path.Combine(root, "state_cache.json");
+        var counts = ReadStateCounts(cachePath);
+        if (counts is null) issues.Add("状态引擎尚未产出状态缓存");
+
+        var summary = issues.Count == 0
+            ? "功能正常" + (counts is null ? "" : $" · {counts}")
+            : "功能异常";
+        var detail = issues.Count == 0
+            ? $"离线连队全部功能就绪：{counts}；图标 {iconCount} 个；游戏插件已安装并启用。"
+            : string.Join("\n", issues);
+        return new OfflineCompanyHealth(issues.Count == 0, summary, detail);
+    }
+
+    private static string? ReadStateCounts(string path)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+            var root = doc.RootElement;
+            int kits = root.TryGetProperty("kits", out var k) ? k.GetArrayLength() : 0;
+            int weapons = root.TryGetProperty("weaponsCatalog", out var w) ? w.EnumerateObject().Count() : 0;
+            int chars = root.TryGetProperty("characters", out var c) ? c.EnumerateObject().Count() : 0;
+            int vehicles = root.TryGetProperty("vehicles", out var v) ? v.GetArrayLength() : 0;
+            return $"{kits} 兵种 / {weapons} 武器 / {chars} 角色 / {vehicles} 载具";
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>卸载离线连队：删除 BFL 自有 OfflineCompany 目录与游戏内插件，保留玩家档案数据。</summary>
+    public static (bool Ok, string Message) Uninstall()
+    {
+        try
+        {
+            var gameDir = OfflineCompanyPaths.ResolveGameDir();
+            if (gameDir is not null)
+            {
+                var pluginDir = Path.Combine(gameDir, "plugins", "Tonga-Loadout");
+                foreach (var rel in new[] { "plugin.json", @"Server\init.lua", @"Server\Catalog.lua" })
+                {
+                    var f = Path.Combine(pluginDir, rel);
+                    if (File.Exists(f)) File.Delete(f);
+                }
+                var serverDir = Path.Combine(pluginDir, "Server");
+                if (Directory.Exists(serverDir) && !Directory.EnumerateFileSystemEntries(serverDir).Any())
+                    Directory.Delete(serverDir);
+
+                var modlist = Path.Combine(gameDir, "plugins", "modlist.txt");
+                if (File.Exists(modlist))
+                {
+                    var lines = File.ReadAllLines(modlist)
+                        .Where(l => !string.Equals(l.Trim(), "Tonga-Loadout", StringComparison.OrdinalIgnoreCase))
+                        .ToArray();
+                    File.WriteAllText(modlist,
+                        lines.Length > 0 ? string.Join("\n", lines).TrimEnd() + "\n" : string.Empty,
+                        new UTF8Encoding(false));
+                }
+            }
+            var root = OfflineCompanyPaths.RootDir;
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+            OfflineCompanyStateService.Invalidate();
+            Bf5OfficialCatalogService.ClearCache();
+            Log("UNINSTALLED");
+            return (true, "离线连队已卸载，玩家档案数据（mastery / preset 等）未改动");
+        }
+        catch (Exception ex)
+        {
+            Log("UNINSTALL FAILED: " + ex);
+            return (false, ex.Message);
         }
     }
 
@@ -95,24 +203,19 @@ public static class OfflineCompanySetupService
         Log("READY");
     }
 
-    /// <summary>解析可用的 Python 运行时；缺失时自动下载官方嵌入式运行时到 BFL 自有目录。</summary>
+    /// <summary>解析可用的 Python 运行时（要求 ≥3.9）；缺失或版本过低时自动下载官方嵌入式运行时到 BFL 自有目录。</summary>
     public static async Task<string> EnsurePythonAsync(Action<string> progress, CancellationToken ct = default)
     {
-        var bundled = Path.Combine(OfflineCompanyPaths.RootDir, "runtime", "python.exe");
-        if (File.Exists(bundled)) return bundled;
-
-        var pyLauncher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "py.exe");
-        if (File.Exists(pyLauncher)) return pyLauncher;
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = Path.Combine(dir.Trim(), "python.exe");
-            if (File.Exists(candidate)) return candidate;
-        }
-
         var runtimeDir = Path.Combine(OfflineCompanyPaths.RootDir, "runtime");
+        var bundled = Path.Combine(runtimeDir, "python.exe");
+        if (IsUsablePython(bundled)) return bundled;
+
+        var system = FindUsableSystemPython();
+        if (system is not null) return system;
+
         Directory.CreateDirectory(runtimeDir);
         var zip = Path.Combine(runtimeDir, "python-embed.zip");
-        progress("首次使用：下载 Python 嵌入式运行时（约 11 MB）…");
+        progress("准备 Python 3.11 嵌入式运行时（约 11 MB）…");
         using (var resp = await Http.GetAsync(PythonZipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
         {
             resp.EnsureSuccessStatusCode();
@@ -122,9 +225,50 @@ public static class OfflineCompanySetupService
         }
         ZipFile.ExtractToDirectory(zip, runtimeDir, overwriteFiles: true);
         File.Delete(zip);
-        if (!File.Exists(bundled))
-            throw new InvalidOperationException("Python 嵌入式运行时解压失败：" + runtimeDir);
+        if (!IsUsablePython(bundled))
+            throw new InvalidOperationException("Python 嵌入式运行时解压失败或版本过低：" + runtimeDir);
         return bundled;
+    }
+
+    private static string? FindUsableSystemPython()
+    {
+        var candidates = new List<string>();
+        var pyLauncher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "py.exe");
+        if (File.Exists(pyLauncher)) candidates.Add(pyLauncher);
+        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(dir.Trim(), "python.exe");
+            if (File.Exists(candidate)) candidates.Add(candidate);
+        }
+        return candidates.FirstOrDefault(IsUsablePython);
+    }
+
+    /// <summary>实际启动解释器验证版本，避免系统 PATH 中的 Python 3.8 等旧版本导致注解语法报错。</summary>
+    private static bool IsUsablePython(string path)
+    {
+        if (!File.Exists(path)) return false;
+        try
+        {
+            var psi = new ProcessStartInfo(path,
+                "-c \"import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+            };
+            using var proc = Process.Start(psi);
+            if (proc is null) return false;
+            if (!proc.WaitForExit(5000))
+            {
+                proc.Kill(entireProcessTree: true);
+                return false;
+            }
+            return proc.ExitCode == 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static async Task RunPythonAsync(string python, string arguments, Action<string> progress, CancellationToken ct)
