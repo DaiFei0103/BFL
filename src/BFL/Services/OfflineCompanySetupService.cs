@@ -61,7 +61,9 @@ public static class OfflineCompanySetupService
         if (!IsReady) issues.Add("官方资料或目录引擎缺失");
 
         var assetsDir = Path.Combine(root, "assets");
-        var iconCount = Directory.Exists(assetsDir) ? Directory.GetFiles(assetsDir).Length : 0;
+        var iconCount = Directory.Exists(assetsDir)
+            ? Directory.GetFiles(assetsDir, "*", SearchOption.AllDirectories).Length
+            : 0;
         if (iconCount < 100) issues.Add($"图标资源不足（{iconCount} 个）");
 
         if (!IsUsablePython(Path.Combine(root, "runtime", "python.exe")) && FindUsableSystemPython() is null)
@@ -87,9 +89,7 @@ public static class OfflineCompanySetupService
         var counts = ReadStateCounts(cachePath);
         if (counts is null) issues.Add("状态引擎尚未产出状态缓存");
 
-        var summary = issues.Count == 0
-            ? "功能正常" + (counts is null ? "" : $" · {counts}")
-            : "功能异常";
+        var summary = issues.Count == 0 ? "功能正常" : "功能异常";
         var detail = issues.Count == 0
             ? $"离线连队全部功能就绪：{counts}；图标 {iconCount} 个；游戏插件已安装并启用。"
             : string.Join("\n", issues);
