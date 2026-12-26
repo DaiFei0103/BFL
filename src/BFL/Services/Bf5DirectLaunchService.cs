@@ -9,7 +9,7 @@ namespace BFL.Services;
 /// <summary>
 /// BF5 离线「一键直启 + 自动主持」：点一次 BFL「启动游戏」后，BFL 在后台完成：
 /// 1) 找到或拉起 DISPATCH（新版 Tonga 启动器）；
-/// 2) 激活 DISPATCH 窗口 → 回到主页 → 截屏定位绿色启动按钮并点击（失败自动重试）；
+/// 2) 激活 DISPATCH 窗口 → 截屏定位绿色主按钮，用窗口消息（PostMessage）直接投递点击，最多 2 次；
 /// 3) 等 bfv.exe 出现 → 等 Tonga 控制通道 127.0.0.1:11790 就绪 → 建立唯一长连接；
 /// 4) 等游戏到主菜单 → 下发已保存的 BF5 规则（若有）→ 发送 server 消息自动开局；
 /// 5) 等 clientstate 进入对局后返回。
@@ -26,6 +26,24 @@ public static class Bf5DirectLaunchService
     private const string DefaultMode = "Breakthrough0";
 
     public static LaunchResult Launch(GameProfile profile, IProgress<string>? progress = null)
+    {
+        // DISPATCH 窗口是每显示器 DPI 感知的（150% 缩放下逻辑 1280×780、物理 1920×1170）。
+        // 启动线程切到 Per-Monitor V2，保证截屏、GetClientRect 与 PostMessage 坐标统一为物理像素。
+        var previous = SetThreadDpiAwarenessContext(DpiAwarenessPerMonitorV2);
+        try
+        {
+            return LaunchCore(profile, progress);
+        }
+        finally
+        {
+            if (previous != IntPtr.Zero)
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+    }
+
+    private static LaunchResult LaunchCore(GameProfile profile, IProgress<string>? progress)
     {
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var logPath = Path.Combine(LaunchService.LogDir, $"bf5direct-{stamp}.log");
@@ -88,59 +106,12 @@ public static class Bf5DirectLaunchService
             }
             Log($"DISPATCH 窗口句柄 0x{hwnd.ToInt64():X}");
 
-            // 5. 主页绿色启动按钮
+            // 5. 主页绿色主按钮：窗口消息点击，最多 2 次（绝不循环重启 DISPATCH）
             Stage("正在通过 DISPATCH 启动游戏…");
-            bool TryTrigger(IntPtr window, int firstAttempt)
+            if (!TryTriggerLaunch(hwnd, gameExe, dispatchLog, Log, Stage, out var triggerError))
             {
-                for (var attempt = firstAttempt; attempt < firstAttempt + 4; attempt++)
-                {
-                    var before = dispatchLog is null ? -1 : FileLength(dispatchLog);
-                    TryGoHome(window, Log);
-                    if (!TryClickGreenButton(window, Log, out var detail))
-                    {
-                        Log($"第 {attempt} 次未点到绿色启动按钮：{detail}");
-                        Thread.Sleep(1200);
-                        continue;
-                    }
-                    Log($"第 {attempt} 次点击绿色启动按钮：{detail}");
-                    var clickedAt = Environment.TickCount64;
-                    while (Environment.TickCount64 - clickedAt < 8000)
-                    {
-                        Thread.Sleep(400);
-                        if (FindGameProcesses(gameExe).Count > 0)
-                        {
-                            return true;
-                        }
-                        if (dispatchLog is not null && before >= 0 && LogHasNew(dispatchLog, before, "launching"))
-                        {
-                            return true;
-                        }
-                    }
-                    Log("点击后 8 秒内未见启动迹象，准备重试。");
-                }
-                return false;
-            }
-
-            var triggered = TryTrigger(hwnd, 1);
-            if (!triggered)
-            {
-                // DISPATCH 退出游戏后偶发停留在旧的「客户端模式」页面：按钮仍在但点击无响应 → 重启 DISPATCH 再来一轮
-                Log("多次点击无反应，尝试重启 DISPATCH 后重试…");
-                Stage("重启 DISPATCH 后重试…");
-                KillDispatchWindowProcess(hwnd, Log);
-                Thread.Sleep(1200);
-                hwnd = EnsureDispatchWindow(dispatchExe, Log, out winError);
-                if (hwnd == IntPtr.Zero)
-                {
-                    Log($"重启后 DISPATCH 窗口不可用：{winError}");
-                    return Fail($"重启 DISPATCH 后窗口未能就绪：{winError}", logPath, lines);
-                }
-                Log($"重启后 DISPATCH 窗口句柄 0x{hwnd.ToInt64():X}");
-                triggered = TryTrigger(hwnd, 5);
-            }
-            if (!triggered)
-            {
-                return Fail("未能触发 DISPATCH 启动游戏（多次点击绿色按钮均无反应）：请确认 DISPATCH 已登录且停在主页", logPath, lines);
+                Log($"未能触发启动：{triggerError}");
+                return Fail(triggerError, logPath, lines);
             }
 
             // 6. 等 bfv.exe 出现
@@ -344,7 +315,7 @@ public static class Bf5DirectLaunchService
             hwnd = FindDispatchWindow();
             if (hwnd != IntPtr.Zero)
             {
-                // 新拉起时多等一会儿让 WebView2 完成首屏渲染
+                // 新拉起时多等一会儿让界面完成首屏绘制
                 Thread.Sleep(alreadyRunning ? 600 : 2500);
                 return hwnd;
             }
@@ -352,30 +323,6 @@ public static class Bf5DirectLaunchService
         }
         error = $"等待 DISPATCH 主窗口超时（{timeoutSeconds} 秒）";
         return IntPtr.Zero;
-    }
-
-    /// <summary>结束指定窗口所属的 DISPATCH 进程树（仅当该进程确为 Dispatch.exe 时）。</summary>
-    private static void KillDispatchWindowProcess(IntPtr hwnd, Action<string> log)
-    {
-        try
-        {
-            GetWindowThreadProcessId(hwnd, out var pid);
-            if (pid == 0)
-            {
-                return;
-            }
-            using var proc = Process.GetProcessById((int)pid);
-            if (!string.Equals(proc.ProcessName, "Dispatch", StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-            proc.Kill(entireProcessTree: true);
-            log($"已结束无响应的 DISPATCH 进程（PID {pid}）");
-        }
-        catch (Exception ex)
-        {
-            log($"结束 DISPATCH 进程失败：{ex.Message}");
-        }
     }
 
     private static IntPtr FindDispatchWindow()
@@ -428,43 +375,108 @@ public static class Bf5DirectLaunchService
         return best;
     }
 
-    /// <summary>把 DISPATCH 窗口置前并临时置顶，保证截屏与鼠标点击落在它上面。</summary>
+    /// <summary>
+    /// 把 DISPATCH 窗口临时置顶并切到前台，保证截屏不被遮挡且窗口消息点击被界面接受。
+    /// 实测 DISPATCH 只响应前台状态下的点击；AttachThreadInput/keybd_event 组合在这里反而抢不到前台，
+    /// 因此只用 SetWindowPos(topmost) + SetForegroundWindow，并在失败时补一次 BringWindowToTop。
+    /// </summary>
     private static void ActivateWindow(IntPtr hwnd)
     {
-        var fg = GetForegroundWindow();
-        var curTid = GetCurrentThreadId();
-        var fgTid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out _) : 0;
-        var tgtTid = GetWindowThreadProcessId(hwnd, out _);
-        if (fgTid != 0 && fgTid != curTid)
+        if (IsIconic(hwnd))
         {
-            AttachThreadInput(curTid, fgTid, true);
+            ShowWindow(hwnd, SwRestore);
         }
-        if (tgtTid != 0 && tgtTid != curTid)
-        {
-            AttachThreadInput(curTid, tgtTid, true);
-        }
-        keybd_event(VkMenu, 0, 0, UIntPtr.Zero);
-        keybd_event(VkMenu, 0, KeyEventKeyUp, UIntPtr.Zero);
-        ShowWindow(hwnd, SwRestore);
         SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
-        BringWindowToTop(hwnd);
-        SetForegroundWindow(hwnd);
-        SetFocus(hwnd);
-        Thread.Sleep(350);
-        if (fgTid != 0 && fgTid != curTid)
+        if (GetForegroundWindow() != hwnd)
         {
-            AttachThreadInput(curTid, fgTid, false);
+            SetForegroundWindow(hwnd);
+            Thread.Sleep(220);
+            if (GetForegroundWindow() != hwnd)
+            {
+                BringWindowToTop(hwnd);
+                SetForegroundWindow(hwnd);
+            }
         }
-        if (tgtTid != 0 && tgtTid != curTid)
-        {
-            AttachThreadInput(curTid, tgtTid, false);
-        }
+        Thread.Sleep(320);
     }
 
     private static void UntopWindow(IntPtr hwnd) =>
         SetWindowPos(hwnd, HwndNotTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
 
-    /// <summary>点击顶部导航「主页」（相对客户区约 62.8% × 3.8%，按 1920×1170 实测），无论当前停在哪个页面都先回到有绿色启动按钮的首页。</summary>
+    /// <summary>
+    /// 触发 DISPATCH 启动游戏：截屏定位绿色主按钮，用窗口消息直接投递点击，最多 3 次。
+    /// DISPATCH 的启动是两步状态机：若停在产品入口（绿色「游玩 TONGA」），点一次只进入客户端模式
+    /// （日志出现 "TONGA: enter client mode"），页面切换动画结束后再点绿色「启动游戏」才真正拉起 bfv.exe；
+    /// 刚启动或刚切页时界面可能尚未接受点击，因此允许再补点一次。最多 3 次，绝不重启 DISPATCH 循环重试。
+    /// </summary>
+    private static bool TryTriggerLaunch(IntPtr hwnd, string gameExe, string? dispatchLog,
+        Action<string> log, Action<string> stage, out string error)
+    {
+        error = string.Empty;
+        var lastDetail = "点击无响应";
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            var before = dispatchLog is null ? -1 : FileLength(dispatchLog);
+            var found = TryClickGreenButton(hwnd, log, out var detail);
+            if (!found)
+            {
+                lastDetail = detail;
+                log($"第 {attempt} 次未找到绿色按钮：{detail}");
+                if (attempt == 1)
+                {
+                    // 可能停在别的页面：用窗口消息点一下顶部「主页」导航后重新定位
+                    TryGoHome(hwnd, log);
+                    found = TryClickGreenButton(hwnd, log, out detail);
+                    if (!found)
+                    {
+                        lastDetail = detail;
+                        log($"回到主页后仍未找到绿色按钮：{detail}");
+                    }
+                }
+                if (!found)
+                {
+                    Thread.Sleep(800);
+                    continue;
+                }
+            }
+            stage($"正在触发游戏启动（第 {attempt} 次点击）…");
+            log($"第 {attempt} 次点击绿色按钮：{detail}");
+            var clickedAt = Environment.TickCount64;
+            var modeSwitch = false;
+            while (Environment.TickCount64 - clickedAt < 8000)
+            {
+                Thread.Sleep(300);
+                if (FindGameProcesses(gameExe).Count > 0)
+                {
+                    return true;
+                }
+                if (dispatchLog is not null && before >= 0)
+                {
+                    if (LogHasNew(dispatchLog, before, "launching"))
+                    {
+                        return true;
+                    }
+                    if (!modeSwitch && LogHasNew(dispatchLog, before, "enter client mode"))
+                    {
+                        modeSwitch = true;
+                        // 等页面切换动画与按钮激活完成再点「启动游戏」，过早点击会被界面忽略
+                        Thread.Sleep(2500);
+                        break;
+                    }
+                }
+            }
+            if (modeSwitch)
+            {
+                log("已进入 TONGA 客户端模式，等待页面切换完成后继续点击绿色「启动游戏」按钮。");
+                continue;
+            }
+            log($"第 {attempt} 次点击后 8 秒内未见启动迹象。");
+        }
+        error = $"未能触发 DISPATCH 启动游戏（最多尝试 3 次，{lastDetail}）：请确认 DISPATCH 已登录 EA 账号并停在 TONGA 页面";
+        return false;
+    }
+
+    /// <summary>用窗口消息点击顶部导航「主页」（相对客户区约 62.8% × 3.8%），不移动真实鼠标。</summary>
     private static void TryGoHome(IntPtr hwnd, Action<string> log)
     {
         if (!GetClientRect(hwnd, out var rc))
@@ -477,25 +489,27 @@ public static class Bf5DirectLaunchService
         {
             return;
         }
-        ActivateWindow(hwnd);
-        var origin = new POINT();
-        if (!ClientToScreen(hwnd, ref origin))
-        {
-            return;
-        }
-        var x = origin.X + (int)Math.Round(w * 0.628);
-        var y = origin.Y + (int)Math.Round(h * 0.038);
-        ClickAt(x, y);
-        Thread.Sleep(1300);
-        log($"已点击 DISPATCH「主页」导航（{x},{y}）");
+        var x = (int)Math.Round(w * 0.628);
+        var y = (int)Math.Round(h * 0.038);
+        PostClick(hwnd, x, y);
+        Thread.Sleep(1100);
+        log($"已点击 DISPATCH「主页」导航（客户区 {x},{y}）");
     }
 
     private static readonly System.Drawing.Imaging.PixelFormat CaptureFormat = System.Drawing.Imaging.PixelFormat.Format32bppArgb;
 
+    /// <summary>
+    /// 截取 DISPATCH 窗口客户区画面，找最大的绿色连通块（主按钮），换算成客户区坐标后用窗口消息投递点击。
+    /// 不使用真实鼠标/光标，也不要求窗口处于前台焦点；只在截屏瞬间把窗口临时置前避免被遮挡。
+    /// </summary>
     private static bool TryClickGreenButton(IntPtr hwnd, Action<string> log, out string detail)
     {
         detail = string.Empty;
         ActivateWindow(hwnd);
+        if (GetForegroundWindow() != hwnd)
+        {
+            log("提示：DISPATCH 窗口未能切到前台，本次点击可能不生效。");
+        }
         if (!GetClientRect(hwnd, out var rc))
         {
             detail = "无法读取窗口客户区";
@@ -506,12 +520,14 @@ public static class Bf5DirectLaunchService
         if (w < 200 || h < 200)
         {
             detail = $"窗口尺寸异常（{w}×{h}）";
+            UntopWindow(hwnd);
             return false;
         }
         var origin = new POINT();
         if (!ClientToScreen(hwnd, ref origin))
         {
             detail = "无法换算屏幕坐标";
+            UntopWindow(hwnd);
             return false;
         }
 
@@ -549,11 +565,11 @@ public static class Bf5DirectLaunchService
             return false;
         }
 
-        var tx = origin.X + (box.X0 + box.X1) / 2;
-        var ty = origin.Y + (box.Y0 + box.Y1) / 2;
-        ClickAt(tx, ty);
+        var cx = (box.X0 + box.X1) / 2;
+        var cy = (box.Y0 + box.Y1) / 2;
+        PostClick(hwnd, cx, cy);
         UntopWindow(hwnd);
-        detail = $"({tx},{ty})，绿色区域 {box.Count} 像素，窗口 {w}×{h}";
+        detail = $"客户区 ({cx},{cy})，绿色区域 {box.Count} 像素，窗口 {w}×{h}";
         return true;
     }
 
@@ -658,21 +674,19 @@ public static class Bf5DirectLaunchService
         stack[sp++] = value;
     }
 
-    private static void ClickAt(int x, int y)
+    /// <summary>
+    /// 以窗口消息方式在客户区 (x, y) 投递一次左键点击，不移动/不占用真实鼠标、不需要窗口焦点。
+    /// 实测 DISPATCH 的 D3D 自绘界面会响应 WM_LBUTTONDOWN/UP，与真实点击等效。
+    /// </summary>
+    private static void PostClick(IntPtr hwnd, int x, int y)
     {
-        GetCursorPos(out var old);
-        SetCursorPos(x, y);
-        Thread.Sleep(260);
-        // 轻微抖动一次，确保界面引擎收到指针移动/悬浮事件后再按下
-        SetCursorPos(x + 1, y);
-        Thread.Sleep(140);
-        SetCursorPos(x, y);
-        Thread.Sleep(120);
-        mouse_event(MouseEventLeftDown, 0, 0, 0, UIntPtr.Zero);
-        Thread.Sleep(130);
-        mouse_event(MouseEventLeftUp, 0, 0, 0, UIntPtr.Zero);
-        Thread.Sleep(400);
-        SetCursorPos(old.X, old.Y);
+        var lp = (IntPtr)(((y & 0xFFFF) << 16) | (x & 0xFFFF));
+        PostMessage(hwnd, WmMouseMove, IntPtr.Zero, lp);
+        Thread.Sleep(170);
+        PostMessage(hwnd, WmLeftButtonDown, (IntPtr)MkLeftButton, lp);
+        Thread.Sleep(90);
+        PostMessage(hwnd, WmLeftButtonUp, IntPtr.Zero, lp);
+        Thread.Sleep(220);
     }
 
     // ---------- 进程 / 日志工具 ----------
@@ -851,10 +865,10 @@ public static class Bf5DirectLaunchService
     // ---------- Win32 ----------
 
     private const int SwRestore = 9;
-    private const byte VkMenu = 0x12;
-    private const uint KeyEventKeyUp = 0x0002;
-    private const uint MouseEventLeftDown = 0x0002;
-    private const uint MouseEventLeftUp = 0x0004;
+    private const uint WmMouseMove = 0x0200;
+    private const uint WmLeftButtonDown = 0x0201;
+    private const uint WmLeftButtonUp = 0x0202;
+    private const int MkLeftButton = 0x0001;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoActivate = 0x0010;
@@ -923,26 +937,10 @@ public static class Bf5DirectLaunchService
     private static extern bool BringWindowToTop(IntPtr hWnd);
 
     [DllImport("user32.dll")]
-    private static extern IntPtr SetFocus(IntPtr hWnd);
+    private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    private static readonly IntPtr DpiAwarenessPerMonitorV2 = new(-4);
 
     [DllImport("user32.dll")]
-    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
-
-    [DllImport("user32.dll")]
-    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
-
-    [DllImport("user32.dll")]
-    private static extern bool SetCursorPos(int x, int y);
-
-    [DllImport("user32.dll")]
-    private static extern bool GetCursorPos(out POINT lpPoint);
-
-    [DllImport("user32.dll")]
-    private static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
+    private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr dpiContext);
 }
