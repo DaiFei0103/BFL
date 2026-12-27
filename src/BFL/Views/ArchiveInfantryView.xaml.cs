@@ -500,19 +500,16 @@ public sealed partial class ArchiveInfantryView : UserControl
         var mechCount = choices.Count(c => c.IsMechanical);
 
         var box = LoadoutUi.SectionBox("瞄具 / 准星（与游戏内同一选择）",
-            $"{w.Label} · 倍镜 {opticCount} 款 · 准星涂装 {mechCount} 款", top: 0);
+            $"{w.Label} · 倍镜 {opticCount} 款 · 机瞄 {mechCount} 款", top: 0);
         var body = LoadoutUi.Body(box);
 
         var filterRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        filterRow.Children.Add(LoadoutUi.Seg($"全部（{choices.Count + 1}）", _sightFilter == "all", () => { _sightFilter = "all"; RenderAll(); }));
-        filterRow.Children.Add(LoadoutUi.Seg($"倍镜（{opticCount + 1}）", _sightFilter == "optic", () => { _sightFilter = "optic"; RenderAll(); }));
-        filterRow.Children.Add(LoadoutUi.Seg($"准星外观（{mechCount}）", _sightFilter == "mech", () => { _sightFilter = "mech"; RenderAll(); }));
+        filterRow.Children.Add(LoadoutUi.Seg($"全部（{choices.Count}）", _sightFilter == "all", () => { _sightFilter = "all"; RenderAll(); }));
+        filterRow.Children.Add(LoadoutUi.Seg($"倍镜（{opticCount}）", _sightFilter == "optic", () => { _sightFilter = "optic"; RenderAll(); }));
+        filterRow.Children.Add(LoadoutUi.Seg($"机瞄（{mechCount}）", _sightFilter == "mech", () => { _sightFilter = "mech"; RenderAll(); }));
         body.Children.Add(filterRow);
 
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
-        if (_sightFilter != "mech")
-            wrap.Children.Add(BuildDefaultSightTile(w));
-
         foreach (var c in choices)
         {
             if (_sightFilter == "optic" && c.IsMechanical) continue;
@@ -523,30 +520,9 @@ public sealed partial class ArchiveInfantryView : UserControl
         stack.Children.Add(box);
     }
 
-    private Border BuildDefaultSightTile(OfflineWeaponInfo w)
-    {
-        var sel = string.IsNullOrWhiteSpace(_draft.Sight);
-        return BuildSightCard(
-            OfflineCompanyStateService.LoadSkinIconByRel("ui/textures/metadata/weaponsets/factorynew"),
-            "默认原厂瞄具",
-            "跟随武器默认",
-            LoadReticleThumb("default_ironsight"),
-            sel,
-            () =>
-            {
-                if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0")))
-                    _draft.Weapons["0"] = w.Name;
-                _draft.Sight = null;
-                _draft.PartSkins.Remove("frontsight");
-                RenderAll();
-            },
-            "默认原厂瞄具（不额外指定瞄具外观）");
-    }
-
     private Border BuildSightChoiceTile(WeaponSightChoice choice, OfflineWeaponInfo w)
     {
         var paintIcon = OfflineCompanyStateService.LoadSkinIconByRel(choice.IconSkinRel);
-        paintIcon ??= OfflineCompanyStateService.LoadSkinIconByRel("ui/textures/metadata/weaponsets/factorynew");
         var sel = string.Equals(_draft.Sight, choice.Rel, StringComparison.OrdinalIgnoreCase);
         return BuildSightCard(paintIcon, choice.Name, choice.Subtitle,
             LoadReticleThumbByPath(choice.ReticleSvgPath), sel, () =>
@@ -556,13 +532,7 @@ public sealed partial class ArchiveInfantryView : UserControl
             _draft.Sight = choice.Rel;
             _draft.PartSkins.Remove("frontsight");
             RenderAll();
-        }, $"{choice.Tooltip}\n资产：{choice.Rel}");
-    }
-
-    private static System.Windows.Media.ImageSource? LoadReticleThumb(string relKey)
-    {
-        var path = WeaponSightCatalogService.ResolveReticleSvgForRel(relKey, mechanical: true);
-        return LoadReticleThumbByPath(path);
+        }, choice.Tooltip);
     }
 
     private static System.Windows.Media.ImageSource? LoadReticleThumbByPath(string path) =>
@@ -646,8 +616,8 @@ public sealed partial class ArchiveInfantryView : UserControl
             {
                 Source = reticleIcon,
                 Stretch = Stretch.Uniform,
-                Width = 32,
-                Height = 32,
+                Width = 36,
+                Height = 36,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };

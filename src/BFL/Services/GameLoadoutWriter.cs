@@ -245,6 +245,11 @@ public static class GameLoadoutWriter
                         // （例如存档实测的 FG42_Commando_7e17... 与 LeeEnfieldNo5_Figurehead_f91a...）。
                         desired["sights"] = (0, NumKey(sightNum), sightPath);
                     }
+                    else if (WeaponSightCatalogService.TryResolveSightWrite(weaponInfo, preset.Sight, out var sightGuidFallback, out var sightValueName))
+                    {
+                        // 默认机瞄及部分新枪部件不在编号表里：用游戏 UnlockAsset 自身的 __InstanceGuid 作为 value（与默认瞄具表同源）。
+                        desired["sights"] = (0, sightGuidFallback, sightValueName);
+                    }
                     if (desired.TryGetValue("sights", out _))
                     {
                         sightLabel = WeaponSightCatalogService.FindChoice(weaponInfo, preset.Sight)?.FullLabel
