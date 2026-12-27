@@ -787,6 +787,13 @@ public sealed partial class ArchiveInfantryView : UserControl
                     "无法保存", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
+            if (GameLoadoutWriter.IsGameRunning())
+            {
+                var runChoice = MessageBox.Show(
+                    "检测到游戏正在运行。\n\n游戏开着时只能更新「实战插件预设」，写不进「部署菜单读取的游戏配装存档」，会出现「部署界面没皮肤、进实战才有皮肤」的两边不一致。\n\n点「否」＝先取消保存，你去关闭游戏后再点一次保存（推荐，内存里的改动会保留）。\n点「是」＝仍要现在只保存实战插件预设（部署界面暂不同步）。",
+                    "游戏正在运行", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (runChoice != MessageBoxResult.Yes) return;
+            }
             var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
             if (!string.Equals(disk, _fileSnapshot, StringComparison.Ordinal))
             {

@@ -92,8 +92,12 @@ public static class RuntimeKitCatalogService
         var shortGroup = key.StartsWith("Allied", StringComparison.OrdinalIgnoreCase) ? "1 队"
             : key.StartsWith("Axis", StringComparison.OrdinalIgnoreCase) ? "2 队"
             : (template?.Meta.FactionZh ?? "阵营");
+        var nationZh = template?.Meta.FactionZh;
+        if (string.IsNullOrWhiteSpace(nationZh) && template is not null)
+            nationZh = template.Meta.Faction == "US" ? "美军" : template.Meta.Faction == "GER" ? "德军" : template.Meta.Faction;
         meta.Faction = shortGroup == "1 队" ? "Team1" : shortGroup == "2 队" ? "Team2" : (template?.Meta.Faction ?? key);
-        meta.FactionZh = shortGroup == "1 队" ? "1 队（盟军）" : shortGroup == "2 队" ? "2 队（轴心）" : shortGroup;
+        meta.FactionZh = shortGroup == "1 队" ? $"1 队（{(string.IsNullOrWhiteSpace(nationZh) ? "盟军" : nationZh)}）"
+            : shortGroup == "2 队" ? $"2 队（{(string.IsNullOrWhiteSpace(nationZh) ? "轴心" : nationZh)}）" : shortGroup;
         meta.Label = BuildLabel(meta, shortGroup);
 
         var weapons = new Dictionary<string, List<OfflineWeaponRef>>(StringComparer.Ordinal);

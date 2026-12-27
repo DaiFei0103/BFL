@@ -326,7 +326,7 @@ public static class GameLoadoutWriter
         }
     }
 
-    private static bool IsGameRunning()
+    public static bool IsGameRunning()
     {
         try
         {
@@ -508,9 +508,7 @@ public static class GameLoadoutWriter
         canCreate = false;
         createKitPath = null;
 
-        // 候选按优先级排列：1) loadouts 里 kit 末段匹配；2) AlliedMedic_Base 特判；3) 内置 13 编号；4) 已学习映射。
-        var candidates = new List<(string Key, bool CreateAllowed, string? KitPath)>();
-
+        // 1) 最可靠：直接按存档条目自带的 kit 路径末段匹配（如 Gameplay/Kits/CombatRoles/AlliedMedic_Base_US）。
         foreach (var prop in loadouts)
         {
             if (prop.Value is not JsonObject obj) continue;
@@ -518,44 +516,38 @@ public static class GameLoadoutWriter
             if (string.IsNullOrWhiteSpace(kitPath)) continue;
             var last = kitPath.Replace('\\', '/').TrimEnd('/').Split('/')[^1];
             if (last.Equals(kitKey, StringComparison.OrdinalIgnoreCase))
-                candidates.Add((prop.Key, false, null));
+            {
+                entryKey = prop.Key;
+                canCreate = false;
+                createKitPath = kitPath;
+                return true;
+            }
         }
 
-        if (kitKey.Equals("AlliedMedic_Base", StringComparison.OrdinalIgnoreCase))
-            candidates.Add((NumKey(0x1358), true, "Gameplay/Kits/CombatRoles/AlliedMedic_Base"));
-
+        // 2) 兜底编号只能用于「存档里还没被占用」的新键，绝不复用 kit 为空或 kit 属于其它兵种的已有条目。
+        var createPath = "Gameplay/Kits/CombatRoles/" + kitKey;
+        var numericKeys = new List<string>();
         if (KnownKitNumbers.TryGetValue(kitKey, out var hex)
             && ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var kn))
-            candidates.Add((NumKey(kn), true, "Gameplay/Kits/CombatRoles/" + kitKey));
+            numericKeys.Add(NumKey(kn));
 
         if (_mapKitNumbers is not null && _mapKitNumbers.TryGetValue(kitKey, out var mapHex)
             && ulong.TryParse(mapHex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var mkn))
-            candidates.Add((NumKey(mkn), true, "Gameplay/Kits/CombatRoles/" + kitKey));
+            numericKeys.Add(NumKey(mkn));
 
         foreach (var learnedKey in ReadLearnedKitKeys(kitKey))
-            candidates.Add((learnedKey, true, "Gameplay/Kits/CombatRoles/" + kitKey));
+            numericKeys.Add(learnedKey);
 
-        // 优先选存档里已经存在的条目（最可靠，不认错人）。
-        foreach (var c in candidates)
+        foreach (var key in numericKeys.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (loadouts.ContainsKey(c.Key))
+            if (!loadouts.ContainsKey(key))
             {
-                entryKey = c.Key;
-                canCreate = c.CreateAllowed;
-                createKitPath = c.KitPath;
-                return true;
-            }
-        }
-        // 其次在已知编号候选里允许新建最小条目。
-        foreach (var c in candidates)
-        {
-            if (c.CreateAllowed)
-            {
-                entryKey = c.Key;
+                entryKey = key;
                 canCreate = true;
-                createKitPath = c.KitPath;
+                createKitPath = createPath;
                 return true;
             }
+            // 已存在的键仅当它的 kit 字段确实指向本兵种时才允许（上面第 1 步已处理，此处防御性跳过）。
         }
         return false;
     }
