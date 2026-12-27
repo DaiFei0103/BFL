@@ -514,17 +514,20 @@ public sealed partial class ArchiveVehicleView : UserControl
         var box = LoadoutUi.SectionBox(title, $"{items.Count} 款", top: 0);
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
         if (title != "载具涂装")
-            wrap.Children.Add(LoadoutUi.Tile("默认", "", null, string.IsNullOrWhiteSpace(current)
+        {
+            var defIcon = items.FirstOrDefault(x => x.IsDefault)?.ImageUrl;
+            wrap.Children.Add(LoadoutUi.Tile("默认", "", defIcon, string.IsNullOrWhiteSpace(current)
                 || items.FirstOrDefault(x => x.Token == current)?.IsDefault == true,
                 () => { setter(items.FirstOrDefault(x => x.IsDefault)?.Token); RenderAll(); },
-                tileWidth: 112, tileHeight: 74, tooltip: "默认外观"));
+                tileWidth: 120, tileHeight: 106, iconWidth: 64, iconHeight: 64, tooltip: "默认外观"));
+        }
         foreach (var it in items)
         {
             wrap.Children.Add(LoadoutUi.Tile(it.Label, "", it.ImageUrl, current == it.Token, () =>
             {
                 setter(current == it.Token && !it.IsDefault ? null : it.Token);
                 RenderAll();
-            }, tileWidth: 120, tileHeight: 78, iconWidth: 72, iconHeight: 30, tooltip: it.Label));
+            }, tileWidth: 120, tileHeight: 106, iconWidth: 64, iconHeight: 64, tooltip: it.Label));
         }
         LoadoutUi.Body(box).Children.Add(wrap);
         stack.Children.Add(box);

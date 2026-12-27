@@ -1,4 +1,4 @@
-# Read-only exporter for Battlefield V official UI metadata icons (SVG/PNG)
+﻿# Read-only exporter for Battlefield V official UI metadata icons (SVG/PNG)
 # Uses FrostySdk + bfv.cache. NEVER modifies game files or bfv.cache.
 param(
     [string]$GameDir = '',
@@ -286,7 +286,8 @@ public static class BfvUiIconExporter
             if (en.EndsWith(".svg")) en = en.Substring(0, en.Length - 4);
             else if (en.EndsWith(".png")) en = en.Substring(0, en.Length - 4);
             if (!(en.StartsWith("ui/images/metadata/") || en.StartsWith("ui/images/hud/") ||
-                  en.StartsWith("live/pacific/ui/images/metadata/"))) continue;
+                  en.StartsWith("live/pacific/ui/images/metadata/") ||
+                  en.StartsWith("ui/textures/metadata/vehicleskins/"))) continue;
             try
             {
                 var root = am.GetEbx(e).RootObject;

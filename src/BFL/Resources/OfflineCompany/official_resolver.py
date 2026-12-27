@@ -2409,10 +2409,21 @@ class OfficialResolver:
                     if seen_none:
                         continue
                     seen_none = True
+                    none_hit = None
+                    for a in scoped_dressings:
+                        tid_u = (a.get("telemetryId") or "").upper()
+                        if want_part in tid_u and tid_u.rstrip().endswith("DRESSING NONE"):
+                            none_hit = a
+                            break
+                    none_img = self.resolve_image(none_hit.get("imagePath")) if none_hit else None
+                    if not none_img:
+                        part = "turret" if is_turret else "chassi"
+                        none_img = self.resolve_image(f"ui/images/metadata/vehicleskins/veh_skin_tank_{part}_common")
                     out.append({
                         "token": sn,
                         "label": "工厂（无挂件）",
                         "desc": DRESSING_STYLE_HINT_ZH["none"],
+                        "imageUrl": none_img,
                         "isDefault": True,
                     })
                     continue
@@ -2458,10 +2469,20 @@ class OfficialResolver:
                     lbl_d = f"{lbl_d} ({style})"
                 else:
                     seen_lbl[lbl_d] = 1
+                dress_img = self.resolve_image(hit.get("imagePath")) if hit else None
+                if not dress_img:
+                    part = "turret" if is_turret else "chassi"
+                    icon_tier = {
+                        "default": "common", "rookie": "uncommon", "cargo": "rare",
+                        "sandbags": "rare", "tracks": "rare", "flag": "rare",
+                        "foliage": "epic", "camonet": "epic", "supplies": "rare",
+                    }.get(style_norm, style_norm)
+                    dress_img = self.resolve_image(f"ui/images/metadata/vehicleskins/veh_skin_tank_{part}_{icon_tier}")
                 out.append({
                     "token": sn,
                     "label": lbl_d,
                     "desc": desc_d,
+                    "imageUrl": dress_img,
                     "isDefault": False,
                 })
             return out
