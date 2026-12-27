@@ -27,6 +27,9 @@
                     <Button x:Name="DeployButton" Content="部署离线连队" Style="{StaticResource PrimaryButton}"
                             Padding="12,6" FontSize="11.5" Click="DeployOfflineCompany_Click" Visibility="Collapsed"
                             ToolTip="从本机正版战地 5 提取离线连队所需资料与图标，并安装游戏内插件" />
+                    <Button x:Name="ResetArchiveButton" Content="重置档案" Style="{StaticResource SubtleButton}"
+                            Padding="10,5" FontSize="11.5" Margin="6,0,0,0" Click="ResetArchive_Click"
+                            Visibility="Collapsed" ToolTip="清空离线连队的击杀/精通记录、日志、会话状态与自定义配装，从 0 重新记录（重置前自动备份）" />
                     <Button x:Name="UninstallButton" Content="删除离线连队" Style="{StaticResource SubtleButton}"
                             Padding="10,5" FontSize="11.5" Margin="6,0,0,0" Click="UninstallOfflineCompany_Click"
                             Visibility="Collapsed" ToolTip="卸载 BFL 离线连队功能与游戏内插件，保留玩家档案数据" />

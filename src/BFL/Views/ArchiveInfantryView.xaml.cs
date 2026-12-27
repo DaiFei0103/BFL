@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -45,8 +45,8 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         _profile = profile;
         _playerName = playerName;
-        _dataDir = snapshot?.DataDirectory ?? Bf5ArchiveService.ResolveDataDirectory(profile) ?? "";
-        _state = OfflineCompanyStateService.Load();
+        _dataDir = snapshot?.DataDirectory ?? Bf5ArchiveService.ResolveDataDirectory(profile) ?? Bf5ArchiveService.ResolveDataDirectoryLoose(profile) ?? "";
+        _state = OfflineCompanyStateService.LoadForArchive();
         if (_state is null) { RenderUnavailable(); return; }
 
         var liveKey = _state.Status.Kit;
@@ -142,7 +142,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改", "本机离线连队目录只读探测");
-        ArchiveUi.AddEmpty(Root, "离线连队尚未就绪", OfflineCompanyStateService.DescribeUnavailable());
+        ArchiveUi.AddEmpty(Root, "离线连队资料尚未缓存", OfflineCompanyStateService.DescribeUnavailable());
     }
 
     private void RenderAll()
@@ -150,7 +150,8 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (!_initialized || _state is null) return;
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改",
-            "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份）");
+            "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份）"
+            + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
 
         RenderActionBar();
         RenderFilterBar();
@@ -676,7 +677,13 @@ public sealed partial class ArchiveInfantryView : UserControl
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         btns.Children.Add(LoadoutUi.ActionButton("保存", true, () =>
         {
-            if (string.IsNullOrWhiteSpace(_kitKey) || string.IsNullOrWhiteSpace(_dataDir)) return;
+            if (string.IsNullOrWhiteSpace(_kitKey)) return;
+            if (string.IsNullOrWhiteSpace(_dataDir))
+            {
+                MessageBox.Show("未找到游戏插件数据目录，当前只能浏览档案，无法保存。\n请确认游戏目录与 Tonga-Loadout 插件已部署。",
+                    "无法保存", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
             if (!string.Equals(disk, _fileSnapshot, StringComparison.Ordinal))
             {
@@ -720,6 +727,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (_draft.Specs.Count > 0) parts.Add($"专长 {_draft.Specs.Count} 项");
         if (_draft.Char.HasValue) parts.Add("已选角色");
         if (_draft.Outfits.Count > 0) parts.Add($"衣物 {_draft.Outfits.Count} 件");
+        if (OfflineCompanyStateService.LastLoadDegraded) parts.Add("缓存浏览（只读）");
         tb.Text = parts.Count > 1 ? string.Join("  |  ", parts) : "准备就绪";
     }
 

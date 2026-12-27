@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -64,6 +64,7 @@ public sealed partial class PlayerProfilePage : UserControl
         // 离线连队部署/自检/删除只在「玩家信息」分区显示，其余分区不重复
         HeaderCard.Visibility = _section == "玩家信息" ? Visibility.Visible : Visibility.Collapsed;
         DeployButton.Visibility = isBf5 && !bf5Ready ? Visibility.Visible : Visibility.Collapsed;
+        ResetArchiveButton.Visibility = bf5Ready ? Visibility.Visible : Visibility.Collapsed;
         UninstallButton.Visibility = bf5Ready ? Visibility.Visible : Visibility.Collapsed;
         HealthText.Visibility = Visibility.Collapsed;
         RefreshButton.Visibility = isBf5 ? Visibility.Collapsed : Visibility.Visible;
@@ -145,7 +146,9 @@ public sealed partial class PlayerProfilePage : UserControl
 
     private void RenderBf5(PlayerIdentity? identity)
     {
-        if (!OfflineCompanySetupService.IsReady)
+        var ready = OfflineCompanySetupService.IsReady;
+        var browseOnlyArchive = _section is "步兵档案" or "载具档案";
+        if (!ready && !browseOnlyArchive)
         {
             SourcePath.Text = "尚未部署 · 点右侧「部署离线连队」，BFL 会自动从本机正版战地 5 提取所需资源";
             EmptyCard.Visibility = Visibility.Visible;
@@ -157,11 +160,13 @@ public sealed partial class PlayerProfilePage : UserControl
         }
 
         var health = OfflineCompanySetupService.CheckHealth();
-        HealthText.Text = health.Summary;
+        HealthText.Text = ready
+            ? health.Summary
+            : "离线连队服务未就绪：步兵档案/载具档案仍可只读浏览（上次缓存资料），保存需服务恢复后再用。";
         HealthText.ToolTip = health.Detail;
-        HealthText.Visibility = health.Healthy ? Visibility.Collapsed : Visibility.Visible;
+        HealthText.Visibility = ready && health.Healthy ? Visibility.Collapsed : Visibility.Visible;
 
-        var dir = Bf5ArchiveService.ResolveDataDirectory(_profile);
+        var dir = Bf5ArchiveService.ResolveDataDirectory(_profile) ?? Bf5ArchiveService.ResolveDataDirectoryLoose(_profile);
         _snapshot = Bf5ArchiveService.Load(dir, _profile.BaseDirectory);
         SourcePath.Text = _snapshot is null
             ? "探测位置：<游戏目录>\\plugins\\Tonga-Loadout\\data"
@@ -170,6 +175,17 @@ public sealed partial class PlayerProfilePage : UserControl
         var players = _snapshot?.Players ?? [];
         if (players.Count == 0)
         {
+            if (browseOnlyArchive)
+            {
+                _playerName = identity?.Name ?? "玩家";
+                SourcePath.Text = "只读浏览模式 · 未检测到 mastery.txt / preset.txt · 玩家：" + _playerName;
+                EmptyCard.Visibility = Visibility.Collapsed;
+                SectionHost.Visibility = Visibility.Visible;
+                SectionHost.Content = _section == "步兵档案"
+                    ? MakeSection<ArchiveInfantryView>(v => v.Bind(_profile, _playerName, _snapshot))
+                    : MakeSection<ArchiveVehicleView>(v => v.Bind(_profile, _playerName, _snapshot));
+                return;
+            }
             EmptyCard.Visibility = Visibility.Visible;
             SectionHost.Visibility = Visibility.Collapsed;
             EmptyTitle.Text = "未找到 BF5 离线连队档案";
@@ -240,6 +256,36 @@ public sealed partial class PlayerProfilePage : UserControl
         {
             DeployButton.IsEnabled = true;
             UninstallButton.IsEnabled = true;
+        }
+    }
+
+    private void ResetArchive_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(
+            "确定重置离线连队档案吗？\n\n将清空：武器击杀/爆头（精通）记录、战斗日志、会话状态、自定义配装，之后从 0 重新记录。\n"
+            + "资料、图标、游戏插件与游戏本体存档不受影响；重置前会自动备份。",
+            "重置档案", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        DeployButton.IsEnabled = false;
+        ResetArchiveButton.IsEnabled = false;
+        UninstallButton.IsEnabled = false;
+        var (ok, message) = OfflineCompanySetupService.ResetArchive();
+        Reload();
+        DeployButton.IsEnabled = true;
+        ResetArchiveButton.IsEnabled = true;
+        UninstallButton.IsEnabled = true;
+        if (ok)
+        {
+            SetupStatusText.Visibility = Visibility.Visible;
+            SetupStatusText.Text = message;
+            MessageBox.Show(message, "重置档案", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        else
+        {
+            SetupStatusText.Visibility = Visibility.Visible;
+            SetupStatusText.Text = "重置失败：" + message;
+            MessageBox.Show(message, "重置档案", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

@@ -114,6 +114,54 @@ public static class OfflineCompanySetupService
         }
     }
 
+    /// <summary>离线连队档案（玩家记录）文件名，位于游戏 plugins\Tonga-Loadout\data。</summary>
+    private static readonly string[] ArchiveDataFiles =
+    [
+        "mastery.txt", "preset.txt", "damage_log.txt", "sync_log.txt", "status.txt", "sync_trigger.txt", "veh_deploy.txt",
+    ];
+
+    /// <summary>重置离线连队档案：清空击杀/精通记录、日志、会话状态、自定义配装与状态缓存，从 0 重新记录。
+    /// 重置前自动备份到 %LOCALAPPDATA%\BFL\OfflineCompanyBackups\&lt;时间&gt;；资料、图标、插件与游戏本体存档不受影响。</summary>
+    public static (bool Ok, string Message) ResetArchive()
+    {
+        try
+        {
+            var dataDir = OfflineCompanyPaths.ResolvePluginDataDir();
+            var root = OfflineCompanyPaths.RootDir;
+            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            var backupDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BFL", "OfflineCompanyBackups", stamp);
+            Directory.CreateDirectory(backupDir);
+
+            var targets = new List<string>();
+            if (dataDir is not null)
+                targets.AddRange(ArchiveDataFiles.Select(name => Path.Combine(dataDir, name)));
+            targets.Add(Path.Combine(root, "state_cache.json"));
+
+            var deleted = 0;
+            foreach (var file in targets)
+            {
+                if (!File.Exists(file)) continue;
+                File.Copy(file, Path.Combine(backupDir, Path.GetFileName(file)), overwrite: true);
+                File.Delete(file);
+                deleted++;
+            }
+            if (deleted == 0)
+                return (true, "离线连队档案本来就是空的，无需重置。");
+
+            OfflineCompanyStateService.Invalidate();
+            try { OfflineCompanyStateService.Load(force: true); } catch { /* 状态缓存稍后按需重建 */ }
+            Log($"ARCHIVE RESET: deleted={deleted}, backup={backupDir}");
+            return (true, $"离线连队档案已重置（清空 {deleted} 个记录文件），将从 0 重新记录。\n原数据已备份到：{backupDir}");
+        }
+        catch (Exception ex)
+        {
+            Log("ARCHIVE RESET FAILED: " + ex);
+            return (false, ex.Message);
+        }
+    }
+
     /// <summary>卸载离线连队：删除 BFL 自有 OfflineCompany 目录与游戏内插件，保留玩家档案数据。</summary>
     public static (bool Ok, string Message) Uninstall()
     {

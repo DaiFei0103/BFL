@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -67,6 +67,33 @@ public static class Bf5ArchiveService
             .Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault(p => File.Exists(Path.Combine(p, "mastery.txt")) || File.Exists(Path.Combine(p, "preset.txt")));
+    }
+
+    /// <summary>宽松定位插件数据目录：目录存在即可，不要求 mastery/preset 已生成（档案浏览与保存用）。</summary>
+    public static string? ResolveDataDirectoryLoose(GameProfile profile)
+    {
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(profile.SavePath))
+        {
+            candidates.Add(profile.SavePath);
+            candidates.Add(Path.Combine(profile.SavePath, "plugins", "Tonga-Loadout", "data"));
+        }
+        var gameDir = Path.GetDirectoryName(profile.GameExecutable);
+        if (!string.IsNullOrWhiteSpace(gameDir))
+            candidates.Add(Path.Combine(gameDir, "plugins", "Tonga-Loadout", "data"));
+        foreach (var exe in VersionScanner.ScanGameCandidates(profile.Family))
+        {
+            candidates.Add(Path.Combine(Path.GetDirectoryName(exe) ?? string.Empty,
+                "plugins", "Tonga-Loadout", "data"));
+        }
+        var resolvedGameDir = OfflineCompanyPaths.ResolveGameDir(profile);
+        if (!string.IsNullOrWhiteSpace(resolvedGameDir))
+            candidates.Add(Path.Combine(resolvedGameDir, "plugins", "Tonga-Loadout", "data"));
+
+        return candidates
+            .Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault();
     }
 
     public static Bf5ArchiveSnapshot? Load(string? dataDirectory, string? baseDirectory = null)

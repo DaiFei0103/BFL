@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -49,8 +49,8 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         _profile = profile;
         _playerName = playerName;
-        _dataDir = snapshot?.DataDirectory ?? Bf5ArchiveService.ResolveDataDirectory(profile) ?? "";
-        _state = OfflineCompanyStateService.Load();
+        _dataDir = snapshot?.DataDirectory ?? Bf5ArchiveService.ResolveDataDirectory(profile) ?? Bf5ArchiveService.ResolveDataDirectoryLoose(profile) ?? "";
+        _state = OfflineCompanyStateService.LoadForArchive();
         if (_state is null) { RenderUnavailable(); return; }
         ReloadPresets();
         if (string.IsNullOrWhiteSpace(_vehId) || _state.Vehicles.All(v => v.Id != _vehId))
@@ -141,7 +141,8 @@ public sealed partial class ArchiveVehicleView : UserControl
         if (!_initialized || _state is null) return;
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "载具修改",
-            "当前玩家 " + _playerName + " · 保存写 preset.txt 的 VP 行，出击写 veh_deploy.txt");
+            "当前玩家 " + _playerName + " · 保存写 preset.txt 的 VP 行，出击写 veh_deploy.txt"
+            + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
         RenderActionBar();
         RenderFilterBar();
 
@@ -548,7 +549,8 @@ public sealed partial class ArchiveVehicleView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var tokens = BuildTokens();
         var summary = ArchiveUi.Text(
-            CurrentVehicle is null ? "未选择载具" : $"{CurrentVehicle.Label} · {tokens.Count} 项配件",
+            (CurrentVehicle is null ? "未选择载具" : $"{CurrentVehicle.Label} · {tokens.Count} 项配件")
+            + (OfflineCompanyStateService.LastLoadDegraded ? "  |  缓存浏览（只读）" : ""),
             11.5, "TextSecondary", vertical: VerticalAlignment.Center);
         Grid.SetColumn(summary, 0);
         grid.Children.Add(summary);
@@ -556,7 +558,13 @@ public sealed partial class ArchiveVehicleView : UserControl
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         btns.Children.Add(LoadoutUi.ActionButton("保存", true, () =>
         {
-            if (string.IsNullOrWhiteSpace(_dataDir) || string.IsNullOrWhiteSpace(_vehId)) return;
+            if (string.IsNullOrWhiteSpace(_vehId)) return;
+            if (string.IsNullOrWhiteSpace(_dataDir))
+            {
+                MessageBox.Show("未找到游戏插件数据目录，当前只能浏览档案，无法保存。\n请确认游戏目录与 Tonga-Loadout 插件已部署。",
+                    "无法保存", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             if (!ConfirmVehicleConflict()) return;
             LoadoutPresetService.SaveVehicle(_dataDir, _playerName, _vehId, BuildTokens());
             ReloadPresets();

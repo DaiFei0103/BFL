@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -42,6 +42,92 @@ public static class OfflineCompanyStateService
             _cached = null;
             _cacheSignature = null;
             ImageCache.Clear();
+        }
+    }
+
+    /// <summary>上一次档案读取是否退回到本地缓存（离线连队引擎未就绪时仍可浏览档案）。</summary>
+    public static bool LastLoadDegraded { get; private set; }
+
+    /// <summary>降级读取时的提示文案；正常读取为空。</summary>
+    public static string LastLoadNote { get; private set; } = "";
+
+    /// <summary>最近一次成功由引擎生成的目录快照，供引擎异常时只读兜底。</summary>
+    private static string LastGoodStatePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "BFL", "OfflineCompanyState", "state_cache.lastgood.json");
+
+    /// <summary>
+    /// 档案页专用读取：先走正常引擎；失败时依次回退到 OfflineCompany\state_cache.json 与最近一次成功快照，
+    /// 保证离线连队启动失败时步兵档案/载具档案仍能显示（只读浏览），不影响手动保存。
+    /// </summary>
+    public static OfflineCompanyState? LoadForArchive(bool force = false)
+    {
+        var live = Load(force);
+        if (live is not null)
+        {
+            LastLoadDegraded = false;
+            LastLoadNote = "";
+            return live;
+        }
+
+        var appDir = OfflineCompanyPaths.RootDir;
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(appDir))
+            candidates.Add(Path.Combine(appDir, "state_cache.json"));
+        candidates.Add(LastGoodStatePath);
+        foreach (var path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var state = TryReadStateFile(path);
+            if (state is null) continue;
+            LastLoadDegraded = true;
+            LastLoadNote = "离线连队服务暂时未就绪，当前显示的是上次缓存的资料；仍可浏览与保存预设。";
+            lock (Sync)
+            {
+                if (_cached is null)
+                {
+                    _appDirectory = appDir;
+                    _cached = state;
+                }
+            }
+            return state;
+        }
+        LastLoadDegraded = false;
+        LastLoadNote = "";
+        return null;
+    }
+
+    private static OfflineCompanyState? TryReadStateFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var json = File.ReadAllText(path, Encoding.UTF8);
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            var state = JsonSerializer.Deserialize<OfflineCompanyState>(json, JsonOpts);
+            if (state is null || state.Kits.Count == 0 || state.Vehicles.Count == 0) return null;
+            return state;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void RememberLastGood(string stateFile)
+    {
+        try
+        {
+            if (!File.Exists(stateFile)) return;
+            var target = LastGoodStatePath;
+            var dir = Path.GetDirectoryName(target);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var tmp = target + ".tmp";
+            File.Copy(stateFile, tmp, true);
+            File.Move(tmp, target, true);
+        }
+        catch
+        {
+            // 兜底快照失败不影响正常读取
         }
     }
 
@@ -94,6 +180,7 @@ public static class OfflineCompanyStateService
             var json = File.ReadAllText(outJson, Encoding.UTF8);
             var state = JsonSerializer.Deserialize<OfflineCompanyState>(json, JsonOpts);
             if (state is null) return null;
+            RememberLastGood(outJson);
             lock (Sync)
             {
                 _appDirectory = appDir;
