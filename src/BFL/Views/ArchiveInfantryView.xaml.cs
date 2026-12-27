@@ -32,6 +32,16 @@ public sealed partial class ArchiveInfantryView : UserControl
     private GameKitOverlayInfo? _gameOverlay;
     private string _lastConflictSignature = "";
     private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
+    // 本次 BFL 运行期间的内存草稿（不落盘）：切阵营/兵种再切回来仍保留改动；退出 BFL 未保存即作废。
+    private static readonly Dictionary<string, OfflineKitPreset> SessionDrafts = new(StringComparer.Ordinal);
+    private string SessionKey(string kitKey) => _playerName + "|" + kitKey;
+
+    private void CacheSessionDraft()
+    {
+        if (string.IsNullOrWhiteSpace(_kitKey)) return;
+        SessionDrafts[SessionKey(_kitKey)] = _draft.Clone();
+        WeaponAppearanceService.UpdateFromDraft(_draft.Weapons.GetValueOrDefault("0"), _draft);
+    }
 
     public ArchiveInfantryView()
     {
@@ -105,6 +115,7 @@ public sealed partial class ArchiveInfantryView : UserControl
             "配装冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (adopt == MessageBoxResult.Yes)
         {
+            SessionDrafts.Remove(SessionKey(_kitKey));
             LoadDraft();
             RenderAll();
         }
@@ -160,9 +171,12 @@ public sealed partial class ArchiveInfantryView : UserControl
                 if (ov.Char.HasValue) _draft.Char = ov.Char.Value;
             }
         }
-        // 枪械皮肤（含分部位）与瞄具按枪全局通用：不管哪个国家/兵种，选上同一把枪就显示同一份外观。
-        WeaponAppearanceService.ApplyWithSeed(_draft.Weapons.GetValueOrDefault("0"), _draft);
+        // 磁盘已保存内容作为脏检查基线；若本次运行期间改过该兵种，优先恢复内存草稿。
         _displaySnapshot = LoadoutPresetService.SerializePreset(_draft);
+        if (SessionDrafts.TryGetValue(SessionKey(_kitKey), out var sessionDraft))
+            _draft = sessionDraft.Clone();
+        // 枪械皮肤（含分部位）与瞄具按枪全局通用（含本次未落盘的改动）。
+        WeaponAppearanceService.ApplyWithSeed(_draft.Weapons.GetValueOrDefault("0"), _draft);
     }
 
     private void RenderUnavailable()
@@ -175,6 +189,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     private void RenderAll()
     {
         if (!_initialized || _state is null) return;
+        CacheSessionDraft();
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改",
             "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份） · 枪皮肤与瞄具按枪全局通用"
@@ -265,6 +280,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                                                  && k.Meta.IsRole2 == _role2)
                   ?? _state.Kits.FirstOrDefault(k => k.Meta.Faction == _faction && k.Meta.Class == _class);
         if (kit is null) return;
+        CacheSessionDraft();
         _kitKey = kit.Key;
         _faction = kit.Meta.Faction;
         _class = kit.Meta.Class;
@@ -633,6 +649,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                 if (combo.SelectedItem is not ComboBoxItem ci) return;
                 if (string.IsNullOrWhiteSpace(ci.Tag as string)) _draft.Weapons.Remove(slotKey);
                 else _draft.Weapons[slotKey] = ci.Tag.ToString()!;
+                CacheSessionDraft();
                 UpdateActionSummary();
             };
             item.Children.Add(combo);
@@ -727,6 +744,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                     "配装冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (adopt == MessageBoxResult.Yes)
                 {
+                    SessionDrafts.Remove(SessionKey(_kitKey));
                     LoadDraft();
                     _lastConflictSignature = "";
                     RenderAll();
@@ -741,6 +759,19 @@ public sealed partial class ArchiveInfantryView : UserControl
                 _syncDualRole, allKeys, _mirrorAllKits, _state?.Kits);
             var gameWrite = GameLoadoutWriter.WritePrimaryLoadout(
                 _kitKey, draftToSave, CurrentKit, SelectedPrimary);
+            // 已写盘的槽位移除内存草稿标记；下次切换时读到的就是刚保存的内容。
+            SessionDrafts.Remove(SessionKey(_kitKey));
+            if (_mirrorAllKits)
+            {
+                foreach (var k in SessionDrafts.Keys.Where(k => k.StartsWith(_playerName + "|", StringComparison.Ordinal)).ToList())
+                    SessionDrafts.Remove(k);
+            }
+            else if (_syncDualRole && _state is not null)
+            {
+                foreach (var other in _state.Kits.Where(k => k.Key != _kitKey
+                             && k.Meta.Faction == CurrentKit?.Meta.Faction && k.Meta.Class == CurrentKit?.Meta.Class))
+                    SessionDrafts.Remove(SessionKey(other.Key));
+            }
             LoadDraft();
             _lastConflictSignature = "";
             RenderAll();

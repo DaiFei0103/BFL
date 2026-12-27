@@ -112,7 +112,7 @@ public static class WeaponAppearanceService
 
     /// <summary>
     /// 加载兵种草稿时调用：这把枪有通用外观则用它覆盖草稿里的外观；
-    /// 若是第一次见到这把枪，则用该兵种当前已有的皮肤/瞄具作为初始值记住（方便把已有涂装也变成通用）。
+    /// 若是第一次见到这把枪，则用该兵种当前已有的皮肤/瞄具作为初始值在内存里记住（只记内存，不落盘）。
     /// </summary>
     public static void ApplyWithSeed(string? weaponName, OfflineKitPreset draft, string? storePath = null)
     {
@@ -129,19 +129,31 @@ public static class WeaponAppearanceService
                     Sight = draft.Sight,
                     PartSkins = new Dictionary<string, string>(draft.PartSkins, StringComparer.OrdinalIgnoreCase),
                 };
-                // 完全空白的默认外观无需落盘占位，内存记住即可，避免无意义的文件写入。
-                var hasAny = !string.IsNullOrWhiteSpace(entry.Skin) || !string.IsNullOrWhiteSpace(entry.Sight) || entry.PartSkins.Count > 0;
                 map[key] = entry;
-                if (hasAny)
-                {
-                    try { PersistLocked(map, storePath); } catch { /* 落盘失败不影响本次显示 */ }
-                }
             }
             ApplyEntry(entry, draft);
         }
     }
 
-    /// <summary>点保存时调用：把当前草稿中的皮肤/瞄具记为这把枪的通用外观。</summary>
+    /// <summary>编辑外观时实时调用：只更新内存里的通用外观表，不写文件；点保存时才统一落盘。</summary>
+    public static void UpdateFromDraft(string? weaponName, OfflineKitPreset draft, string? storePath = null)
+    {
+        if (string.IsNullOrWhiteSpace(weaponName) || draft is null) return;
+        lock (Sync)
+        {
+            var map = LoadLocked(storePath);
+            map[NormKey(weaponName)] = new WeaponAppearanceEntry
+            {
+                Skin = string.IsNullOrWhiteSpace(draft.Skin) ? null : draft.Skin,
+                Sight = string.IsNullOrWhiteSpace(draft.Sight) ? null : draft.Sight,
+                PartSkins = draft.PartSkins
+                    .Where(kv => !string.IsNullOrWhiteSpace(kv.Value))
+                    .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
+            };
+        }
+    }
+
+    /// <summary>点保存时调用：把当前草稿中的皮肤/瞄具记为这把枪的通用外观，并把内存外观表写入本地文件。</summary>
     public static void SaveFromDraft(string? weaponName, OfflineKitPreset draft, string? storePath = null)
     {
         if (string.IsNullOrWhiteSpace(weaponName) || draft is null) return;
