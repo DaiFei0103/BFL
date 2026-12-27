@@ -28,6 +28,8 @@ public sealed partial class ArchiveInfantryView : UserControl
     private bool _mirrorAllKits;
     private bool _initialized;
     private string _fileSnapshot = "";
+    private string _displaySnapshot = "";
+    private GameKitOverlayInfo? _gameOverlay;
     private string _lastConflictSignature = "";
     private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
 
@@ -71,7 +73,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         RenderAll();
     }
 
-    private bool IsDirty => string.Equals(LoadoutPresetService.SerializePreset(_draft), _fileSnapshot, StringComparison.Ordinal) == false;
+    private bool IsDirty => string.Equals(LoadoutPresetService.SerializePreset(_draft), _displaySnapshot, StringComparison.Ordinal) == false;
 
     private static string ReadKitSnapshot(string dataDir, string player, string kitKey)
     {
@@ -128,6 +130,8 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         _draft = new OfflineKitPreset();
         _fileSnapshot = "";
+        _displaySnapshot = "";
+        _gameOverlay = null;
         if (string.IsNullOrWhiteSpace(_kitKey)) return;
         var (kits, _) = LoadoutPresetService.Read(_dataDir);
         var saved = kits.GetValueOrDefault(_playerName)?.GetValueOrDefault(_kitKey);
@@ -136,6 +140,27 @@ public sealed partial class ArchiveInfantryView : UserControl
             _draft = saved.Clone();
             _fileSnapshot = LoadoutPresetService.SerializePreset(saved);
         }
+
+        // 2.1：游戏内保存的配装优先显示（loadouts.json）；游戏未记录的字段沿用 preset.txt / 默认。
+        var kit = CurrentKit;
+        if (_state is not null && kit is not null)
+        {
+            _gameOverlay = GameLoadoutService.GetKitOverlay(_kitKey, kit, _state);
+            if (_gameOverlay is { HasRecord: true })
+            {
+                var ov = _gameOverlay.Overlay;
+                foreach (var kv in ov.Weapons) _draft.Weapons[kv.Key] = kv.Value;
+                if (!string.IsNullOrWhiteSpace(ov.Sight)) _draft.Sight = ov.Sight;
+                if (!string.IsNullOrWhiteSpace(ov.Skin) || ov.PartSkins.Count > 0)
+                {
+                    _draft.Skin = ov.Skin;
+                    _draft.PartSkins.Clear();
+                    foreach (var kv in ov.PartSkins) _draft.PartSkins[kv.Key] = kv.Value;
+                }
+                if (ov.Char.HasValue) _draft.Char = ov.Char.Value;
+            }
+        }
+        _displaySnapshot = LoadoutPresetService.SerializePreset(_draft);
     }
 
     private void RenderUnavailable()
@@ -151,6 +176,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改",
             "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份）"
+            + (_gameOverlay is { HasRecord: true } ? " · 已载入游戏内配装（loadouts.json）" : "")
             + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
 
         RenderActionBar();
@@ -373,6 +399,12 @@ public sealed partial class ArchiveInfantryView : UserControl
         var cols = Math.Max(2, w.SpecTree.Max(n => n.Col) + 1);
         var box = LoadoutUi.SectionBox("4 层专长", $"已选 {selectedIndices.Count} / 4 层", top: 0);
         var body = LoadoutUi.Body(box);
+        if (_gameOverlay is { HasRecord: true, TalentCount: > 0 })
+        {
+            body.Children.Add(ArchiveUi.Text(
+                $"游戏内已保存 {_gameOverlay.TalentCount} 项专长（游戏只记录 GUID，本地无法对应到具体专长名称；以下勾选来自 BFL 预设，本条会随保存写入 preset.txt）",
+                10.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 0, 0, 6)));
+        }
 
         // 路线列头：固定列位，保证各层模块上下对齐并横向铺满
         var header = LoadoutUi.SpecTierRow(cols, "层级");
@@ -727,6 +759,11 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (_draft.Specs.Count > 0) parts.Add($"专长 {_draft.Specs.Count} 项");
         if (_draft.Char.HasValue) parts.Add("已选角色");
         if (_draft.Outfits.Count > 0) parts.Add($"衣物 {_draft.Outfits.Count} 件");
+        if (_gameOverlay is { HasRecord: true } && !IsDirty)
+        {
+            parts.Add("来源：游戏内配装");
+            if (_gameOverlay.TalentCount > 0) parts.Add($"游戏专长 {_gameOverlay.TalentCount} 项");
+        }
         if (OfflineCompanyStateService.LastLoadDegraded) parts.Add("缓存浏览（只读）");
         tb.Text = parts.Count > 1 ? string.Join("  |  ", parts) : "准备就绪";
     }

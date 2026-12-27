@@ -32,6 +32,8 @@ public sealed partial class ArchiveVehicleView : UserControl
     private string? _skin;
     private bool _initialized;
     private string _vpSnapshot = "";
+    private string _presetSnapshot = "";
+    private GameVehicleOverlayInfo? _gameOverlay;
     private string _lastConflictSignature = "";
     private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
 
@@ -71,8 +73,28 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         var (_, vehicles) = LoadoutPresetService.Read(_dataDir);
         _vehiclePresets = vehicles.GetValueOrDefault(_playerName) ?? new(StringComparer.Ordinal);
-        _vpSnapshot = _vehiclePresets.GetValueOrDefault(_vehId) is { } cur
-            ? string.Join(",", cur) : "";
+    }
+
+    /// <summary>
+    /// 2.1：把游戏内保存的载具外观（loadouts.json）覆盖到 preset 令牌上：
+    /// 涂装 / 车体装饰 / 炮塔装饰以游戏为准，其余战斗槽位保留本地预设。
+    /// </summary>
+    private List<string> GetDisplayTokens(string vid, OfflineVehicleInfo? v = null, GameVehicleOverlayInfo? overlay = null)
+    {
+        var tokens = _vehiclePresets.TryGetValue(vid, out var t) ? new List<string>(t) : [];
+        v ??= _state?.Vehicles.FirstOrDefault(x => x.Id == vid);
+        if (v is null) return tokens;
+        overlay ??= GameLoadoutService.GetVehicleOverlay(v);
+        if (overlay is not { HasRecord: true }) return tokens;
+
+        var strip = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var x in v.Skins) strip.Add(x.Token);
+        foreach (var x in v.ChassisDressings) strip.Add(x.Token);
+        foreach (var x in v.TurretDressings) strip.Add(x.Token);
+        tokens.RemoveAll(x => strip.Contains(x));
+        foreach (var tok in overlay.Tokens)
+            if (!tokens.Contains(tok, StringComparer.OrdinalIgnoreCase)) tokens.Add(tok);
+        return tokens;
     }
 
     private bool IsDirty => !string.Equals(string.Join(",", BuildTokens()), _vpSnapshot, StringComparison.Ordinal);
@@ -80,7 +102,7 @@ public sealed partial class ArchiveVehicleView : UserControl
     private bool ConfirmVehicleConflict()
     {
         var disk = ReadVehicleSnapshot(_dataDir, _playerName, _vehId);
-        if (string.Equals(disk, _vpSnapshot, StringComparison.Ordinal)) return true;
+        if (string.Equals(disk, _presetSnapshot, StringComparison.Ordinal)) return true;
         var adopt = MessageBox.Show(
             "preset.txt 中该载具配置已被外部修改。\n\n是 = 采用外部最新配置；\n否 = 用 BFL 当前草稿覆盖并保存。",
             "载具配置冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
@@ -95,7 +117,7 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         if (!_initialized || _state is null || string.IsNullOrWhiteSpace(_dataDir)) return;
         var disk = ReadVehicleSnapshot(_dataDir, _playerName, _vehId);
-        if (string.Equals(disk, _vpSnapshot, StringComparison.Ordinal)) return;
+        if (string.Equals(disk, _presetSnapshot, StringComparison.Ordinal)) return;
         if (!IsDirty)
         {
             ReloadPresets();
@@ -142,6 +164,7 @@ public sealed partial class ArchiveVehicleView : UserControl
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "载具修改",
             "当前玩家 " + _playerName + " · 保存写 preset.txt 的 VP 行，出击写 veh_deploy.txt"
+            + (_gameOverlay is { HasRecord: true } ? " · 已载入游戏内配装（loadouts.json）" : "")
             + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
         RenderActionBar();
         RenderFilterBar();
@@ -244,8 +267,10 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         _vehId = vid;
         var v = CurrentVehicle;
-        if (v is null) { RenderAll(); return; }
-        var saved = _vehiclePresets.GetValueOrDefault(vid) ?? [];
+        _gameOverlay = v is null ? null : GameLoadoutService.GetVehicleOverlay(v);
+        _presetSnapshot = ReadVehicleSnapshot(_dataDir, _playerName, vid);
+        if (v is null) { _vpSnapshot = ""; RenderAll(); return; }
+        var saved = GetDisplayTokens(vid, v, _gameOverlay);
         var savedLower = new HashSet<string>(saved.Select(x => x.ToLowerInvariant()), StringComparer.OrdinalIgnoreCase);
 
         var bestVar = v.Variants.FirstOrDefault();
@@ -266,6 +291,7 @@ public sealed partial class ArchiveVehicleView : UserControl
         _turretDressing = v.TurretDressings.FirstOrDefault(x => savedLower.Contains(x.Token.ToLowerInvariant()))?.Token
                           ?? v.TurretDressings.FirstOrDefault(x => x.IsDefault)?.Token;
         _skin = v.Skins.FirstOrDefault(x => savedLower.Contains(x.Token.ToLowerInvariant()))?.Token;
+        _vpSnapshot = string.Join(",", BuildTokens());
         RenderAll();
     }
 
@@ -329,6 +355,13 @@ public sealed partial class ArchiveVehicleView : UserControl
         }
         ArchiveUi.SubHeader(stack, $"{v.Label}（{v.FactionZh} · {v.CategoryZh}）",
             ArchiveUi.Text("载具配装与专长", 11, "TextSecondary"));
+
+        if (_gameOverlay is { HasRecord: true, TalentCount: > 0 })
+        {
+            stack.Children.Add(ArchiveUi.Text(
+                $"游戏内已保存 {_gameOverlay.TalentCount} 项载具专长（游戏只记录 GUID，本地无法对应专长树节点；下方专长勾选来自 BFL 预设/默认）",
+                10.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 0, 0, 8)));
+        }
 
         var hero = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         hero.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -550,6 +583,9 @@ public sealed partial class ArchiveVehicleView : UserControl
         var tokens = BuildTokens();
         var summary = ArchiveUi.Text(
             (CurrentVehicle is null ? "未选择载具" : $"{CurrentVehicle.Label} · {tokens.Count} 项配件")
+            + (_gameOverlay is { HasRecord: true } && !IsDirty
+                ? "  |  来源：游戏内配装" + (_gameOverlay.TalentCount > 0 ? $"（游戏专长 {_gameOverlay.TalentCount} 项）" : "")
+                : "")
             + (OfflineCompanyStateService.LastLoadDegraded ? "  |  缓存浏览（只读）" : ""),
             11.5, "TextSecondary", vertical: VerticalAlignment.Center);
         Grid.SetColumn(summary, 0);
@@ -568,7 +604,7 @@ public sealed partial class ArchiveVehicleView : UserControl
             if (!ConfirmVehicleConflict()) return;
             LoadoutPresetService.SaveVehicle(_dataDir, _playerName, _vehId, BuildTokens());
             ReloadPresets();
-            RenderAll();
+            SelectVehicle(_vehId);
         }));
         Grid.SetColumn(btns, 1);
         grid.Children.Add(btns);

@@ -1,0 +1,452 @@
+﻿using System.IO;
+using System.Text;
+using System.Text.Json;
+using BFL.Models;
+
+namespace BFL.Services;
+
+/// <summary>游戏内保存的步兵配装覆盖信息（来自 DISPATCH\TONGA\loadouts.json）。</summary>
+public sealed class GameKitOverlayInfo
+{
+    public bool HasRecord { get; set; }
+    public OfflineKitPreset Overlay { get; set; } = new();
+    public int TalentCount { get; set; }
+    public int MappedSlotCount { get; set; }
+    public List<string> Notes { get; set; } = [];
+}
+
+/// <summary>游戏内保存的载具配装覆盖信息（涂装 / 外观件 token 与专长数量）。</summary>
+public sealed class GameVehicleOverlayInfo
+{
+    public bool HasRecord { get; set; }
+    public List<string> Tokens { get; set; } = [];
+    public int TalentCount { get; set; }
+    public List<string> Notes { get; set; } = [];
+}
+
+/// <summary>
+/// 只读解析 DISPATCH（Tonga LocalLoadouts）保存的游戏内配装文件 loadouts.json，
+/// 把游戏里真实保存的兵种配装 / 载具外观转换成 BFL 目录可识别的字段。
+/// 不修改游戏文件；专长只保存 GUID，无法对应本地专长树，仅返回数量。
+/// </summary>
+public static class GameLoadoutService
+{
+    private static readonly object Sync = new();
+
+    // 观测到的已知映射（loadouts.json 的 key 是游戏网络侧物品 GUID，本地资料里没有完整对照表）。
+    private static readonly Dictionary<string, string> KnownKitGuids = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["58130000000000005913000000000000"] = "AlliedMedic_Base",
+        ["d310000000000000d410000000000000"] = "AxisMedic_Base",
+    };
+
+    private static readonly Dictionary<string, string> KnownVehicleGuids = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["87220000000000008822000000000000"] = "puma",
+    };
+
+    private static string LoadoutsPath
+    {
+        get
+        {
+            var data = DispatchLocator.ResolveDataDir();
+            if (!string.IsNullOrWhiteSpace(data))
+            {
+                var p = Path.Combine(data, "TONGA", "loadouts.json");
+                if (File.Exists(p)) return p;
+            }
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Dispatch", "TONGA", "loadouts.json");
+        }
+    }
+
+    private static string MapPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BFL", "game_loadout_map.json");
+
+    private static Dictionary<string, Dictionary<string, string>>? _learned;
+    private static Dictionary<string, Dictionary<string, string>> Learned
+    {
+        get
+        {
+            if (_learned is not null) return _learned;
+            var map = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["kits"] = new(StringComparer.OrdinalIgnoreCase),
+                ["vehicles"] = new(StringComparer.OrdinalIgnoreCase),
+            };
+            try
+            {
+                if (File.Exists(MapPath))
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(MapPath, Encoding.UTF8));
+                    foreach (var bucket in new[] { "kits", "vehicles" })
+                    {
+                        if (!doc.RootElement.TryGetProperty(bucket, out var obj) || obj.ValueKind != JsonValueKind.Object) continue;
+                        foreach (var prop in obj.EnumerateObject())
+                        {
+                            if (prop.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(prop.Value.GetString()))
+                                map[bucket][NormalizeGuid(prop.Name)] = prop.Value.GetString()!;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // 映射文件损坏时退回内置映射
+            }
+            _learned = map;
+            return map;
+        }
+    }
+
+    private static void Learn(string bucket, string guid, string value)
+    {
+        var g = NormalizeGuid(guid);
+        if (string.IsNullOrWhiteSpace(g) || string.IsNullOrWhiteSpace(value)) return;
+        lock (Sync)
+        {
+            var map = Learned;
+            if (map[bucket].TryGetValue(g, out var old) && string.Equals(old, value, StringComparison.OrdinalIgnoreCase)) return;
+            map[bucket][g] = value;
+            try
+            {
+                var dir = Path.GetDirectoryName(MapPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                var payload = new Dictionary<string, Dictionary<string, string>>
+                {
+                    ["kits"] = map["kits"],
+                    ["vehicles"] = map["vehicles"],
+                };
+                File.WriteAllText(MapPath, JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+            }
+            catch
+            {
+                // 学习缓存写失败不影响读取
+            }
+        }
+    }
+
+    private static string NormalizeGuid(string? guid) =>
+        (guid ?? "").Replace("-", "").Trim().ToLowerInvariant();
+
+    private static JsonDocument? Load()
+    {
+        try
+        {
+            var path = LoadoutsPath;
+            if (!File.Exists(path)) return null;
+            var text = File.ReadAllText(path, Encoding.UTF8);
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            return JsonDocument.Parse(text);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? GetStr(JsonElement obj, string name)
+    {
+        if (obj.ValueKind != JsonValueKind.Object || !obj.TryGetProperty(name, out var v)) return null;
+        return v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    }
+
+    private static int GetInt(JsonElement obj, string name)
+    {
+        if (obj.ValueKind != JsonValueKind.Object || !obj.TryGetProperty(name, out var v)) return -1;
+        return v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : -1;
+    }
+
+    private static bool NameEq(string? a, string? b) =>
+        string.Equals((a ?? "").Replace('\\', '/'), (b ?? "").Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+    private static JsonElement? FindProp(JsonElement obj, string guid)
+    {
+        if (obj.ValueKind != JsonValueKind.Object) return null;
+        var want = NormalizeGuid(guid);
+        foreach (var p in obj.EnumerateObject())
+            if (NormalizeGuid(p.Name) == want) return p.Value;
+        return null;
+    }
+
+    private static OfflineWeaponInfo? LookupWeapon(OfflineCompanyState state, string? weaponName)
+    {
+        if (string.IsNullOrWhiteSpace(weaponName)) return null;
+        if (state.WeaponsCatalog.TryGetValue(weaponName, out var w)) return w;
+        foreach (var kv in state.WeaponsCatalog)
+            if (NameEq(kv.Key, weaponName)) return kv.Value;
+        return null;
+    }
+
+    private static string? ResolveKitKey(string guid, JsonElement rec)
+    {
+        var kitPath = GetStr(rec, "kit");
+        if (!string.IsNullOrWhiteSpace(kitPath))
+        {
+            var segs = kitPath.Replace('\\', '/').TrimEnd('/').Split('/');
+            var last = segs.Length > 0 ? segs[^1] : "";
+            if (!string.IsNullOrWhiteSpace(last))
+            {
+                Learn("kits", guid, last);
+                return last;
+            }
+        }
+        var g = NormalizeGuid(guid);
+        if (KnownKitGuids.TryGetValue(g, out var known)) return known;
+        if (Learned["kits"].TryGetValue(g, out var learned)) return learned;
+        return null;
+    }
+
+    /// <summary>读取某兵种在游戏内保存的配装覆盖层；无记录返回 null。</summary>
+    public static GameKitOverlayInfo? GetKitOverlay(string kitKey, OfflineKitInfo kit, OfflineCompanyState state)
+    {
+        if (string.IsNullOrWhiteSpace(kitKey) || state is null) return null;
+        using var doc = Load();
+        if (doc is null) return null;
+        if (!doc.RootElement.TryGetProperty("loadouts", out var loadouts) || loadouts.ValueKind != JsonValueKind.Object) return null;
+
+        JsonElement rec = default;
+        var found = false;
+        foreach (var prop in loadouts.EnumerateObject())
+        {
+            var key = ResolveKitKey(prop.Name, prop.Value);
+            if (!string.Equals(key, kitKey, StringComparison.OrdinalIgnoreCase)) continue;
+            rec = prop.Value;
+            found = true;
+            break;
+        }
+        if (!found) return null;
+
+        var info = new GameKitOverlayInfo { HasRecord = true };
+        var overlay = info.Overlay;
+
+        // 槽位：按 itemName 在兵种可用武器中定位 BFL 槽位（游戏与 BFL 的近战槽编号不同）。
+        string? primaryGuid = null;
+        if (rec.TryGetProperty("slots", out var slots) && slots.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var s in slots.EnumerateArray())
+            {
+                var itemName = GetStr(s, "itemName");
+                var itemGuid = GetStr(s, "item");
+                var slotNum = GetInt(s, "slot");
+                if (string.IsNullOrWhiteSpace(itemName)) continue;
+
+                string? targetSlot = null;
+                string? matchedName = null;
+                if (slotNum >= 0 && kit.Weapons.TryGetValue(slotNum.ToString(), out var sameSlot))
+                {
+                    var hit = sameSlot.FirstOrDefault(w => NameEq(w.Name, itemName));
+                    if (hit is not null) { targetSlot = slotNum.ToString(); matchedName = hit.Name; }
+                }
+                if (targetSlot is null)
+                {
+                    foreach (var kv in kit.Weapons)
+                    {
+                        var hit = kv.Value.FirstOrDefault(w => NameEq(w.Name, itemName));
+                        if (hit is not null) { targetSlot = kv.Key; matchedName = hit.Name; break; }
+                    }
+                }
+                if (targetSlot is null)
+                {
+                    info.Notes.Add($"槽位 {slotNum} 的 {itemName} 不在该兵种可用列表，已忽略");
+                    continue;
+                }
+                overlay.Weapons[targetSlot] = matchedName!;
+                info.MappedSlotCount++;
+                if (targetSlot == "0") primaryGuid = itemGuid;
+            }
+        }
+
+        // 主武器细节：瞄具、整枪涂装 / 分部位、专长数量。
+        if (!string.IsNullOrWhiteSpace(primaryGuid)
+            && doc.RootElement.TryGetProperty("weapons", out var weapons)
+            && weapons.ValueKind == JsonValueKind.Object)
+        {
+            var wrec = FindProp(weapons, primaryGuid);
+            if (wrec.HasValue)
+            {
+                var wname = overlay.Weapons.GetValueOrDefault("0") ?? GetStr(wrec.Value, "name");
+                var winfo = LookupWeapon(state, wname);
+                if (winfo is not null)
+                {
+                    if (wrec.Value.TryGetProperty("talents", out var tl) && tl.ValueKind == JsonValueKind.Array)
+                        info.TalentCount = tl.GetArrayLength();
+                    ApplyWeaponSkin(winfo, wrec.Value, overlay, info);
+                }
+                else
+                {
+                    info.Notes.Add("未在目录中找到主武器 " + wname);
+                }
+            }
+        }
+
+        // 角色：characterName 即 EBX 路径，可直接与兵种角色列表对应。
+        var charName = GetStr(rec, "characterName");
+        if (!string.IsNullOrWhiteSpace(charName))
+        {
+            var ch = kit.Characters.FirstOrDefault(c => NameEq(c.Name, charName));
+            if (ch is not null) overlay.Char = ch.Id;
+            else info.Notes.Add("角色 " + charName + " 不在该兵种可用角色列表，已忽略");
+        }
+
+        return info;
+    }
+
+    private static void ApplyWeaponSkin(OfflineWeaponInfo w, JsonElement wrec, OfflineKitPreset overlay, GameKitOverlayInfo info)
+    {
+        if (!wrec.TryGetProperty("skin", out var skin) || skin.ValueKind != JsonValueKind.Array) return;
+        var skinKeys = new List<string>();
+        var partRel = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string? sightRel = null;
+
+        foreach (var part in skin.EnumerateArray())
+        {
+            var slotName = (GetStr(part, "slotName") ?? "").Trim().ToLowerInvariant();
+            var valueName = (GetStr(part, "valueName") ?? "").Replace('\\', '/');
+            if (string.IsNullOrWhiteSpace(valueName)) continue;
+            var segs = valueName.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segs.Length < 2) continue;
+            var file = segs[^1].ToLowerInvariant();
+
+            if (slotName == "sights")
+            {
+                var rel = (segs[^2] + "/" + segs[^1]).ToLowerInvariant();
+                var hit = w.Sights.FirstOrDefault(s => string.Equals(s.Rel, rel, StringComparison.OrdinalIgnoreCase));
+                if (hit is not null) sightRel = hit.Rel;
+                else info.Notes.Add("瞄具 " + valueName + " 未在本目录中");
+                continue;
+            }
+            if (slotName == "charm") continue;
+
+            var skinKey = segs[^2].ToLowerInvariant();
+            var bflSlot = slotName == "grip" ? "foregrip" : slotName;
+            var slotInfo = w.PartSlots.FirstOrDefault(p => string.Equals(p.Slot, bflSlot, StringComparison.OrdinalIgnoreCase));
+            if (slotInfo is null) continue;
+            var candidate = skinKey + "/" + file;
+            var opt = slotInfo.Options.FirstOrDefault(o => string.Equals(o.Rel, candidate, StringComparison.OrdinalIgnoreCase));
+            if (opt is null)
+            {
+                info.Notes.Add($"部位 {slotName} 的涂装 {candidate} 未在本目录中");
+                continue;
+            }
+            partRel[bflSlot] = opt.Rel;
+            skinKeys.Add(skinKey);
+        }
+
+        if (sightRel is not null) overlay.Sight = sightRel;
+        if (partRel.Count == 0) return;
+
+        if (skinKeys.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1)
+        {
+            var key = skinKeys[0];
+            var s = w.Skins.FirstOrDefault(x => string.Equals(x.Key, key, StringComparison.OrdinalIgnoreCase));
+            if (s is not null)
+            {
+                overlay.Skin = s.Key;
+                return;
+            }
+        }
+        foreach (var kv in partRel) overlay.PartSkins[kv.Key] = kv.Value;
+    }
+
+    private static string VehicleFolderToken(JsonElement rec)
+    {
+        foreach (var arrName in new[] { "appearance", "slots" })
+        {
+            if (!rec.TryGetProperty(arrName, out var arr) || arr.ValueKind != JsonValueKind.Array) continue;
+            foreach (var e in arr.EnumerateArray())
+            {
+                var val = (GetStr(e, "valueName") ?? "").Replace('\\', '/');
+                var segs = val.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                for (var i = 0; i < segs.Length - 1; i++)
+                    if (string.Equals(segs[i], "Vehicles", StringComparison.OrdinalIgnoreCase))
+                        return segs[i + 1].ToLowerInvariant();
+            }
+        }
+        return "";
+    }
+
+    private static string? ResolveVehicleId(string guid, JsonElement rec, OfflineVehicleInfo v)
+    {
+        var g = NormalizeGuid(guid);
+        if (KnownVehicleGuids.TryGetValue(g, out var known)) return known;
+        if (Learned["vehicles"].TryGetValue(g, out var learned)) return learned;
+
+        // 用外观路径中的车辆目录名（如 VEH_ArmoredCar_Puma）匹配状态目录里的载具 id。
+        var folder = VehicleFolderToken(rec);
+        if (!string.IsNullOrWhiteSpace(folder))
+        {
+            var id = v.Id.ToLowerInvariant();
+            if (folder.EndsWith("_" + id) || folder == "veh_" + id)
+            {
+                Learn("vehicles", guid, v.Id);
+                return v.Id;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>读取某载具在游戏内保存的外观（涂装 / 车体装饰 / 炮塔装饰）与专长数量；无记录返回 null。</summary>
+    public static GameVehicleOverlayInfo? GetVehicleOverlay(OfflineVehicleInfo v)
+    {
+        if (v is null) return null;
+        using var doc = Load();
+        if (doc is null) return null;
+        if (!doc.RootElement.TryGetProperty("vehicles", out var vehs) || vehs.ValueKind != JsonValueKind.Object) return null;
+
+        foreach (var prop in vehs.EnumerateObject())
+        {
+            var vid = ResolveVehicleId(prop.Name, prop.Value, v);
+            if (!string.Equals(vid, v.Id, StringComparison.OrdinalIgnoreCase)) continue;
+            return BuildVehicleOverlay(prop.Value, v);
+        }
+        return null;
+    }
+
+    private static GameVehicleOverlayInfo BuildVehicleOverlay(JsonElement rec, OfflineVehicleInfo v)
+    {
+        var info = new GameVehicleOverlayInfo { HasRecord = true };
+        foreach (var arrName in new[] { "appearance", "slots" })
+        {
+            if (!rec.TryGetProperty(arrName, out var arr) || arr.ValueKind != JsonValueKind.Array) continue;
+            foreach (var e in arr.EnumerateArray())
+            {
+                var val = GetStr(e, "valueName");
+                if (string.IsNullOrWhiteSpace(val)) continue;
+                var segs = val.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+                if (segs.Length == 0) continue;
+                var last = segs[^1].ToLowerInvariant();
+
+                var sk = v.Skins.FirstOrDefault(x => TokenMatches(x.Token, last));
+                if (sk is not null)
+                {
+                    if (!info.Tokens.Contains(sk.Token, StringComparer.OrdinalIgnoreCase)) info.Tokens.Add(sk.Token);
+                    continue;
+                }
+                var ch = v.ChassisDressings.FirstOrDefault(x => TokenMatches(x.Token, last));
+                if (ch is not null)
+                {
+                    if (!info.Tokens.Contains(ch.Token, StringComparer.OrdinalIgnoreCase)) info.Tokens.Add(ch.Token);
+                    continue;
+                }
+                var tu = v.TurretDressings.FirstOrDefault(x => TokenMatches(x.Token, last));
+                if (tu is not null)
+                {
+                    if (!info.Tokens.Contains(tu.Token, StringComparer.OrdinalIgnoreCase)) info.Tokens.Add(tu.Token);
+                    continue;
+                }
+                // 其余为阵营 TEAM 槽位等，BFL 的 VP 行不记录，跳过。
+            }
+        }
+        if (rec.TryGetProperty("talents", out var tl) && tl.ValueKind == JsonValueKind.Array)
+            info.TalentCount = tl.GetArrayLength();
+        return info;
+    }
+
+    private static bool TokenMatches(string? token, string lastSegmentLower)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return false;
+        var t = token.ToLowerInvariant();
+        return lastSegmentLower == t || lastSegmentLower.EndsWith("_" + t);
+    }
+}
