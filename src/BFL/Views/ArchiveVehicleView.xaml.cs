@@ -349,12 +349,12 @@ public sealed partial class ArchiveVehicleView : UserControl
         var v = CurrentVehicle;
         if (v is null)
         {
-            ArchiveUi.AddEmpty(stack, "请选择上方载具", "选择载具后可编辑互斥配件、弹种、专长与涂装。");
+            ArchiveUi.AddEmpty(stack, "请选择上方载具", "选择载具后可编辑专长与涂装。");
             card.Child = stack;
             return card;
         }
         ArchiveUi.SubHeader(stack, $"{v.Label}（{v.FactionZh} · {v.CategoryZh}）",
-            ArchiveUi.Text("载具配装与专长", 11, "TextSecondary"));
+            ArchiveUi.Text("载具专长与涂装", 11, "TextSecondary"));
 
         if (_gameOverlay is { HasRecord: true, TalentCount: > 0 })
         {
@@ -403,7 +403,6 @@ public sealed partial class ArchiveVehicleView : UserControl
         if (vrCur is null) { card.Child = stack; return card; }
 
         BuildVehicleSpecTree(stack, vrCur);
-        BuildVehicleSlots(stack, vrCur);
         BuildDressings(stack, v);
         card.Child = stack;
         return card;
@@ -501,49 +500,6 @@ public sealed partial class ArchiveVehicleView : UserControl
         RenderAll();
     }
 
-    private void BuildVehicleSlots(StackPanel stack, OfflineVehicleVariant vr)
-    {
-        foreach (var sl in vr.Slots)
-        {
-            if (sl.Items.Count == 0) continue;
-            var cur = _slotSelections.GetValueOrDefault(sl.Slot);
-            var box = LoadoutUi.SectionBox($"{sl.Slot} · {sl.Title}",
-                $"互斥单选 · 当前：{sl.Items.FirstOrDefault(x => x.Token == cur)?.Label ?? "未装备"}", top: 0);
-            var body = LoadoutUi.Body(box);
-            var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
-            if (sl.AllowNone)
-                wrap.Children.Add(LoadoutUi.Tile("不装备 / 留空", "清空该槽位", null,
-                    string.IsNullOrWhiteSpace(cur), () =>
-                    {
-                        _slotSelections[sl.Slot] = null;
-                        AlignSpecSelection(vr);
-                        RenderAll();
-                    }, tileWidth: 130, tileHeight: 76, tooltip: "不装备"));
-            foreach (var it in sl.Items)
-            {
-                wrap.Children.Add(LoadoutUi.Tile(it.Label, it.Desc, it.ImageUrl, cur == it.Token, () =>
-                {
-                    _slotSelections[sl.Slot] = cur == it.Token && sl.AllowNone ? null : it.Token;
-                    AlignSpecSelection(vr);
-                    RenderAll();
-                }, tileWidth: 168, tileHeight: 82, iconWidth: 64, iconHeight: 30,
-                    tooltip: string.IsNullOrWhiteSpace(it.Desc) ? it.Label : $"{it.Label}：{it.Desc}"));
-            }
-            body.Children.Add(wrap);
-            stack.Children.Add(box);
-        }
-    }
-
-    private void AlignSpecSelection(OfflineVehicleVariant vr)
-    {
-        if (vr.SpecTree is null) return;
-        _specIdx.Clear();
-        var active = new HashSet<string>(_slotSelections.Values.Where(x => x is not null)
-            .Select(x => x!.ToLowerInvariant()), StringComparer.OrdinalIgnoreCase);
-        foreach (var n in vr.SpecTree.Nodes)
-            if (active.Contains(n.Token.ToLowerInvariant())) _specIdx.Add(n.Index);
-    }
-
     private void BuildDressings(StackPanel stack, OfflineVehicleInfo v)
     {
         BuildDressingRow(stack, "车体装饰", v.ChassisDressings, _chassisDressing, t => _chassisDressing = t);
@@ -580,9 +536,8 @@ public sealed partial class ArchiveVehicleView : UserControl
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var tokens = BuildTokens();
         var summary = ArchiveUi.Text(
-            (CurrentVehicle is null ? "未选择载具" : $"{CurrentVehicle.Label} · {tokens.Count} 项配件")
+            (CurrentVehicle is null ? "未选择载具" : $"{CurrentVehicle.Label} · 专长 {_specIdx.Count} 项")
             + (_gameOverlay is { HasRecord: true } && !IsDirty
                 ? "  |  来源：游戏内配装" + (_gameOverlay.TalentCount > 0 ? $"（游戏专长 {_gameOverlay.TalentCount} 项）" : "")
                 : "")
