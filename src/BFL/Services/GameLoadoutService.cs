@@ -310,9 +310,8 @@ public static class GameLoadoutService
 
             if (slotName == "sights")
             {
-                var rel = (segs[^2] + "/" + segs[^1]).ToLowerInvariant();
-                var hit = w.Sights.FirstOrDefault(s => string.Equals(s.Rel, rel, StringComparison.OrdinalIgnoreCase));
-                if (hit is not null) sightRel = hit.Rel;
+                var matched = WeaponSightCatalogService.MatchFromValueName(w, valueName);
+                if (matched is not null) sightRel = matched;
                 else info.Notes.Add("瞄具 " + valueName + " 未在本目录中");
                 continue;
             }

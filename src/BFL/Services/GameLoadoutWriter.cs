@@ -238,12 +238,23 @@ public static class GameLoadoutWriter
                     if (_sightValues.TryGetValue(sightPath.ToLowerInvariant(), out var sightValue))
                     {
                         desired["sights"] = (0, sightValue, sightPath);
-                        sightLabel = weaponInfo?.Sights.FirstOrDefault(s =>
-                            string.Equals(s.Rel, preset.Sight, StringComparison.OrdinalIgnoreCase))?.Label ?? preset.Sight;
+                    }
+                    else if (TryFindPartNumber(sightPath, out var sightNum))
+                    {
+                        // 涂装瞄具/涂装准星不在 200 条默认瞄具 GUID 表里；游戏自身会把这类解锁写成编号对 value
+                        // （例如存档实测的 FG42_Commando_7e17... 与 LeeEnfieldNo5_Figurehead_f91a...）。
+                        desired["sights"] = (0, NumKey(sightNum), sightPath);
+                    }
+                    if (desired.TryGetValue("sights", out _))
+                    {
+                        sightLabel = WeaponSightCatalogService.FindChoice(weaponInfo, preset.Sight)?.FullLabel
+                            ?? weaponInfo?.Sights.FirstOrDefault(s =>
+                                string.Equals(s.Rel, preset.Sight, StringComparison.OrdinalIgnoreCase))?.Label
+                            ?? preset.Sight;
                     }
                     else
                     {
-                        result.SkippedReasons.Add("所选瞄具在瞄具表里查不到对应数值，已保留原瞄具不动。");
+                        result.SkippedReasons.Add("所选瞄具在瞄具表与编号表里都查不到对应数值，已保留原瞄具不动。");
                     }
                 }
 
@@ -347,6 +358,19 @@ public static class GameLoadoutWriter
         catch
         {
             return false;
+        }
+    }
+
+    /// <summary>判断某个瞄具（默认或涂装变体）是否能解析出 loadouts.json sights 槽需要的 value（GUID 或编号对）。</summary>
+    public static bool CanResolveSightValue(string folder, string relSightPath)
+    {
+        if (string.IsNullOrWhiteSpace(relSightPath)) return false;
+        lock (Sync)
+        {
+            EnsureTables();
+            if (_assetToNum is null || _sightValues is null) return false;
+            var full = ((folder ?? "").TrimEnd('/') + "/" + relSightPath.TrimStart('/')).Replace('\\', '/').ToLowerInvariant();
+            return _sightValues.ContainsKey(full) || TryFindPartNumber(full, out _);
         }
     }
 

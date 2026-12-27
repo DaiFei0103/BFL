@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using BFL.Models;
@@ -25,6 +26,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     private string _class = "";
     private bool _role2;
     private bool _syncDualRole = true;
+    private string _sightFilter = "all";
     private bool _mirrorAllKits;
     private bool _initialized;
     private string _fileSnapshot = "";
@@ -493,27 +495,133 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         var w = SelectedPrimary;
         if (w is null) return;
-        var box = LoadoutUi.SectionBox("瞄具 / 倍镜（含官方分划预览）", $"{w.Label} · {w.Sights.Count} 款", top: 0);
+        var choices = WeaponSightCatalogService.GetChoices(w);
+        var opticCount = choices.Count(c => !c.IsMechanical);
+        var mechCount = choices.Count(c => c.IsMechanical);
+
+        var box = LoadoutUi.SectionBox("瞄具 / 准星（与游戏内同一选择）",
+            $"{w.Label} · 倍镜 {opticCount} 款 · 准星涂装 {mechCount} 款", top: 0);
         var body = LoadoutUi.Body(box);
+
+        var filterRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        filterRow.Children.Add(LoadoutUi.Seg($"全部（{choices.Count + 1}）", _sightFilter == "all", () => { _sightFilter = "all"; RenderAll(); }));
+        filterRow.Children.Add(LoadoutUi.Seg($"倍镜（{opticCount + 1}）", _sightFilter == "optic", () => { _sightFilter = "optic"; RenderAll(); }));
+        filterRow.Children.Add(LoadoutUi.Seg($"准星外观（{mechCount}）", _sightFilter == "mech", () => { _sightFilter = "mech"; RenderAll(); }));
+        body.Children.Add(filterRow);
+
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
-        wrap.Children.Add(LoadoutUi.Tile("默认原厂瞄具", "跟随武器默认", null,
-            string.IsNullOrWhiteSpace(_draft.Sight), () => { _draft.Sight = null; RenderAll(); },
-            tileWidth: 128, tileHeight: 78, tooltip: "默认原厂瞄具"));
-        foreach (var s in w.Sights)
+        if (_sightFilter != "mech")
+            wrap.Children.Add(BuildDefaultSightTile(w));
+
+        foreach (var c in choices)
         {
-            var sel = _draft.Sight == s.Rel;
-            wrap.Children.Add(LoadoutUi.Tile(s.Name, s.Loaded ? s.Zoom : s.Zoom + " · 未加载",
-                s.ReticleUrl, sel, () =>
-                {
-                    if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0")))
-                        _draft.Weapons["0"] = w.Name;
-                    _draft.Sight = s.Rel;
-                    RenderAll();
-                }, locked: !s.Loaded, tileWidth: 128, tileHeight: 78, iconWidth: 46, iconHeight: 34,
-                tooltip: s.Desc));
+            if (_sightFilter == "optic" && c.IsMechanical) continue;
+            if (_sightFilter == "mech" && !c.IsMechanical) continue;
+            wrap.Children.Add(BuildSightChoiceTile(c, w));
         }
         body.Children.Add(wrap);
         stack.Children.Add(box);
+    }
+
+    private Border BuildDefaultSightTile(OfflineWeaponInfo w)
+    {
+        var sel = string.IsNullOrWhiteSpace(_draft.Sight);
+        return BuildSightCard(
+            OfflineCompanyStateService.LoadImage(w.ImageUrl),
+            "默认原厂瞄具",
+            "跟随武器默认",
+            sel,
+            () =>
+            {
+                if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0")))
+                    _draft.Weapons["0"] = w.Name;
+                _draft.Sight = null;
+                _draft.PartSkins.Remove("frontsight");
+                RenderAll();
+            },
+            "默认原厂瞄具（不额外指定瞄具外观）");
+    }
+
+    private Border BuildSightChoiceTile(WeaponSightChoice choice, OfflineWeaponInfo w)
+    {
+        var img = choice.IsPainted
+            ? OfflineCompanyStateService.LoadSkinIcon(choice.IconSkinKey, null)
+            : OfflineCompanyStateService.LoadImage(w.ImageUrl);
+        img ??= OfflineCompanyStateService.LoadSkinIcon("default", null);
+        var sel = string.Equals(_draft.Sight, choice.Rel, StringComparison.OrdinalIgnoreCase);
+        return BuildSightCard(img, choice.Name, choice.Subtitle, sel, () =>
+        {
+            if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0")))
+                _draft.Weapons["0"] = w.Name;
+            _draft.Sight = choice.Rel;
+            _draft.PartSkins.Remove("frontsight");
+            RenderAll();
+        }, $"{choice.Tooltip}\n资产：{choice.Rel}");
+    }
+
+    private static Border BuildSightCard(
+        System.Windows.Media.ImageSource? imageSource, string title, string subtitle,
+        bool selected, Action onClick, string tooltip)
+    {
+        var border = new Border
+        {
+            Width = 196,
+            Height = 60,
+            CornerRadius = new CornerRadius(7),
+            Margin = new Thickness(0, 0, 8, 8),
+            Padding = new Thickness(7, 5, 7, 5),
+            Cursor = Cursors.Hand,
+            ToolTip = tooltip,
+        };
+        border.SetResourceReference(Border.BackgroundProperty, selected ? "AccentSoft" : "CardBg");
+        border.SetResourceReference(Border.BorderBrushProperty, selected ? "Accent" : "CardBorder");
+        border.BorderThickness = new Thickness(selected ? 1.4 : 1);
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var iconBox = new Border
+        {
+            Width = 52,
+            Height = 38,
+            CornerRadius = new CornerRadius(4),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            ClipToBounds = true,
+        };
+        if (imageSource is not null)
+        {
+            iconBox.Child = new Image
+            {
+                Source = imageSource,
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+        }
+        Grid.SetColumn(iconBox, 0);
+        grid.Children.Add(iconBox);
+
+        var textStack = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(6, 0, 0, 0),
+        };
+        var t = ArchiveUi.Text(title, 11.5, selected ? "Accent" : "TextPrimary", bold: selected);
+        t.TextTrimming = TextTrimming.CharacterEllipsis;
+        textStack.Children.Add(t);
+        var st = ArchiveUi.Text(subtitle, 10, "TextSecondary", margin: new Thickness(0, 3, 0, 0));
+        st.TextTrimming = TextTrimming.CharacterEllipsis;
+        textStack.Children.Add(st);
+        Grid.SetColumn(textStack, 1);
+        grid.Children.Add(textStack);
+
+        border.Child = grid;
+        border.MouseLeftButtonUp += (_, _) => onClick();
+        border.MouseEnter += (_, _) => { if (!selected) border.SetResourceReference(Border.BorderBrushProperty, "Accent"); };
+        border.MouseLeave += (_, _) => { if (!selected) border.SetResourceReference(Border.BorderBrushProperty, "CardBorder"); };
+        return border;
     }
 
     private void BuildSkins(StackPanel stack)
@@ -559,17 +667,21 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         var w = SelectedPrimary;
         if (w is null || w.PartSlots.Count == 0) return;
-        var box = LoadoutUi.SectionBox("分部位自由混搭（机匣 / 枪托 / 护手 / 枪管 / 弹匣 / 枪口 / 准星）",
-            $"已混搭 {_draft.PartSkins.Count} 个部位", top: 0);
+        // 准星外观已挪到上方「瞄具 / 准星」统一选择（写 loadouts.json 的 sights 槽），不再在分部位重复显示。
+        var slots = w.PartSlots.Where(s => !s.Slot.Equals("frontsight", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (slots.Count == 0) return;
+        var activeCount = slots.Count(s => _draft.PartSkins.ContainsKey(s.Slot));
+        var box = LoadoutUi.SectionBox("分部位自由混搭（机匣 / 枪托 / 护手 / 枪管 / 弹匣 / 枪口）",
+            $"已混搭 {activeCount} 个部位", top: 0);
         var body = LoadoutUi.Body(box);
         var expander = new Expander
         {
-            Header = _draft.PartSkins.Count > 0 ? "展开调整各部位涂装" : "点击展开",
-            IsExpanded = _draft.PartSkins.Count > 0,
+            Header = activeCount > 0 ? "展开调整各部位涂装" : "点击展开",
+            IsExpanded = activeCount > 0,
         };
         expander.SetResourceReference(ForegroundProperty, "TextPrimary");
         var grid = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        foreach (var slot in w.PartSlots)
+        foreach (var slot in slots)
         {
             var item = new StackPanel { Margin = new Thickness(0, 0, 14, 8) };
             item.Children.Add(ArchiveUi.Text(slot.LabelZh, 10.5, "TextSecondary"));
@@ -646,12 +758,12 @@ public sealed partial class ArchiveInfantryView : UserControl
         foreach (var ch in kit.Characters)
         {
             charWrap.Children.Add(LoadoutUi.Tile(ch.Label, ch.IsElite ? "精英英雄" : "士兵",
-                ch.ImageUrl, _draft.Char == ch.Id, () =>
+                null, _draft.Char == ch.Id, () =>
                 {
                     _draft.Char = ch.Id;
                     _draft.Outfits.Clear();
                     RenderAll();
-                }, tileWidth: 132, tileHeight: 82, iconWidth: 70, iconHeight: 32,
+                }, tileWidth: 112, tileHeight: 46, titleSize: 10.5, subtitleSize: 9,
                 tooltip: $"{ch.Label} · {(ch.IsElite ? "精英英雄" : "士兵")}"));
         }
         stack.Children.Add(charWrap);
