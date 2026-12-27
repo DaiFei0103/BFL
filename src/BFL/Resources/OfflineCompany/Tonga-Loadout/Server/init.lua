@@ -970,6 +970,19 @@ local function applyWeaponPreset(player, verbose)
                             end
                         end
 
+                        -- 2c. BFL fix: a non-iron optic (reflex/nydar/lens/scope) replaces the
+                        -- mechanical front/rear sight. Keeping the skin/default frontsight in
+                        -- unlockAssets stacks a ring iron sight under the chosen optic.
+                        if p.sight then
+                            local fam = opticFamilyOf(p.sight)
+                            local isIron = (fam == "rearsight" or fam == "ironsight" or fam == "buckhorn"
+                                or p.sight:lower():find("frontsight", 1, true))
+                            if not isIron then
+                                resolvedBySlot["frontsight"] = nil
+                                resolvedBySlot["rearsight"] = nil
+                            end
+                        end
+
                         -- 3. Add all resolved body parts
                         for _, uAsset in pairs(resolvedBySlot) do
                             local okAdd, errAdd = pcall(function()
