@@ -160,6 +160,8 @@ public sealed partial class ArchiveInfantryView : UserControl
                 if (ov.Char.HasValue) _draft.Char = ov.Char.Value;
             }
         }
+        // 枪械皮肤（含分部位）与瞄具按枪全局通用：不管哪个国家/兵种，选上同一把枪就显示同一份外观。
+        WeaponAppearanceService.ApplyWithSeed(_draft.Weapons.GetValueOrDefault("0"), _draft);
         _displaySnapshot = LoadoutPresetService.SerializePreset(_draft);
     }
 
@@ -175,7 +177,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (!_initialized || _state is null) return;
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改",
-            "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份）"
+            "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份） · 枪皮肤与瞄具按枪全局通用"
             + (_gameOverlay is { HasRecord: true } ? " · 已载入游戏内配装（loadouts.json）" : "")
             + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
 
@@ -312,9 +314,13 @@ public sealed partial class ArchiveInfantryView : UserControl
                 if (_draft.Weapons.GetValueOrDefault("0") == name) return;
                 _draft.Weapons["0"] = name;
                 combo.Tag = name;
-                _draft.Sight = null;
-                _draft.Skin = null;
-                _draft.PartSkins.Clear();
+                // 切到某把枪时立刻套用它的通用外观；没改过的枪才回到默认外观。
+                if (!WeaponAppearanceService.TryApplyExisting(name, _draft))
+                {
+                    _draft.Sight = null;
+                    _draft.Skin = null;
+                    _draft.PartSkins.Clear();
+                }
                 _draft.Specs.Clear();
                 RenderAll();
             }
@@ -732,6 +738,8 @@ public sealed partial class ArchiveInfantryView : UserControl
             }
             var allKeys = _state?.Kits.Select(k => k.Key).ToList() ?? [];
             var draftToSave = _draft.Clone();
+            // 先更新这把枪的通用外观，其它国家/兵种再选这把枪时立即显示。
+            WeaponAppearanceService.SaveFromDraft(draftToSave.Weapons.GetValueOrDefault("0"), draftToSave);
             var targets = LoadoutPresetService.SaveKit(_dataDir, _playerName, _kitKey, draftToSave,
                 _syncDualRole, allKeys, _mirrorAllKits, _state?.Kits);
             var gameWrite = GameLoadoutWriter.WritePrimaryLoadout(
@@ -739,7 +747,10 @@ public sealed partial class ArchiveInfantryView : UserControl
             LoadDraft();
             _lastConflictSignature = "";
             RenderAll();
-            var message = $"已保存至 {targets.Count} 个兵种槽位（插件预设已自动备份）。\n\n";
+            var message = $"已保存至 {targets.Count} 个兵种槽位（插件预设已自动备份）。";
+            if (!string.IsNullOrWhiteSpace(draftToSave.Weapons.GetValueOrDefault("0")))
+                message += "\n这把枪的皮肤与瞄具已存为通用外观：其它国家/兵种选上这把枪都会自动显示。\n";
+            message += "\n";
             if (gameWrite.Written)
             {
                 message += $"游戏配装存档已同步写入（{gameWrite.Applied.Count} 项：{string.Join("、", gameWrite.Applied)}）。";
