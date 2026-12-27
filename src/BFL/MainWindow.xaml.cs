@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     private string? _launchSubView;
     private string _versionSettingsSection = "概览";
     private string _archiveSection = "玩家信息";
+    private readonly Dictionary<string, PlayerProfilePage> _archivePageCache = new(StringComparer.Ordinal);
     private GameFamily _selectedFamily = GameFamily.BF1;
     private PlayerIdentity? _identity;
     private DateTime _lastIdentityCheck = DateTime.MinValue;
@@ -435,8 +436,16 @@ public partial class MainWindow : Window
         }
         if (_launchSubView == "用户信息")
         {
-            PrimaryContent.Content = new PlayerProfilePage(
-                ResolveProfile(_selectedFamily),
+            var pageProfile = ResolveProfile(_selectedFamily);
+            var cacheKey = $"{_selectedFamily}|{_archiveSection}|{pageProfile.GameExecutable}|{pageProfile.SavePath}";
+            if (_archivePageCache.TryGetValue(cacheKey, out var cachedPage))
+            {
+                PrimaryContent.Content = cachedPage;
+                cachedPage.OnReactivatedFromCache();
+                return;
+            }
+            var page = new PlayerProfilePage(
+                pageProfile,
                 _selectedFamily,
                 _archiveSection,
                 identity =>
@@ -450,6 +459,8 @@ public partial class MainWindow : Window
                 },
                 () => EnterLaunchSubView("版本选择"),
                 RefreshAvatarDisplay);
+            _archivePageCache[cacheKey] = page;
+            PrimaryContent.Content = page;
             return;
         }
         var profile = ResolveProfile(_selectedFamily);
@@ -543,6 +554,7 @@ public partial class MainWindow : Window
 
     private void EnterLaunchSubView(string subView)
     {
+        if (subView != "用户信息") _archivePageCache.Clear();
         _launchSubView = subView;
         DefaultRail.Visibility = Visibility.Collapsed;
         SecondaryRail.Visibility = Visibility.Collapsed;

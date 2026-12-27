@@ -54,8 +54,17 @@ public static class OfflineCompanySetupService
     public sealed record OfflineCompanyHealth(bool Healthy, string Summary, string Detail);
 
     /// <summary>检查离线连队的资料、图标、运行时、状态引擎与游戏插件是否全部正常。</summary>
+    private static OfflineCompanyHealth? _healthCache;
+    private static DateTime _healthCacheUtc;
+
     public static OfflineCompanyHealth CheckHealth()
     {
+        lock (PythonCheckSync)
+        {
+            if (_healthCache is not null && (DateTime.UtcNow - _healthCacheUtc).TotalSeconds < 15)
+                return _healthCache;
+        }
+
         var issues = new List<string>();
         var root = OfflineCompanyPaths.RootDir;
         if (!IsReady) issues.Add("官方资料或目录引擎缺失");
@@ -93,7 +102,13 @@ public static class OfflineCompanySetupService
         var detail = issues.Count == 0
             ? $"离线连队全部功能就绪：{counts}；图标 {iconCount} 个；游戏插件已安装并启用。"
             : string.Join("\n", issues);
-        return new OfflineCompanyHealth(issues.Count == 0, summary, detail);
+        var result = new OfflineCompanyHealth(issues.Count == 0, summary, detail);
+        lock (PythonCheckSync)
+        {
+            _healthCache = result;
+            _healthCacheUtc = DateTime.UtcNow;
+        }
+        return result;
     }
 
     private static string? ReadStateCounts(string path)
@@ -292,9 +307,23 @@ public static class OfflineCompanySetupService
     }
 
     /// <summary>实际启动解释器验证版本，避免系统 PATH 中的 Python 3.8 等旧版本导致注解语法报错。</summary>
+    private static readonly Dictionary<string, bool> PythonUsableCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object PythonCheckSync = new();
+
     private static bool IsUsablePython(string path)
     {
         if (!File.Exists(path)) return false;
+        lock (PythonCheckSync)
+        {
+            if (PythonUsableCache.TryGetValue(path, out var cached)) return cached;
+        }
+        var ok = ProbePython(path);
+        lock (PythonCheckSync) PythonUsableCache[path] = ok;
+        return ok;
+    }
+
+    private static bool ProbePython(string path)
+    {
         try
         {
             var psi = new ProcessStartInfo(path,

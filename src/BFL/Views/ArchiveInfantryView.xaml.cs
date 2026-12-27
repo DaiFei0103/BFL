@@ -27,6 +27,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     private bool _role2;
     private bool _syncDualRole = true;
     private string _sightFilter = "all";
+    private bool _specExpanded;
     private bool _mirrorAllKits;
     private bool _initialized;
     private string _fileSnapshot = "";
@@ -313,6 +314,7 @@ public sealed partial class ArchiveInfantryView : UserControl
                     _draft.PartSkins.Clear();
                 }
                 _draft.Specs.Clear();
+                _specExpanded = false;
                 RenderAll();
             }
         };
@@ -392,14 +394,67 @@ public sealed partial class ArchiveInfantryView : UserControl
             _draft.Specs.Select(t => t.Split('|')[0].Trim()), StringComparer.OrdinalIgnoreCase);
         var selectedIndices = new HashSet<int>(
             w.SpecTree.Where(n => selectedGuids.Contains(n.UnlockGuid)).Select(n => n.Index));
-
         var cols = Math.Max(2, w.SpecTree.Max(n => n.Col) + 1);
-        var box = LoadoutUi.SectionBox("4 层专长", $"已选 {selectedIndices.Count} / 4 层", top: 0);
-        var body = LoadoutUi.Body(box);
+
+        // 专长目前读写游戏都不生效：默认折叠成一行标题，不占位置；展开时才创建内部控件。
+        var card = ArchiveUi.Card(14, 12);
+        card.Margin = new Thickness(0, 0, 0, 12);
+        var outer = new StackPanel();
+
+        var head = new Grid { Cursor = Cursors.Hand, ToolTip = "专长读写当前不生效，默认收起。点击可展开查看本地参考树。" };
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var left = new StackPanel { Orientation = Orientation.Horizontal };
+        var chevron = ArchiveUi.Text(_specExpanded ? "▾" : "▸", 12.5, "Accent", bold: true,
+            margin: new Thickness(0, 0, 6, 0), vertical: VerticalAlignment.Center);
+        left.Children.Add(chevron);
+        left.Children.Add(ArchiveUi.Text("4 层专长", 12, "TextPrimary", bold: true, vertical: VerticalAlignment.Center));
+        Grid.SetColumn(left, 0);
+        head.Children.Add(left);
+
+        string FormatHint() => _gameOverlay is { HasRecord: true, TalentCount: > 0 }
+            ? $"游戏内已存 {_gameOverlay.TalentCount} 项 · 本地参考" + (_specExpanded ? "展开中" : "已收起")
+            : (_specExpanded ? "本地参考树（读写不生效）· 点击收起" : "读写不生效 · 默认收起，点击展开");
+        var right = ArchiveUi.Text(FormatHint(), 11, "TextSecondary", vertical: VerticalAlignment.Center);
+        Grid.SetColumn(right, 1);
+        head.Children.Add(right);
+        outer.Children.Add(head);
+
+        var body = new StackPanel
+        {
+            Margin = new Thickness(0, 8, 0, 0),
+            Visibility = _specExpanded ? Visibility.Visible : Visibility.Collapsed,
+        };
+        var built = false;
+        void EnsureBuilt()
+        {
+            if (built) return;
+            FillSpecTreeBody(body, w, selectedIndices, cols);
+            built = true;
+        }
+        if (_specExpanded) EnsureBuilt();
+        outer.Children.Add(body);
+
+        head.MouseLeftButtonUp += (_, _) =>
+        {
+            _specExpanded = !_specExpanded;
+            EnsureBuilt();
+            body.Visibility = _specExpanded ? Visibility.Visible : Visibility.Collapsed;
+            chevron.Text = _specExpanded ? "▾" : "▸";
+            right.Text = FormatHint();
+        };
+
+        card.Child = outer;
+        stack.Children.Add(card);
+    }
+
+    private void FillSpecTreeBody(StackPanel body, OfflineWeaponInfo w, HashSet<int> selectedIndices, int cols)
+    {
         if (_gameOverlay is { HasRecord: true, TalentCount: > 0 })
         {
             body.Children.Add(ArchiveUi.Text(
-                $"游戏内已保存 {_gameOverlay.TalentCount} 项专长（游戏只记录 GUID，本地无法对应到具体专长名称；以下勾选仅供参考，保存时会同步专长数量）",
+                $"游戏内已保存 {_gameOverlay.TalentCount} 项专长（游戏只记录 GUID，本地无法对应到具体专长名称；以下勾选仅供参考）",
                 10.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 0, 0, 6)));
         }
 
@@ -435,7 +490,6 @@ public sealed partial class ArchiveInfantryView : UserControl
             }
             body.Children.Add(row);
         }
-        stack.Children.Add(box);
     }
 
     private void ToggleSpec(OfflineSpecNode target)

@@ -23,7 +23,6 @@ public static class OfflineCompanyStateService
 
     private static readonly object Sync = new();
     private static OfflineCompanyState? _cached;
-    private static string? _cacheSignature;
     private static string? _appDirectory;
     private static readonly Dictionary<string, ImageSource?> ImageCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -40,7 +39,6 @@ public static class OfflineCompanyStateService
         lock (Sync)
         {
             _cached = null;
-            _cacheSignature = null;
             ImageCache.Clear();
         }
     }
@@ -68,6 +66,15 @@ public static class OfflineCompanyStateService
             LastLoadDegraded = false;
             LastLoadNote = "";
             return live;
+        }
+
+        lock (Sync)
+        {
+            if (_cached is not null)
+            {
+                LastLoadDegraded = true;
+                return _cached;
+            }
         }
 
         var appDir = OfflineCompanyPaths.RootDir;
@@ -133,17 +140,33 @@ public static class OfflineCompanyStateService
 
     public static OfflineCompanyState? Load(bool force = false)
     {
-        var appDir = OfflineCompanyPaths.RootDir;
-        if (!OfflineCompanySetupService.IsReady) return null;
-        var signature = ComputeSignature(appDir);
+        // 目录是静态官方资料：本次运行已加载过就直接复用内存对象，不再每次算签名/扫游戏目录。
         lock (Sync)
         {
-            if (!force && _cached is not null && _cacheSignature == signature) return _cached;
+            if (!force && _cached is not null) return _cached;
         }
+
+        var appDir = OfflineCompanyPaths.RootDir;
+        if (!OfflineCompanySetupService.IsReady) return null;
         try
         {
-            var python = OfflineCompanySetupService.EnsurePythonAsync(_ => { }).GetAwaiter().GetResult();
             var outJson = Path.Combine(appDir, "state_cache.json");
+            // 冷启动优先直接读上次已生成且未过期的 state_cache.json，避免同步起 Python 卡界面约 1 秒。
+            if (!force && IsCacheFileFresh(appDir, outJson))
+            {
+                var fromDisk = TryReadStateFile(outJson);
+                if (fromDisk is not null)
+                {
+                    lock (Sync)
+                    {
+                        _appDirectory = appDir;
+                        _cached = fromDisk;
+                    }
+                    return fromDisk;
+                }
+            }
+
+            var python = OfflineCompanySetupService.EnsurePythonAsync(_ => { }).GetAwaiter().GetResult();
             var psi = new ProcessStartInfo(python)
             {
                 UseShellExecute = false,
@@ -185,7 +208,6 @@ public static class OfflineCompanyStateService
             {
                 _appDirectory = appDir;
                 _cached = state;
-                _cacheSignature = signature;
             }
             return state;
         }
@@ -202,37 +224,38 @@ public static class OfflineCompanyStateService
         }
     }
 
-    private static string ComputeSignature(string appDir)
+    /// <summary>
+    /// 判断 state_cache.json 是否比所有静态资料源文件新。
+    /// 不把 preset.txt / status.txt / damage_log.txt 等运行期文件算入签名，避免玩游戏后切页重跑 Python 引擎。
+    /// </summary>
+    private static bool IsCacheFileFresh(string appDir, string cacheFile)
     {
-        var sb = new StringBuilder();
-        var files = new[]
+        try
         {
-            Path.Combine(appDir, "official_db.json"),
-            Path.Combine(appDir, "vehicle_structure.json"),
-            Path.Combine(appDir, "vehicle_exact_map.json"),
-            Path.Combine(appDir, "catalog_state.py"),
-            Path.Combine(appDir, "official_resolver.py"),
-            Path.Combine(appDir, "names_zh.py"),
-            Path.Combine(appDir, "data", "vehicles_catalog.json"),
-            Path.Combine(appDir, "data", "weapon_parts.json"),
-            Path.Combine(appDir, "data", "outfit_exact_map.json"),
-        };
-        foreach (var f in files)
-            sb.Append(File.Exists(f) ? $"{f}:{File.GetLastWriteTimeUtc(f).Ticks}:{new FileInfo(f).Length}|" : $"{f}:0|");
-        var assetsDir = Path.Combine(appDir, "assets");
-        if (Directory.Exists(assetsDir))
-            sb.Append($"assets:{Directory.GetLastWriteTimeUtc(assetsDir).Ticks}|");
-        var gameDir = OfflineCompanyPaths.ResolveGameDir();
-        if (!string.IsNullOrWhiteSpace(gameDir))
-        {
-            var dataDir = Path.Combine(gameDir, "plugins", "Tonga-Loadout", "data");
-            foreach (var name in new[] { "preset.txt", "mastery.txt", "status.txt", "company_catalog.json", "damage_log.txt" })
+            var cacheInfo = new FileInfo(cacheFile);
+            if (!cacheInfo.Exists || cacheInfo.Length == 0) return false;
+            var cacheTime = cacheInfo.LastWriteTimeUtc;
+            var sources = new[]
             {
-                var f = Path.Combine(dataDir, name);
-                sb.Append(File.Exists(f) ? $"{name}:{File.GetLastWriteTimeUtc(f).Ticks}:{new FileInfo(f).Length}|" : $"{name}:0|");
-            }
+                Path.Combine(appDir, "official_db.json"),
+                Path.Combine(appDir, "vehicle_structure.json"),
+                Path.Combine(appDir, "vehicle_exact_map.json"),
+                Path.Combine(appDir, "catalog_state.py"),
+                Path.Combine(appDir, "state_engine.py"),
+                Path.Combine(appDir, "official_resolver.py"),
+                Path.Combine(appDir, "names_zh.py"),
+                Path.Combine(appDir, "data", "vehicles_catalog.json"),
+                Path.Combine(appDir, "data", "weapon_parts.json"),
+                Path.Combine(appDir, "data", "outfit_exact_map.json"),
+            };
+            foreach (var f in sources)
+                if (File.Exists(f) && File.GetLastWriteTimeUtc(f) > cacheTime) return false;
+            return true;
         }
-        return sb.ToString();
+        catch
+        {
+            return false;
+        }
     }
 
     public static string? ResolveAssetPath(string? url)

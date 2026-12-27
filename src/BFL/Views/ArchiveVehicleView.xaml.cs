@@ -27,6 +27,7 @@ public sealed partial class ArchiveVehicleView : UserControl
     private string _variantId = "";
     private readonly Dictionary<string, string?> _slotSelections = new(StringComparer.Ordinal);
     private readonly HashSet<int> _specIdx = [];
+    private bool _vehSpecExpanded;
     private string? _chassisDressing;
     private string? _turretDressing;
     private string? _skin;
@@ -265,6 +266,7 @@ public sealed partial class ArchiveVehicleView : UserControl
 
     private void SelectVehicle(string vid)
     {
+        if (!string.Equals(_vehId, vid, StringComparison.Ordinal)) _vehSpecExpanded = false;
         _vehId = vid;
         var v = CurrentVehicle;
         _gameOverlay = v is null ? null : GameLoadoutService.GetVehicleOverlay(v);
@@ -413,10 +415,63 @@ public sealed partial class ArchiveVehicleView : UserControl
         var tree = vr.SpecTree;
         if (tree is null || tree.Nodes.Count == 0) return;
         var cols = Math.Max(3, tree.Nodes.Max(n => n.Col) + 1);
-        var box = LoadoutUi.SectionBox("官方载具专长树",
-            $"已选 {_specIdx.Count} / {tree.Tiers} 层", top: 0);
-        var body = LoadoutUi.Body(box);
 
+        // 载具专长同样折叠展示，默认收起不占位置。
+        var card = ArchiveUi.Card(14, 12);
+        card.Margin = new Thickness(0, 0, 0, 12);
+        var outer = new StackPanel();
+
+        var head = new Grid { Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "点击展开或收起载具专长树。" };
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var left = new StackPanel { Orientation = Orientation.Horizontal };
+        var chevron = ArchiveUi.Text(_vehSpecExpanded ? "▾" : "▸", 12.5, "Accent", bold: true,
+            margin: new Thickness(0, 0, 6, 0), vertical: VerticalAlignment.Center);
+        left.Children.Add(chevron);
+        left.Children.Add(ArchiveUi.Text("官方载具专长树", 12, "TextPrimary", bold: true, vertical: VerticalAlignment.Center));
+        Grid.SetColumn(left, 0);
+        head.Children.Add(left);
+
+        var right = ArchiveUi.Text(
+            _vehSpecExpanded ? $"本地参考 {_specIdx.Count} / {tree.Tiers} 层 · 点击收起" : $"本地参考 {_specIdx.Count} 项 · 默认收起，点击展开",
+            11, "TextSecondary", vertical: VerticalAlignment.Center);
+        Grid.SetColumn(right, 1);
+        head.Children.Add(right);
+        outer.Children.Add(head);
+
+        var body = new StackPanel
+        {
+            Margin = new Thickness(0, 8, 0, 0),
+            Visibility = _vehSpecExpanded ? Visibility.Visible : Visibility.Collapsed,
+        };
+        var built = false;
+        void EnsureBuilt()
+        {
+            if (built) return;
+            FillVehicleSpecTreeBody(body, vr, tree, cols);
+            built = true;
+        }
+        if (_vehSpecExpanded) EnsureBuilt();
+        outer.Children.Add(body);
+
+        head.MouseLeftButtonUp += (_, _) =>
+        {
+            _vehSpecExpanded = !_vehSpecExpanded;
+            EnsureBuilt();
+            body.Visibility = _vehSpecExpanded ? Visibility.Visible : Visibility.Collapsed;
+            chevron.Text = _vehSpecExpanded ? "▾" : "▸";
+            right.Text = _vehSpecExpanded
+                ? $"本地参考 {_specIdx.Count} / {tree.Tiers} 层 · 点击收起"
+                : $"本地参考 {_specIdx.Count} 项 · 默认收起，点击展开";
+        };
+
+        card.Child = outer;
+        stack.Children.Add(card);
+    }
+
+    private void FillVehicleSpecTreeBody(StackPanel body, OfflineVehicleVariant vr, OfflineVehicleSpecTree tree, int cols)
+    {
         // 路线列头：固定列位，保证三条路线上下对齐
         var header = LoadoutUi.SpecTierRow(cols, "层级");
         var heads = header.Children.OfType<Grid>().First();
@@ -449,7 +504,6 @@ public sealed partial class ArchiveVehicleView : UserControl
             }
             body.Children.Add(row);
         }
-        stack.Children.Add(box);
     }
 
     private void ToggleVehicleSpec(OfflineVehicleVariant vr, OfflineVehicleSpecNode target)

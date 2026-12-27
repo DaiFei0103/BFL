@@ -60,6 +60,20 @@ public static class GameLoadoutService
         }
     }
 
+    /// <summary>loadouts.json 的最后修改时间（UTC ticks），用于切回档案分区时判断是否需要刷新。</summary>
+    public static long GetLoadoutsLastWriteTicks()
+    {
+        try
+        {
+            var p = LoadoutsPath;
+            return File.Exists(p) ? File.GetLastWriteTimeUtc(p).Ticks : 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
     private static string MapPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BFL", "game_loadout_map.json");
 

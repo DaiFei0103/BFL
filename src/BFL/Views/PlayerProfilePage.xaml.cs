@@ -27,6 +27,24 @@ public sealed partial class PlayerProfilePage : UserControl
 
     private Bf1ArchiveSnapshot? _bf1Snapshot;
     private string? _playerName;
+    private long _loadoutsTicks = -1;
+    private string _resolvedIdentityName = "";
+
+    /// <summary>
+    /// 从其它档案分区切回本页（实例复用）时调用：
+    /// 步兵/载具档案若 loadouts.json 与玩家身份都未变化，则原样保留当前界面、滚动位置与未保存草稿，零重建。
+    /// </summary>
+    public void OnReactivatedFromCache()
+    {
+        if (_family != GameFamily.BF5 || _section is not ("步兵档案" or "载具档案")) return;
+        var identity = PlayerIdentityService.Resolve(_profile);
+        if (GameLoadoutService.GetLoadoutsLastWriteTicks() == _loadoutsTicks
+            && string.Equals(identity?.Name ?? "", _resolvedIdentityName, StringComparison.Ordinal))
+        {
+            return;
+        }
+        Reload();
+    }
 
     public PlayerProfilePage(
         GameProfile profile,
@@ -146,6 +164,8 @@ public sealed partial class PlayerProfilePage : UserControl
 
     private void RenderBf5(PlayerIdentity? identity)
     {
+        _loadoutsTicks = GameLoadoutService.GetLoadoutsLastWriteTicks();
+        _resolvedIdentityName = identity?.Name ?? "";
         var ready = OfflineCompanySetupService.IsReady;
         var browseOnlyArchive = _section is "步兵档案" or "载具档案";
         if (!ready && !browseOnlyArchive)
@@ -159,12 +179,20 @@ public sealed partial class PlayerProfilePage : UserControl
             return;
         }
 
-        var health = OfflineCompanySetupService.CheckHealth();
-        HealthText.Text = ready
-            ? health.Summary
-            : "离线连队服务未就绪：步兵档案/载具档案仍可只读浏览（上次缓存资料），保存需服务恢复后再用。";
-        HealthText.ToolTip = health.Detail;
-        HealthText.Visibility = ready && health.Healthy ? Visibility.Collapsed : Visibility.Visible;
+        // 健康提示只在「玩家信息」分区展示；步兵/载具档案在已就绪时跳过体检（省去同步验证 Python 与统计图标/缓存的开销）。
+        if (_section == "玩家信息" || !ready)
+        {
+            var health = OfflineCompanySetupService.CheckHealth();
+            HealthText.Text = ready
+                ? health.Summary
+                : "离线连队服务未就绪：步兵档案/载具档案仍可只读浏览（上次缓存资料），保存需服务恢复后再用。";
+            HealthText.ToolTip = health.Detail;
+            HealthText.Visibility = ready && health.Healthy ? Visibility.Collapsed : Visibility.Visible;
+        }
+        else
+        {
+            HealthText.Visibility = Visibility.Collapsed;
+        }
 
         var dir = Bf5ArchiveService.ResolveDataDirectory(_profile) ?? Bf5ArchiveService.ResolveDataDirectoryLoose(_profile);
         _snapshot = Bf5ArchiveService.Load(dir, _profile.BaseDirectory);
@@ -199,9 +227,13 @@ public sealed partial class PlayerProfilePage : UserControl
             _playerName = players.FirstOrDefault(p => p.Name == identity?.Name)?.Name ?? players[0].Name;
         }
         var player = players.First(p => p.Name == _playerName);
-        var kits = Bf5ArchiveService.LoadKits(_snapshot!.DataDirectory, _profile.BaseDirectory)
-            .Where(k => k.Player == player.Name).ToList();
-        var catalog = Bf5OfficialCatalogService.Resolve(_profile, _snapshot.DataDirectory);
+        var kits = _section == "步兵档案" || _section == "载具档案"
+            ? new List<Bf5KitInfo>()
+            : Bf5ArchiveService.LoadKits(_snapshot!.DataDirectory, _profile.BaseDirectory)
+                .Where(k => k.Player == player.Name).ToList();
+        var catalog = _section == "武器精通"
+            ? Bf5OfficialCatalogService.Resolve(_profile, _snapshot!.DataDirectory)
+            : null;
 
         EmptyCard.Visibility = Visibility.Collapsed;
         SectionHost.Visibility = Visibility.Visible;
