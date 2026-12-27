@@ -20,6 +20,45 @@ internal static class LoadoutHexIndex
     private static bool _loaded;
     private static readonly Dictionary<string, List<string>> HexToPaths = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, List<string>> HexToKitNames = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> PathToGuidHex = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> KitNameToGuidHex = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> CustomizationShortToGuidHex = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>载具 customization_asset 短名（如 veh_puma_customization_asset）对应的 v3 条目键 GUID hex。</summary>
+    public static string? CustomizationGuidHexFor(string? shortName)
+    {
+        if (string.IsNullOrWhiteSpace(shortName)) return null;
+        lock (Gate)
+        {
+            EnsureLoaded();
+            return CustomizationShortToGuidHex.TryGetValue(shortName.Trim().ToLowerInvariant(), out var hx) ? hx : null;
+        }
+    }
+
+    /// <summary>资产路径对应的 v3 十六进制 GUID（__InstanceGuid 原始字节序 hex）；查不到返回 null。</summary>
+    public static string? GuidHexForPath(string? path)
+    {
+        var p = NormalizePath(path);
+        if (p.Length == 0) return null;
+        lock (Gate)
+        {
+            EnsureLoaded();
+            return PathToGuidHex.TryGetValue(p, out var hx) ? hx : null;
+        }
+    }
+
+    /// <summary>兵种短名对应的 v3 loadouts 条目键（kit 资产 __InstanceGuid 原始字节序 hex）；查不到返回 null。</summary>
+    public static string? KitGuidHexFor(string? kitKey)
+    {
+        if (string.IsNullOrWhiteSpace(kitKey)) return null;
+        lock (Gate)
+        {
+            EnsureLoaded();
+            return KitNameToGuidHex.TryGetValue(kitKey.Trim(), out var hx) ? hx : null;
+        }
+    }
+
+    private static string NormalizePath(string? raw) => (raw ?? "").Replace('\\', '/').Trim().ToLowerInvariant();
 
     public static IReadOnlyList<string> PathsForHex(string? hex)
     {
@@ -187,6 +226,59 @@ internal static class LoadoutHexIndex
                         if (v.Length == 32) AddPath(v, prop.Name);
                     }
                 }
+            }
+
+            // TONGA 1.0.3 (version 3) 使用 __InstanceGuid / ExportedGuid 原始字节序 32hex 作为键和引用值。
+            try
+            {
+                var guidIndexPath = Path.Combine(dir, "loadout_guid_index.txt");
+                if (File.Exists(guidIndexPath))
+                {
+                    foreach (var line in File.ReadLines(guidIndexPath, Encoding.UTF8))
+                    {
+                        if (line.Length < 38) continue;
+                        var c1 = line.IndexOf('\t');
+                        if (c1 < 0) continue;
+                        var c2 = line.IndexOf('\t', c1 + 1);
+                        if (c2 < 0) continue;
+                        var tag = line.Substring(0, c1);
+                        var k = line.Substring(c1 + 1, c2 - c1 - 1).Trim();
+                        var v = line.Substring(c2 + 1).Trim();
+                        if (tag == "H")
+                        {
+                            foreach (var p in v.Split('|'))
+                            {
+                                AddPath(k, p);
+                                var np = NormalizePath(p);
+                                if (np.StartsWith("gameplay/kits/", StringComparison.Ordinal))
+                                {
+                                    var segs = np.TrimEnd('/').Split('/');
+                                    var kitName = segs[segs.Length - 1];
+                                    AddKitName(k, kitName);
+                                    if (!KitNameToGuidHex.ContainsKey(kitName)) KitNameToGuidHex[kitName] = k;
+                                }
+                            }
+                        }
+                        else if (tag == "P")
+                        {
+                            var np = NormalizePath(k);
+                            if (np.Length > 0 && v.Length == 32)
+                            {
+                                PathToGuidHex[np] = v;
+                                AddPath(v, np);
+                                if (np.EndsWith("_customization_asset", StringComparison.Ordinal))
+                                {
+                                    var bsegs = np.Split('/');
+                                    CustomizationShortToGuidHex[bsegs[bsegs.Length - 1]] = v;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // GUID 索引加载失败不影响 v2 NumKey 索引。
             }
 
             _loaded = true;

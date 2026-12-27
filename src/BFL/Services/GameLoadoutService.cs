@@ -297,6 +297,23 @@ public static class GameLoadoutService
             && weapons.ValueKind == JsonValueKind.Object)
         {
             var wrec = FindProp(weapons, primaryGuid);
+            if (!wrec.HasValue)
+            {
+                // v3 下 weapons 键若与 item 引用不同步，按武器资产路径再匹配一次。
+                var wpaths = LoadoutHexIndex.PathsForHex(primaryGuid);
+                foreach (var wp in weapons.EnumerateObject())
+                {
+                    if (wp.Value.ValueKind != JsonValueKind.Object) continue;
+                    if (wp.Name.StartsWith("gameplay/", StringComparison.OrdinalIgnoreCase)) continue;
+                    var ppaths = LoadoutHexIndex.PathsForHex(wp.Name);
+                    if (ppaths.Any(pp => wpaths.Contains(pp, StringComparer.OrdinalIgnoreCase))
+                        || wpaths.Any(wnameP => string.Equals(GetStr(wp.Value, "name"), wnameP, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        wrec = wp.Value;
+                        break;
+                    }
+                }
+            }
             if (wrec.HasValue)
             {
                 var wname = overlay.Weapons.GetValueOrDefault("0") ?? GetStr(wrec.Value, "name")
@@ -408,10 +425,16 @@ public static class GameLoadoutService
             foreach (var e in arr.EnumerateArray())
             {
                 var val = (GetStr(e, "valueName") ?? "").Replace('\\', '/');
-                var segs = val.Split('/', StringSplitOptions.RemoveEmptyEntries);
-                for (var i = 0; i < segs.Length - 1; i++)
-                    if (string.Equals(segs[i], "Vehicles", StringComparison.OrdinalIgnoreCase))
-                        return segs[i + 1].ToLowerInvariant();
+                var pathList = new List<string>();
+                if (val.Length > 0) pathList.Add(val);
+                else foreach (var rp in LoadoutHexIndex.PathsForHex(GetStr(e, "value"))) pathList.Add(rp);
+                foreach (var p in pathList)
+                {
+                    var segs = p.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                    for (var i = 0; i < segs.Length - 1; i++)
+                        if (string.Equals(segs[i], "Vehicles", StringComparison.OrdinalIgnoreCase))
+                            return segs[i + 1].ToLowerInvariant();
+                }
             }
         }
         return "";
@@ -458,9 +481,17 @@ public static class GameLoadoutService
         if (!string.IsNullOrWhiteSpace(preferredKeyHex))
         {
             var want = NormalizeGuid(preferredKeyHex);
+            var wantPaths = LoadoutHexIndex.PathsForHex(preferredKeyHex)
+                .Where(p => p.EndsWith("_customization_asset", StringComparison.OrdinalIgnoreCase)).ToList();
             foreach (var prop in vehs.EnumerateObject())
             {
-                if (NormalizeGuid(prop.Name) != want) continue;
+                if (NormalizeGuid(prop.Name) != want)
+                {
+                    if (wantPaths.Count == 0) continue;
+                    var propPaths = LoadoutHexIndex.PathsForHex(prop.Name)
+                        .Where(p => p.EndsWith("_customization_asset", StringComparison.OrdinalIgnoreCase));
+                    if (!propPaths.Any(p => wantPaths.Contains(p, StringComparer.OrdinalIgnoreCase))) continue;
+                }
                 if (!string.Equals(ResolveVehicleId(prop.Name, prop.Value, v), v.Id, StringComparison.OrdinalIgnoreCase)) continue;
                 return BuildVehicleOverlay(prop.Value, v);
             }
@@ -495,7 +526,12 @@ public static class GameLoadoutService
                 }
 
                 // 2) 存档由游戏直接写入时，按该槽位各自的列表做后缀匹配（不再跨车身/炮塔混配）。
-                if (string.IsNullOrWhiteSpace(val)) continue;
+                if (string.IsNullOrWhiteSpace(val))
+                {
+                    // v3 无 valueName：用 value 反查到的资产路径末段作为后缀匹配输入。
+                    val = LoadoutHexIndex.PathsForHex(valKey).FirstOrDefault() ?? "";
+                    if (string.IsNullOrWhiteSpace(val)) continue;
+                }
                 var segs = val.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
                 if (segs.Length == 0) continue;
                 var last = segs[^1].ToLowerInvariant();

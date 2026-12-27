@@ -104,12 +104,8 @@ public static class GameLoadoutWriter
                     return result;
                 }
 
-                if (!_assetToNum.TryGetValue(weaponAssetPath.ToLowerInvariant(), out var weaponNum))
-                {
-                    result.SkippedReasons.Add($"主武器「{weaponInfo?.Label ?? weaponAssetPath}」在物品编号表里查不到编号，为避免写坏存档已跳过。");
-                    return result;
-                }
-                var newWeaponKey = NumKey(weaponNum);
+                var hasWeaponNum = _assetToNum.TryGetValue(weaponAssetPath.ToLowerInvariant(), out var weaponNum);
+                var newWeaponKey = hasWeaponNum ? NumKey(weaponNum) : "";
 
                 var path = string.IsNullOrWhiteSpace(loadoutsPathOverride) ? GameLoadoutService.LoadoutsPath : loadoutsPathOverride;
                 if (!File.Exists(path))
@@ -135,7 +131,13 @@ public static class GameLoadoutWriter
                     root["weapons"] = weapons;
                 }
 
-                if (!TryResolveKitEntryKey(loadouts, kitKey, out var entryKey, out var canCreate, out var createKitPath))
+                var isV3 = GetInt(root["version"]) >= 3;
+                if (!isV3 && !hasWeaponNum)
+                {
+                    result.SkippedReasons.Add($"主武器「{weaponInfo?.Label ?? weaponAssetPath}」在物品编号表里查不到编号，为避免写坏存档已跳过。");
+                    return result;
+                }
+                if (!TryResolveKitEntryKey(loadouts, kitKey, isV3, out var entryKey, out var canCreate, out var createKitPath))
                 {
                     result.SkippedReasons.Add(
                         $"「{kitLabel}」的配装条目编号目前未知，本次未写入游戏配装存档。想开启它的写回：先在游戏里切到这个兵种改一下枪并保存一次，再回 BFL 保存即可自动学会。");
@@ -181,10 +183,21 @@ public static class GameLoadoutWriter
                     };
                     slots.Add(slot0);
                 }
-                slot0["item"] = newWeaponKey;
+                var writeWeaponKey = newWeaponKey;
+                if (isV3)
+                {
+                    var guidKey = LoadoutHexIndex.GuidHexForPath(weaponAssetPath);
+                    if (string.IsNullOrEmpty(guidKey))
+                    {
+                        result.SkippedReasons.Add($"主武器「{weaponInfo?.Label ?? weaponAssetPath}」的资产 GUID 在本地索引中缺失，为避免写坏 v3 存档已跳过。");
+                        return result;
+                    }
+                    writeWeaponKey = guidKey;
+                }
+                slot0["item"] = writeWeaponKey;
                 slot0["itemName"] = weaponAssetPath;
 
-                // 2) 计算皮肤部件与瞄具，写入 weapons.<新主武器编号>。
+                // 2) 计算皮肤部件与瞄具，写入 weapons.<主武器键>。
                 var folder = weaponAssetPath.Contains('/') ? weaponAssetPath[..weaponAssetPath.LastIndexOf('/')] : "";
                 var desired = new Dictionary<string, (int Slot, string Value, string ValueName)>(StringComparer.OrdinalIgnoreCase);
                 var missingSkinParts = 0;
@@ -201,7 +214,17 @@ public static class GameLoadoutWriter
                             var slotName = MapPartKeyToSlotName(kv.Key);
                             if (slotName is null) continue; // frontsight 等编号未确认的部位跳过
                             var fullPath = folder + "/" + rel;
-                            if (TryFindPartNumber(fullPath, out var partNum))
+                            if (isV3)
+                            {
+                                var gv = LoadoutHexIndex.GuidHexForPath(fullPath);
+                                if (gv is not null)
+                                {
+                                    var (slotNum, _) = SlotInfoFor(slotName);
+                                    desired[slotName] = (slotNum, gv, fullPath);
+                                }
+                                else missingSkinParts++;
+                            }
+                            else if (TryFindPartNumber(fullPath, out var partNum))
                             {
                                 var (slotNum, _) = SlotInfoFor(slotName);
                                 desired[slotName] = (slotNum, NumKey(partNum), fullPath);
@@ -221,7 +244,17 @@ public static class GameLoadoutWriter
                     var slotName = MapPartKeyToSlotName(kv.Key);
                     if (slotName is null) continue;
                     var fullPath = folder + "/" + rel;
-                    if (TryFindPartNumber(fullPath, out var partNum))
+                    if (isV3)
+                    {
+                        var gv = LoadoutHexIndex.GuidHexForPath(fullPath);
+                        if (gv is not null)
+                        {
+                            var (slotNum, _) = SlotInfoFor(slotName);
+                            desired[slotName] = (slotNum, gv, fullPath);
+                        }
+                        else missingSkinParts++;
+                    }
+                    else if (TryFindPartNumber(fullPath, out var partNum))
                     {
                         var (slotNum, _) = SlotInfoFor(slotName);
                         desired[slotName] = (slotNum, NumKey(partNum), fullPath);
@@ -235,8 +268,15 @@ public static class GameLoadoutWriter
                 string? sightLabel = null;
                 if (!string.IsNullOrWhiteSpace(preset.Sight))
                 {
-                    var sightPath = folder + "/" + preset.Sight;
-                    if (_sightValues.TryGetValue(sightPath.ToLowerInvariant(), out var sightValue))
+                    var sightRelNorm = preset.Sight.Replace('\\', '/').Trim();
+                    var sightPath = sightRelNorm.StartsWith("gameplay/", StringComparison.OrdinalIgnoreCase)
+                        ? sightRelNorm
+                        : folder + "/" + sightRelNorm;
+                    if (isV3 && LoadoutHexIndex.GuidHexForPath(sightPath) is { } sightGuid)
+                    {
+                        desired["sights"] = (0, sightGuid, sightPath);
+                    }
+                    else if (_sightValues.TryGetValue(sightPath.ToLowerInvariant(), out var sightValue))
                     {
                         desired["sights"] = (0, sightValue, sightPath);
                     }
@@ -266,7 +306,7 @@ public static class GameLoadoutWriter
 
                 JsonObject weaponEntry;
                 JsonArray skinArray;
-                var newWeaponRecord = weapons[newWeaponKey] is not JsonObject existingWeapon;
+                var newWeaponRecord = weapons[writeWeaponKey] is not JsonObject existingWeapon;
                 if (newWeaponRecord)
                 {
                     weaponEntry = new JsonObject
@@ -287,11 +327,11 @@ public static class GameLoadoutWriter
                             ["valueName"] = d.ValueName,
                         });
                     }
-                    weapons[newWeaponKey] = weaponEntry;
+                    weapons[writeWeaponKey] = weaponEntry;
                 }
                 else
                 {
-                    weaponEntry = (JsonObject)weapons[newWeaponKey]!;
+                    weaponEntry = (JsonObject)weapons[writeWeaponKey]!;
                     if (weaponEntry["name"] is null) weaponEntry["name"] = weaponAssetPath;
                     if (weaponEntry["skin"] is not JsonArray existingSkin)
                     {
@@ -361,6 +401,7 @@ public static class GameLoadoutWriter
         public string Kind = "";
         public string Value = "";
         public string ValueName = "";
+        public string Value3 = "";
     }
 
     private static bool _vehCatalogTried;
@@ -404,7 +445,11 @@ public static class GameLoadoutWriter
                             if (hx.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) hx = hx[2..];
                             if (hx.Length == 0 || !ulong.TryParse(hx, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var vn)) continue;
                             vm[pr.Name.ToLowerInvariant()] = hx.ToLowerInvariant();
-                            _vehKey32ToVehicleId[NumKey(vn)] = vid;
+                            var nk = NumKey(vn);
+                            _vehKey32ToVehicleId[nk] = vid;
+                            // 同步登记 v3 的 customization_asset __InstanceGuid 键，保证 1.0.3 能识别/优先选中条目。
+                            var v3Key = LoadoutHexIndex.CustomizationGuidHexFor(pr.Name);
+                            if (!string.IsNullOrEmpty(v3Key)) _vehKey32ToVehicleId[v3Key] = vid;
                         }
                     }
                     var buckets = new Dictionary<string, Dictionary<string, VehicleAppearanceItem>>(StringComparer.OrdinalIgnoreCase);
@@ -421,6 +466,7 @@ public static class GameLoadoutWriter
                                     Kind = it.Value.TryGetProperty("kind", out var ke) ? ke.GetString() ?? "" : "",
                                     Value = it.Value.TryGetProperty("value", out var ve) ? ve.GetString() ?? "" : "",
                                     ValueName = it.Value.TryGetProperty("valueName", out var vne) ? vne.GetString() ?? "" : "",
+                                    Value3 = it.Value.TryGetProperty("value3", out var v3e) ? v3e.GetString() ?? "" : "",
                                 };
                             }
                         }
@@ -506,7 +552,9 @@ public static class GameLoadoutWriter
             {
                 foreach (var kv in bm)
                 {
-                    if (kv.Value.Kind is "num" or "guid" && string.Equals(kv.Value.Value, value, StringComparison.OrdinalIgnoreCase))
+                    if (kv.Value.Kind is "num" or "guid"
+                        && (string.Equals(kv.Value.Value, value, StringComparison.OrdinalIgnoreCase)
+                            || (kv.Value.Value3.Length > 0 && string.Equals(kv.Value.Value3, value, StringComparison.OrdinalIgnoreCase))))
                     {
                         token = kv.Key;
                         return true;
@@ -556,7 +604,7 @@ public static class GameLoadoutWriter
 
     private static bool TryResolveWriteVehicleEntryKey(
         JsonObject vehiclesObj, string vehicleId, string? variantAssetShort,
-        out string entryKey)
+        bool isV3, out string entryKey)
     {
         entryKey = "";
         EnsureVehicleCatalogLocked();
@@ -566,6 +614,18 @@ public static class GameLoadoutWriter
             && vm.TryGetValue(shortName, out var hx)
             && ulong.TryParse(hx, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var n))
         {
+            if (isV3)
+            {
+                var v3Key = LoadoutHexIndex.CustomizationGuidHexFor(shortName);
+                if (!string.IsNullOrEmpty(v3Key))
+                {
+                    entryKey = v3Key;
+                    return true;
+                }
+                var nk = NumKey(n);
+                entryKey = nk;
+                return vehiclesObj.ContainsKey(entryKey);
+            }
             entryKey = NumKey(n);
             return true;
         }
@@ -674,7 +734,8 @@ public static class GameLoadoutWriter
                     root["vehicles"] = vehiclesObj;
                 }
 
-                if (!TryResolveWriteVehicleEntryKey(vehiclesObj, vehicleId, variantAssetShort, out var entryKey))
+                var isV3 = GetInt(root["version"]) >= 3;
+                if (!TryResolveWriteVehicleEntryKey(vehiclesObj, vehicleId, variantAssetShort, isV3, out var entryKey))
                 {
                     result.SkippedReasons.Add(
                         $"「{label}」当前子型号在存档里的条目编号尚未确认，本次未写入游戏配装存档。可先在游戏里选中该子型号改一下涂装保存一次（让 BFL 学会编号），或换用其它已支持的子型号。");
@@ -700,7 +761,12 @@ public static class GameLoadoutWriter
                         defaultsUsed.Add($"{slotLabel}默认");
                         return null;
                     }
-                    if (item.Kind is "num" or "guid" && item.Value.Length > 0 && item.ValueName.Length > 0)
+                    if (isV3 && (item.Kind is "num" or "guid") && item.Value3.Length > 0)
+                    {
+                        desired[slotNum] = (item.Value3, item.ValueName);
+                        return null;
+                    }
+                    if (!isV3 && item.Kind is "num" or "guid" && item.Value.Length > 0 && item.ValueName.Length > 0)
                     {
                         desired[slotNum] = (item.Value, item.ValueName);
                         return null;
@@ -734,12 +800,13 @@ public static class GameLoadoutWriter
                 foreach (var sn in new[] { 0, 1, 2 })
                 {
                     if (!desired.TryGetValue(sn, out var d)) continue;
-                    newAppearance.Add(new JsonObject
+                    var entry = new JsonObject
                     {
                         ["slot"] = sn,
                         ["value"] = d.Value,
-                        ["valueName"] = d.ValueName,
-                    });
+                    };
+                    if (!string.IsNullOrEmpty(d.ValueName)) entry["valueName"] = d.ValueName;
+                    newAppearance.Add(entry);
                 }
                 if (oldAppearance is not null)
                 {
@@ -800,7 +867,8 @@ public static class GameLoadoutWriter
             EnsureTables();
             if (_assetToNum is null || _sightValues is null) return false;
             var full = ((folder ?? "").TrimEnd('/') + "/" + relSightPath.TrimStart('/')).Replace('\\', '/').ToLowerInvariant();
-            return _sightValues.ContainsKey(full) || TryFindPartNumber(full, out _);
+            return _sightValues.ContainsKey(full) || TryFindPartNumber(full, out _)
+                   || LoadoutHexIndex.GuidHexForPath(full) is not null;
         }
     }
 
@@ -958,6 +1026,7 @@ public static class GameLoadoutWriter
     private static bool TryResolveKitEntryKey(
         JsonObject loadouts,
         string kitKey,
+        bool isV3,
         out string entryKey,
         out bool canCreate,
         out string? createKitPath)
@@ -984,6 +1053,13 @@ public static class GameLoadoutWriter
                 // TONGA 1.0.3+ 不再写 kit 字段，按条目编号反查兵种匹配。
                 candidates.Add((prop.Key, false, null));
             }
+        }
+
+        if (isV3)
+        {
+            var v3KitHex = LoadoutHexIndex.KitGuidHexFor(kitKey);
+            if (!string.IsNullOrEmpty(v3KitHex))
+                candidates.Add((v3KitHex, true, "Gameplay/Kits/CombatRoles/" + kitKey));
         }
 
         if (kitKey.Equals("AlliedMedic_Base", StringComparison.OrdinalIgnoreCase))
