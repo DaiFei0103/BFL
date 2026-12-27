@@ -18,6 +18,8 @@ public partial class LaunchPage : UserControl
     private List<Bf5RotationEntry> _rotation = [];
     private bool _loadingUi;
     private LaunchResult? _lastResult;
+    private DateTime? _launchFailedAt;
+    private bool _failureSupersededByProcess;
     private string _lastMode = "离线";
     private bool _progressActive;
     private string _progressText = string.Empty;
@@ -71,6 +73,8 @@ public partial class LaunchPage : UserControl
         }
         _lastResult = result;
         _lastMode = mode;
+        _launchFailedAt = result.Started ? null : DateTime.Now;
+        _failureSupersededByProcess = false;
         _progressActive = false;
         _logPath = result.LogPath;
         RefreshFeedback();
@@ -112,9 +116,14 @@ public partial class LaunchPage : UserControl
         }
         FeedbackCard.Visibility = Visibility.Visible;
         LogPathText.Text = _lastResult.LogPath is null ? string.Empty : $"日志：{_lastResult.LogPath}";
-        var connected = Bf5Session.IsConnected;
-        var state = Bf5Session.State;
         var gameRunning = Bf5DirectLaunchService.GameProcessRunning();
+        var connected = Bf5Session.IsConnected && gameRunning;
+        var state = Bf5Session.State;
+        if (gameRunning && _launchFailedAt is not null)
+        {
+            // 启动编排曾报失败，但游戏进程随后真的起来了：那次失败已被现实推翻，游戏退出后不再翻出旧报错。
+            _failureSupersededByProcess = true;
+        }
         if (connected)
         {
             StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#22A06B"));
@@ -144,17 +153,20 @@ public partial class LaunchPage : UserControl
             StatusDetail.Text = "已检测到 bfv.exe 进程，等待 Tonga 控制通道就绪…";
             return;
         }
-        if (_lastResult.Started)
-        {
-            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#8A94A6"));
-            StatusTitle.Text = "战地 5 · 未运行";
-            StatusDetail.Text = "游戏已退出，当前没有运行中的对局。";
-        }
-        else
+        if (_lastResult is { Started: false } && !_failureSupersededByProcess &&
+            _launchFailedAt is { } failedAt && DateTime.Now - failedAt < TimeSpan.FromSeconds(90))
         {
             StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
             StatusTitle.Text = "战地 5 · 未能启动";
             StatusDetail.Text = _lastResult.Message;
+        }
+        else
+        {
+            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#8A94A6"));
+            StatusTitle.Text = "战地 5 · 未运行";
+            StatusDetail.Text = _lastResult.Started
+                ? "游戏已退出，当前没有运行中的对局。"
+                : "当前没有运行中的战地 5 进程。点击「启动游戏」启动，或自行启动游戏后由 BFL 自动连接。";
         }
     }
 
@@ -508,6 +520,12 @@ public partial class LaunchPage : UserControl
         {
             SrvDot.Fill = BrushOf("TextSecondary", "#8A94A6");
             SrvStateText.Text = "未连接";
+            if (SrvHint.Text.StartsWith("控制通道已断开", StringComparison.Ordinal))
+            {
+                SetHint(Bf5DirectLaunchService.GameProcessRunning()
+                    ? "游戏运行中，控制通道暂未连接，BFL 正在自动重连…"
+                    : "游戏未运行，控制通道已断开。点击「启动游戏」，或自行启动游戏后由 BFL 自动连接。");
+            }
             return;
         }
         var state = Bf5Session.State;

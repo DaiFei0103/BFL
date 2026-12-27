@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using BFL.Models;
 using BFL.Services;
 using BFL.Views;
@@ -56,6 +57,9 @@ public partial class MainWindow : Window
         SelectPrimary("启动");
         ThemeService.Changed += ApplyThemeVisuals;
         Bf5Session.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateLaunchSubtitle));
+        _bf5LiveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _bf5LiveTimer.Tick += (_, _) => RefreshBf5LiveStatus();
+        _bf5LiveTimer.Start();
         ApplyThemeVisuals();
         Activated += Window_Activated;
         _initialized = true;
@@ -75,6 +79,7 @@ public partial class MainWindow : Window
         {
             ShowLaunchSubContent();
         }
+        RefreshBf5LiveStatus();
     }
 
     private void ApplyThemeVisuals()
@@ -225,19 +230,77 @@ public partial class MainWindow : Window
         LaunchSubtitle.Text = $"{FamilyNames[_selectedFamily]} · {suffix}";
     }
 
-    /// <summary>BF5 离线：底部按钮副标题按真实进程/控制通道实时推导，不保留过期的“已启动”。</summary>
+    private readonly DispatcherTimer _bf5LiveTimer;
+    private bool _autoAttachRunning;
+    private long _nextAutoAttachAt;
+
+    /// <summary>
+    /// 每 2 秒按真实进程与控制通道刷新左下角状态（不依赖窗口切焦点或启动结果回调）。
+    /// bfv.exe 消失立即清掉残留连接；检测到游戏在跑但控制通道未连时自动尝试接管（例如 DISPATCH 点击检测误报失败后游戏才起来）。
+    /// </summary>
+    private void RefreshBf5LiveStatus()
+    {
+        if (_selectedFamily != GameFamily.BF5 || OfflineModeRadio.IsChecked != true)
+        {
+            UpdateLaunchSubtitle();
+            return;
+        }
+
+        var gameRunning = Bf5DirectLaunchService.GameProcessRunning();
+        if (gameRunning)
+        {
+            if (_launchHint == "未能启动")
+            {
+                _launchHint = null;
+            }
+            if (!_launching && !Bf5Session.IsConnected && Environment.TickCount64 >= _nextAutoAttachAt)
+            {
+                _nextAutoAttachAt = Environment.TickCount64 + 5000;
+                _ = TryAutoAttachBf5Async();
+            }
+        }
+        else if (!_launching && Bf5Session.Client is not null)
+        {
+            Bf5Session.Disconnect();
+        }
+
+        UpdateLaunchSubtitle();
+    }
+
+    private async Task TryAutoAttachBf5Async()
+    {
+        if (_autoAttachRunning)
+        {
+            return;
+        }
+        _autoAttachRunning = true;
+        try
+        {
+            await Bf5Session.EnsureConnectedAsync(1500);
+        }
+        catch
+        {
+            // 控制通道尚未就绪或正在进图，下一个节流周期自动重试
+        }
+        finally
+        {
+            _autoAttachRunning = false;
+        }
+    }
+
+    /// <summary>BF5 离线：底部按钮副标题按真实进程/控制通道实时推导，不保留过期的“已启动 / 未能启动”。</summary>
     private string Bf5LiveStateText()
     {
         if (_launching)
         {
             return "正在启动…";
         }
-        if (Bf5Session.IsConnected)
-        {
-            return Bf5Session.State?.InMatch == true ? "对局中" : "已连接";
-        }
         if (Bf5DirectLaunchService.GameProcessRunning())
         {
+            if (Bf5Session.IsConnected)
+            {
+                return Bf5Session.State?.InMatch == true ? "对局中" : "已连接";
+            }
             return "游戏运行中";
         }
         return _launchHint == "未能启动" ? "未能启动" : "未运行";
