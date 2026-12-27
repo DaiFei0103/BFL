@@ -203,23 +203,20 @@ public sealed partial class ArchiveInfantryView : UserControl
 
         row1.Children.Add(ArchiveUi.Text("阵营", 11, "TextSecondary",
             vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 8, 0)));
+        // 阵营、兵种、战斗角色是三个平行的索引条件：切任意一项都保留其余两项的当前选择。
         foreach (var fac in _state.Kits.Select(k => (k.Meta.Faction, k.Meta.FactionZh)).Distinct())
             row1.Children.Add(LoadoutUi.Seg(fac.FactionZh, fac.Faction == _faction, () =>
             {
                 _faction = fac.Faction;
-                _class = _state.Kits.First(k => k.Meta.Faction == _faction).Meta.Class;
-                _role2 = false;
                 SelectKit();
             }));
 
         row1.Children.Add(ArchiveUi.Text("兵种", 11, "TextSecondary",
             vertical: VerticalAlignment.Center, margin: new Thickness(14, 0, 8, 0)));
-        foreach (var cls in _state.Kits.Where(k => k.Meta.Faction == _faction)
-                     .Select(k => (k.Meta.Class, k.Meta.ClassZh)).Distinct())
+        foreach (var cls in _state.Kits.Select(k => (k.Meta.Class, k.Meta.ClassZh)).Distinct())
             row1.Children.Add(LoadoutUi.Seg(cls.ClassZh, cls.Class == _class, () =>
             {
                 _class = cls.Class;
-                _role2 = false;
                 SelectKit();
             }));
 
