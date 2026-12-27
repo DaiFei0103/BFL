@@ -304,7 +304,8 @@ public static class GameLoadoutWriter
                     foreach (var node in skinArray)
                     {
                         if (node is not JsonObject item) continue;
-                        var sn = item["slotName"]?.GetValue<string>() ?? "";
+                        var sn = item["slotName"]?.GetValue<string>();
+                        if (string.IsNullOrWhiteSpace(sn)) sn = LoadoutHexIndex.SlotNameFor(GetInt(item["slot"])) ?? "";
                         if (sn.Equals("charm", StringComparison.OrdinalIgnoreCase)) continue; // 挂件原样保留
                         if (desired.TryGetValue(sn, out var d))
                         {
@@ -972,10 +973,17 @@ public static class GameLoadoutWriter
         {
             if (prop.Value is not JsonObject obj) continue;
             var kitPath = obj["kit"]?.GetValue<string>();
-            if (string.IsNullOrWhiteSpace(kitPath)) continue;
-            var last = kitPath.Replace('\\', '/').TrimEnd('/').Split('/')[^1];
-            if (last.Equals(kitKey, StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(kitPath))
+            {
+                var last = kitPath.Replace('\\', '/').TrimEnd('/').Split('/')[^1];
+                if (last.Equals(kitKey, StringComparison.OrdinalIgnoreCase))
+                    candidates.Add((prop.Key, false, null));
+            }
+            else if (LoadoutHexIndex.KitKeyMatches(prop.Key, kitKey))
+            {
+                // TONGA 1.0.3+ 不再写 kit 字段，按条目编号反查兵种匹配。
                 candidates.Add((prop.Key, false, null));
+            }
         }
 
         if (kitKey.Equals("AlliedMedic_Base", StringComparison.OrdinalIgnoreCase))

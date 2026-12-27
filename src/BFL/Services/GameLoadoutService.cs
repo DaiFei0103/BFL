@@ -214,11 +214,20 @@ public static class GameLoadoutService
         return null;
     }
 
+    /// <summary>在调用方指定的兵种范围内按条目 key hex 反查兵种短名（兼容 1.0.3 无 kit 字段）。</summary>
+    private static bool EntryMatchesKit(string keyHex, string kitKey)
+    {
+        var g = NormalizeGuid(keyHex);
+        if (KnownKitGuids.TryGetValue(g, out var known) && known.Equals(kitKey, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return LoadoutHexIndex.KitKeyMatches(keyHex, kitKey);
+    }
+
     /// <summary>读取某兵种在游戏内保存的配装覆盖层；无记录返回 null。</summary>
-    public static GameKitOverlayInfo? GetKitOverlay(string kitKey, OfflineKitInfo kit, OfflineCompanyState state)
+    public static GameKitOverlayInfo? GetKitOverlay(string kitKey, OfflineKitInfo kit, OfflineCompanyState state, string? loadoutsPathOverride = null)
     {
         if (string.IsNullOrWhiteSpace(kitKey) || state is null) return null;
-        using var doc = Load();
+        using var doc = Load(loadoutsPathOverride);
         if (doc is null) return null;
         if (!doc.RootElement.TryGetProperty("loadouts", out var loadouts) || loadouts.ValueKind != JsonValueKind.Object) return null;
 
@@ -227,17 +236,19 @@ public static class GameLoadoutService
         foreach (var prop in loadouts.EnumerateObject())
         {
             var key = ResolveKitKey(prop.Name, prop.Value);
-            if (!string.Equals(key, kitKey, StringComparison.OrdinalIgnoreCase)) continue;
-            rec = prop.Value;
-            found = true;
-            break;
+            if (string.Equals(key, kitKey, StringComparison.OrdinalIgnoreCase) || EntryMatchesKit(prop.Name, kitKey))
+            {
+                rec = prop.Value;
+                found = true;
+                break;
+            }
         }
         if (!found) return null;
 
         var info = new GameKitOverlayInfo { HasRecord = true };
         var overlay = info.Overlay;
 
-        // 槽位：按 itemName 在兵种可用武器中定位 BFL 槽位（游戏与 BFL 的近战槽编号不同）。
+        // 槽位：优先按 itemName；1.0.3 精简掉 itemName 后按 item 编号反查资产路径，在兵种可用武器中定位 BFL 槽位。
         string? primaryGuid = null;
         if (rec.TryGetProperty("slots", out var slots) && slots.ValueKind == JsonValueKind.Array)
         {
@@ -246,26 +257,32 @@ public static class GameLoadoutService
                 var itemName = GetStr(s, "itemName");
                 var itemGuid = GetStr(s, "item");
                 var slotNum = GetInt(s, "slot");
-                if (string.IsNullOrWhiteSpace(itemName)) continue;
+                var candidates = new List<string>();
+                if (!string.IsNullOrWhiteSpace(itemName)) candidates.Add(itemName);
+                foreach (var p in LoadoutHexIndex.PathsForHex(itemGuid))
+                    if (p.StartsWith("gameplay/weapons/", StringComparison.OrdinalIgnoreCase) && !candidates.Contains(p, StringComparer.OrdinalIgnoreCase))
+                        candidates.Add(p);
+                if (candidates.Count == 0) continue;
 
                 string? targetSlot = null;
                 string? matchedName = null;
-                if (slotNum >= 0 && kit.Weapons.TryGetValue(slotNum.ToString(), out var sameSlot))
+                foreach (var cand in candidates)
                 {
-                    var hit = sameSlot.FirstOrDefault(w => NameEq(w.Name, itemName));
-                    if (hit is not null) { targetSlot = slotNum.ToString(); matchedName = hit.Name; }
-                }
-                if (targetSlot is null)
-                {
+                    if (slotNum >= 0 && kit.Weapons.TryGetValue(slotNum.ToString(), out var sameSlot))
+                    {
+                        var hit = sameSlot.FirstOrDefault(w => NameEq(w.Name, cand));
+                        if (hit is not null) { targetSlot = slotNum.ToString(); matchedName = hit.Name; break; }
+                    }
                     foreach (var kv in kit.Weapons)
                     {
-                        var hit = kv.Value.FirstOrDefault(w => NameEq(w.Name, itemName));
+                        var hit = kv.Value.FirstOrDefault(w => NameEq(w.Name, cand));
                         if (hit is not null) { targetSlot = kv.Key; matchedName = hit.Name; break; }
                     }
+                    if (targetSlot is not null) break;
                 }
                 if (targetSlot is null)
                 {
-                    info.Notes.Add($"槽位 {slotNum} 的 {itemName} 不在该兵种可用列表，已忽略");
+                    info.Notes.Add($"槽位 {slotNum} 的武器 {candidates[0]} 不在该兵种可用列表，已忽略");
                     continue;
                 }
                 overlay.Weapons[targetSlot] = matchedName!;
@@ -282,7 +299,8 @@ public static class GameLoadoutService
             var wrec = FindProp(weapons, primaryGuid);
             if (wrec.HasValue)
             {
-                var wname = overlay.Weapons.GetValueOrDefault("0") ?? GetStr(wrec.Value, "name");
+                var wname = overlay.Weapons.GetValueOrDefault("0") ?? GetStr(wrec.Value, "name")
+                    ?? LoadoutHexIndex.PathsForHex(primaryGuid).FirstOrDefault(p => p.StartsWith("gameplay/weapons/", StringComparison.OrdinalIgnoreCase));
                 var winfo = LookupWeapon(state, wname);
                 if (winfo is not null)
                 {
@@ -297,8 +315,9 @@ public static class GameLoadoutService
             }
         }
 
-        // 角色：characterName 即 EBX 路径，可直接与兵种角色列表对应。
-        var charName = GetStr(rec, "characterName");
+        // 角色：优先 characterName（EBX 路径）；1.0.3 无该字段时用 character 编号反查路径。
+        var charName = GetStr(rec, "characterName")
+            ?? LoadoutHexIndex.PathsForHex(GetStr(rec, "character")).FirstOrDefault(p => p.StartsWith("characters/", StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(charName))
         {
             var ch = kit.Characters.FirstOrDefault(c => NameEq(c.Name, charName));
@@ -318,35 +337,51 @@ public static class GameLoadoutService
 
         foreach (var part in skin.EnumerateArray())
         {
-            var slotName = (GetStr(part, "slotName") ?? "").Trim().ToLowerInvariant();
-            var valueName = (GetStr(part, "valueName") ?? "").Replace('\\', '/');
-            if (string.IsNullOrWhiteSpace(valueName)) continue;
-            var segs = valueName.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            if (segs.Length < 2) continue;
-            var file = segs[^1].ToLowerInvariant();
+            var slotName = (GetStr(part, "slotName") ?? LoadoutHexIndex.SlotNameFor(GetInt(part, "slot")) ?? "").Trim().ToLowerInvariant();
+            if (slotName.Length == 0) continue;
+            if (slotName == "charm") continue;
+
+            // valueName 缺失（1.0.3）时，用 value 编号反查资产路径候选，结合槽位目录自动消歧。
+            var paths = new List<string>();
+            var vn0 = GetStr(part, "valueName");
+            if (!string.IsNullOrWhiteSpace(vn0)) paths.Add(vn0.Replace('\\', '/'));
+            foreach (var p in LoadoutHexIndex.PathsForHex(GetStr(part, "value")))
+                if (!paths.Contains(p, StringComparer.OrdinalIgnoreCase)) paths.Add(p);
+            if (paths.Count == 0) continue;
 
             if (slotName == "sights")
             {
-                var matched = WeaponSightCatalogService.MatchFromValueName(w, valueName);
+                string? matched = null;
+                foreach (var vp in paths)
+                {
+                    matched = WeaponSightCatalogService.MatchFromValueName(w, vp);
+                    if (matched is not null) break;
+                }
                 if (matched is not null) sightRel = matched;
-                else info.Notes.Add("瞄具 " + valueName + " 未在本目录中");
+                else info.Notes.Add("瞄具部件 value=" + GetStr(part, "value") + " 未在本目录中");
                 continue;
             }
-            if (slotName == "charm") continue;
 
-            var skinKey = segs[^2].ToLowerInvariant();
             var bflSlot = slotName == "grip" ? "foregrip" : slotName;
             var slotInfo = w.PartSlots.FirstOrDefault(p => string.Equals(p.Slot, bflSlot, StringComparison.OrdinalIgnoreCase));
             if (slotInfo is null) continue;
-            var candidate = skinKey + "/" + file;
-            var opt = slotInfo.Options.FirstOrDefault(o => string.Equals(o.Rel, candidate, StringComparison.OrdinalIgnoreCase));
-            if (opt is null)
+            var foundOpt = false;
+            foreach (var valueName in paths)
             {
-                info.Notes.Add($"部位 {slotName} 的涂装 {candidate} 未在本目录中");
-                continue;
+                var segs = valueName.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                if (segs.Length < 2) continue;
+                var file = segs[^1].ToLowerInvariant();
+                var skinKey = segs[^2].ToLowerInvariant();
+                var candidate = skinKey + "/" + file;
+                var opt = slotInfo.Options.FirstOrDefault(o => string.Equals(o.Rel, candidate, StringComparison.OrdinalIgnoreCase));
+                if (opt is null) continue;
+                partRel[bflSlot] = opt.Rel;
+                skinKeys.Add(skinKey);
+                foundOpt = true;
+                break;
             }
-            partRel[bflSlot] = opt.Rel;
-            skinKeys.Add(skinKey);
+            if (!foundOpt)
+                info.Notes.Add($"部位 {slotName} 的涂装 value={GetStr(part, "value")} 未在本目录中");
         }
 
         if (sightRel is not null) overlay.Sight = sightRel;
