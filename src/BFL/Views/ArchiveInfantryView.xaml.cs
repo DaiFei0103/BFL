@@ -10,9 +10,9 @@ using BFL.Services;
 namespace BFL.Views;
 
 /// <summary>
-/// 战地 5「步兵档案」：原生复刻离线连队工作台的配装编辑与热重载。
-/// 目录只读探测本机工作台；编辑结果经 LoadoutPresetService 原子写 preset.txt（不写强制热注入触发文件），
-/// Tonga 插件轮询到变化后自动重载；同时监测游戏内改动并回读，写前自动备份，可一键回退。
+/// 战地 5「步兵档案 · 配装修改」：编辑主武器/皮肤/瞄具、副武器/近战/配备/手雷与士兵角色（精英英雄）。
+/// 配装真相源为 TONGA 的 loadouts.json：打开草稿时读取 loadouts.json 叠加显示，保存时经 GameLoadoutWriter 写回（游戏运行中拒写、写前备份）；
+/// preset.txt 热注入已停用，枪械皮肤与瞄具按枪全局通用。
 /// </summary>
 public sealed partial class ArchiveInfantryView : UserControl
 {
@@ -37,6 +37,8 @@ public sealed partial class ArchiveInfantryView : UserControl
     // 本次 BFL 运行期间的内存草稿（不落盘）：切阵营/兵种再切回来仍保留改动；退出 BFL 未保存即作废。
     private static readonly Dictionary<string, OfflineKitPreset> SessionDrafts = new(StringComparer.Ordinal);
     private string SessionKey(string kitKey) => _playerName + "|" + kitKey;
+    // 本次草稿中由玩家显式选「（未装备）」清空的非主武器槽（BFL 槽号），保存时仅清理这些槽的存档覆盖项。
+    private readonly HashSet<string> _clearedSlots = new(StringComparer.Ordinal);
 
     private void CacheSessionDraft()
     {
@@ -122,6 +124,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         _fileSnapshot = "";
         _displaySnapshot = "";
         _gameOverlay = null;
+        _clearedSlots.Clear();
         if (string.IsNullOrWhiteSpace(_kitKey)) return;
         var (kits, _) = LoadoutPresetService.Read(_dataDir);
         var saved = kits.GetValueOrDefault(_playerName)?.GetValueOrDefault(_kitKey);
@@ -154,6 +157,10 @@ public sealed partial class ArchiveInfantryView : UserControl
         _displaySnapshot = LoadoutPresetService.SerializePreset(_draft);
         if (SessionDrafts.TryGetValue(SessionKey(_kitKey), out var sessionDraft))
             _draft = sessionDraft.Clone();
+        // 从未保存过的新兵种默认把主武器设为界面当前选中的第一把，避免只改副装备/角色时主武器为空。
+        if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0"))
+            && kit?.Weapons.GetValueOrDefault("0")?.FirstOrDefault() is { } defPrimary)
+            _draft.Weapons["0"] = defPrimary.Name;
         // 枪械皮肤（含分部位）与瞄具按枪全局通用（含本次未落盘的改动）。
         WeaponAppearanceService.ApplyWithSeed(_draft.Weapons.GetValueOrDefault("0"), _draft);
     }
@@ -778,12 +785,13 @@ public sealed partial class ArchiveInfantryView : UserControl
         var box = LoadoutUi.SectionBox("副武器 · 近战武器 · 配备 · 手雷", top: 0);
         var body = LoadoutUi.Body(box);
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
-        foreach (var slotKey in kit.Weapons.Keys.Where(k => k != "0").OrderBy(k => int.TryParse(k, out var n) ? n : 99))
+        foreach (var slotKey in kit.Weapons.Keys.Where(k => k != "0" && GameLoadoutWriter.BflSlotToTongaSlot.ContainsKey(k))
+                     .OrderBy(k => GameLoadoutWriter.BflSlotToTongaSlot[k]))
         {
             var slotName = _state?.WeaponSlotZh.GetValueOrDefault(slotKey) ?? ("槽位 " + slotKey);
             var options = kit.Weapons[slotKey];
             var item = new StackPanel { Width = 215, Margin = new Thickness(0, 0, 12, 8) };
-            item.Children.Add(ArchiveUi.Text($"{slotKey} · {slotName}", 10.5, "TextSecondary", bold: true));
+            item.Children.Add(ArchiveUi.Text(slotName, 10.5, "TextSecondary", bold: true));
             var combo = new ComboBox { Height = 30, Margin = new Thickness(0, 4, 0, 0), FontSize = 11.5 };
             combo.SetResourceReference(Control.BackgroundProperty, "CardBg");
             combo.SetResourceReference(Control.BorderBrushProperty, "CardBorder");
@@ -797,8 +805,16 @@ public sealed partial class ArchiveInfantryView : UserControl
             combo.SelectionChanged += (_, _) =>
             {
                 if (combo.SelectedItem is not ComboBoxItem ci) return;
-                if (string.IsNullOrWhiteSpace(ci.Tag as string)) _draft.Weapons.Remove(slotKey);
-                else _draft.Weapons[slotKey] = ci.Tag.ToString()!;
+                if (string.IsNullOrWhiteSpace(ci.Tag as string))
+                {
+                    _draft.Weapons.Remove(slotKey);
+                    _clearedSlots.Add(slotKey);
+                }
+                else
+                {
+                    _draft.Weapons[slotKey] = ci.Tag.ToString()!;
+                    _clearedSlots.Remove(slotKey);
+                }
                 CacheSessionDraft();
                 UpdateActionSummary();
             };
@@ -813,7 +829,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         var card = ArchiveUi.Card(14, 0);
         var stack = new StackPanel();
-        ArchiveUi.SubHeader(stack, "士兵角色 · 精英英雄 · 衣物换装",
+        ArchiveUi.SubHeader(stack, "士兵角色 · 精英英雄",
             ArchiveUi.Text($"{kit.Characters.Count} 名可用", 11, "TextSecondary"));
 
         var charWrap = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -823,42 +839,13 @@ public sealed partial class ArchiveInfantryView : UserControl
                 null, _draft.Char == ch.Id, () =>
                 {
                     _draft.Char = ch.Id;
-                    _draft.Outfits.Clear();
                     RenderAll();
                 }, tileWidth: 112, tileHeight: 46, titleSize: 10.5, subtitleSize: 9,
                 tooltip: $"{ch.Label} · {(ch.IsElite ? "精英英雄" : "士兵")}"));
         }
         stack.Children.Add(charWrap);
-
-        var charRef = kit.Characters.FirstOrDefault(c => c.Id == _draft.Char);
-        var slotData = charRef is null ? null : _state?.Characters.GetValueOrDefault(charRef.Name);
-        if (slotData is not null && slotData.Slots.Count > 0)
-        {
-            var outBox = LoadoutUi.SectionBox("衣物换装（下次部署出生生效）", charRef!.Label, top: 4);
-            var outBody = LoadoutUi.Body(outBox);
-            foreach (var slot in slotData.Slots)
-            {
-                outBody.Children.Add(ArchiveUi.Text(slot.LabelZh, 11, "TextSecondary", bold: true,
-                    margin: new Thickness(0, 2, 0, 4)));
-                var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
-                foreach (var it in slot.Items)
-                {
-                    var sel = _draft.Outfits.GetValueOrDefault(slot.Slot.ToString()) == it.Id;
-                    wrap.Children.Add(LoadoutUi.Tile(it.Label, it.Rarity, it.ImageUrl ?? it.BgImageUrl,
-                        sel, () =>
-                        {
-                            _draft.Outfits[slot.Slot.ToString()] = it.Id;
-                            RenderAll();
-                        }, tileWidth: 118, tileHeight: 78, iconWidth: 58, iconHeight: 30));
-                }
-                outBody.Children.Add(wrap);
-            }
-            stack.Children.Add(outBox);
-        }
-        else
-        {
-            ArchiveUi.AddEmpty(stack, "未选择士兵角色", "选择上方士兵或精英英雄后，可在此单独搭配各部位衣物。");
-        }
+        stack.Children.Add(ArchiveUi.Text("保存后随下次部署出生生效（需先关闭游戏再保存）", 11, "TextSecondary",
+            margin: new Thickness(4, 8, 0, 0)));
 
         card.Child = stack;
         return card;
@@ -889,8 +876,8 @@ public sealed partial class ArchiveInfantryView : UserControl
             var draftToSave = _draft.Clone();
             // 先更新这把枪的通用外观，其它国家/兵种再选这把枪时立即显示。
             WeaponAppearanceService.SaveFromDraft(draftToSave.Weapons.GetValueOrDefault("0"), draftToSave);
-            var gameWrite = GameLoadoutWriter.WritePrimaryLoadout(
-                _kitKey, draftToSave, CurrentKit, SelectedPrimary);
+            var gameWrite = GameLoadoutWriter.WriteKitLoadout(
+                _kitKey, draftToSave, CurrentKit, SelectedPrimary, clearedSlotKeys: _clearedSlots);
             // 已写盘的槽位移除内存草稿标记；下次切换时读到的就是刚保存的内容。
             SessionDrafts.Remove(SessionKey(_kitKey));
             if (_mirrorAllKits)
@@ -941,7 +928,6 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (_draft.PartSkins.Count > 0) parts.Add($"分部位 {_draft.PartSkins.Count}");
         if (_draft.Specs.Count > 0) parts.Add($"专长 {_draft.Specs.Count} 项");
         if (_draft.Char.HasValue) parts.Add("已选角色");
-        if (_draft.Outfits.Count > 0) parts.Add($"衣物 {_draft.Outfits.Count} 件");
         if (_gameOverlay is { HasRecord: true } && !IsDirty)
         {
             parts.Add("来源：游戏内配装");

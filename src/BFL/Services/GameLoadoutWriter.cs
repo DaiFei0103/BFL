@@ -19,14 +19,26 @@ public sealed class GameLoadoutWriteResult
 }
 
 /// <summary>
-/// 2.2：把步兵主武器（含皮肤部件与瞄具）写回 Tonga 客户端存档 loadouts.json。
-/// 只动 slots 中 slot==0 的主武器项与 weapons 中对应主武器的 skin，不动其它槽位、角色、专长、载具；
-/// 绝不写 preset.txt / sync_trigger.txt（preset.txt 仍由 LoadoutPresetService 负责）。
+/// 2.2：把步兵配装（主武器、枪皮与瞄具、副武器/配备/手雷/近战、士兵角色与精英英雄）写回 Tonga 客户端存档 loadouts.json。
+/// 不动专长 talents、衣物外观、载具与未知字段；绝不写 preset.txt / sync_trigger.txt。
+/// 槽号映射：TONGA slot 是 UISoldierWeaponSlot（0主/1副/2配1/3配2/4雷/5近战），BFL kit.Weapons key 是 CustomizationSlotType（0/1/2/3/5/6/7）。
 /// 安全规则：游戏运行中拒绝写；写前备份到 %LOCALAPPDATA%\BFL\LoadoutBackups；JsonNode 原地修改保留未知字段；原子替换。
 /// </summary>
 public static class GameLoadoutWriter
 {
     private static readonly object Sync = new();
+
+    /// <summary>BFL kit.Weapons 槽号 → TONGA loadouts.json slot（UISoldierWeaponSlot 0..5）。BFL "3" 为固定建造工具，不写。</summary>
+    public static readonly IReadOnlyDictionary<string, int> BflSlotToTongaSlot =
+        new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["0"] = 0,
+            ["1"] = 1,
+            ["2"] = 2,
+            ["5"] = 3,
+            ["6"] = 4,
+            ["7"] = 5,
+        };
 
     // 交接文档 5.6 已确认的 13 份配装编号（十六进制 n）。其余配装在编号未知前不瞎写。
     private static readonly Dictionary<string, string> KnownKitNumbers = new(StringComparer.OrdinalIgnoreCase)
@@ -63,12 +75,13 @@ public static class GameLoadoutWriter
     private static Dictionary<string, Dictionary<string, Dictionary<string, string>>>? _catalogSkins;
     private static string? _tablesError;
 
-    public static GameLoadoutWriteResult WritePrimaryLoadout(
+    public static GameLoadoutWriteResult WriteKitLoadout(
         string kitKey,
         OfflineKitPreset preset,
         OfflineKitInfo? kitInfo = null,
         OfflineWeaponInfo? weaponInfo = null,
-        string? loadoutsPathOverride = null)
+        string? loadoutsPathOverride = null,
+        IReadOnlyCollection<string>? clearedSlotKeys = null)
     {
         var result = new GameLoadoutWriteResult();
         var kitLabel = kitInfo?.Meta.Label ?? kitKey;
@@ -365,6 +378,111 @@ public static class GameLoadoutWriter
                             ["value"] = kv.Value.Value,
                             ["valueName"] = kv.Value.ValueName,
                         });
+                    }
+                }
+
+                // 2.5) 非主武器槽位：按 UISoldierWeaponSlot 换算写入 item，或按 UI 显式清空标记移除对应槽覆盖。
+                if (clearedSlotKeys is not null)
+                {
+                    foreach (var bflKey in clearedSlotKeys)
+                    {
+                        if (!BflSlotToTongaSlot.TryGetValue(bflKey, out var tongaSlot) || tongaSlot == 0) continue;
+                        if (kitInfo is not null && !kitInfo.Weapons.ContainsKey(bflKey)) continue;
+                        var toRemove = slots
+                            .Where(n => n is JsonObject so && GetInt(so["slot"]) == tongaSlot)
+                            .Cast<JsonNode>()
+                            .ToList();
+                        if (toRemove.Count == 0) continue;
+                        foreach (var n in toRemove) slots.Remove(n);
+                        result.Applied.Add($"{NonPrimarySlotLabel(bflKey)}恢复默认（未装备自定义项）");
+                    }
+                }
+
+                foreach (var kv in preset.Weapons.OrderBy(kv => BflSlotToTongaSlot.GetValueOrDefault(kv.Key, 99)))
+                {
+                    var bflKey = kv.Key;
+                    if (bflKey == "0" || !BflSlotToTongaSlot.TryGetValue(bflKey, out var tongaSlot) || tongaSlot == 0) continue;
+                    var assetPath = (kv.Value ?? "").Replace('\\', '/').Trim();
+                    if (assetPath.Length == 0) continue;
+
+                    // 不把不属于本兵种该槽可用列表的物品写进去（防旧 preset 残留串槽）。
+                    if (kitInfo is not null && kitInfo.Weapons.TryGetValue(bflKey, out var allowed) && allowed.Count > 0)
+                    {
+                        if (!allowed.Any(w => string.Equals(w.Name.Replace('\\', '/'), assetPath, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            result.SkippedReasons.Add($"{NonPrimarySlotLabel(bflKey)}的所选物品不在当前兵种可用列表中，已保留原设置。");
+                            continue;
+                        }
+                    }
+
+                    string itemHex;
+                    if (isV3)
+                    {
+                        itemHex = LoadoutHexIndex.GuidHexForPath(assetPath) ?? "";
+                        if (itemHex.Length == 0)
+                        {
+                            result.SkippedReasons.Add($"{NonPrimarySlotLabel(bflKey)}「{OptionLabelFor(kitInfo, bflKey, assetPath)}」的资产 GUID 在本地索引中缺失，已保留该槽原设置。");
+                            continue;
+                        }
+                    }
+                    else if (TryFindPartNumber(assetPath, out var itemNum))
+                    {
+                        itemHex = NumKey(itemNum);
+                    }
+                    else
+                    {
+                        result.SkippedReasons.Add($"{NonPrimarySlotLabel(bflKey)}「{OptionLabelFor(kitInfo, bflKey, assetPath)}」在旧版物品编号表中查不到编号，已保留该槽原设置。");
+                        continue;
+                    }
+
+                    JsonObject? slotObj = null;
+                    foreach (var node in slots)
+                    {
+                        if (node is JsonObject so && GetInt(so["slot"]) == tongaSlot) { slotObj = so; break; }
+                    }
+                    if (slotObj is null)
+                    {
+                        slotObj = new JsonObject
+                        {
+                            ["flagA"] = false,
+                            ["flagB"] = true,
+                            ["slot"] = tongaSlot,
+                        };
+                        slots.Add(slotObj);
+                    }
+                    slotObj["item"] = itemHex;
+                    slotObj["itemName"] = assetPath;
+                    result.Applied.Add($"{NonPrimarySlotLabel(bflKey)}「{OptionLabelFor(kitInfo, bflKey, assetPath)}」");
+                }
+
+                // 2.6) 士兵角色 / 精英英雄：写 character，并同步 characterName 供回读与人工核对。
+                if (preset.Char.HasValue && kitInfo is not null)
+                {
+                    var ch = kitInfo.Characters.FirstOrDefault(c => c.Id == preset.Char.Value);
+                    var chKind = ch is { IsElite: true } ? "精英英雄" : "士兵角色";
+                    if (ch is null || string.IsNullOrWhiteSpace(ch.Name))
+                    {
+                        result.SkippedReasons.Add("所选士兵角色不在当前兵种可用角色列表中，角色未改动。");
+                    }
+                    else
+                    {
+                        var chPath = ch.Name.Replace('\\', '/');
+                        string? charHex = null;
+                        if (isV3)
+                            charHex = LoadoutHexIndex.GuidHexForPath(chPath);
+                        else if (TryFindPartNumber(chPath, out var chNum))
+                            charHex = NumKey(chNum);
+
+                        if (!string.IsNullOrEmpty(charHex))
+                        {
+                            kitEntry["character"] = charHex;
+                            kitEntry["characterName"] = chPath;
+                            result.Applied.Add($"{chKind}「{ch.Label}」");
+                        }
+                        else
+                        {
+                            result.SkippedReasons.Add($"{chKind}「{ch.Label}」在旧版物品编号表中查不到编号，已保留原角色。");
+                        }
                     }
                 }
 
@@ -999,6 +1117,23 @@ public static class GameLoadoutWriter
 
     private static bool TryGetInsensitive<T>(Dictionary<string, T> dict, string key, out T value) =>
         dict.TryGetValue(key, out value!);
+
+    private static string NonPrimarySlotLabel(string bflKey) => bflKey switch
+    {
+        "1" => "副武器",
+        "2" => "配备1",
+        "5" => "配备2",
+        "6" => "手雷",
+        "7" => "近战武器",
+        _ => "槽位 " + bflKey,
+    };
+
+    private static string OptionLabelFor(OfflineKitInfo? kitInfo, string bflKey, string assetPath)
+    {
+        var hit = kitInfo?.Weapons.GetValueOrDefault(bflKey)
+            ?.FirstOrDefault(w => string.Equals(w.Name.Replace('\\', '/'), assetPath, StringComparison.OrdinalIgnoreCase));
+        return hit?.Label ?? assetPath.Split('/')[^1];
+    }
 
     private static bool IsDefaultRel(string rel) => rel.TrimStart().StartsWith("default/", StringComparison.OrdinalIgnoreCase);
 
