@@ -58,26 +58,25 @@ public sealed partial class ArchiveInfantryView : UserControl
         _profile = profile;
         _playerName = playerName;
         _dataDir = snapshot?.DataDirectory ?? Bf5ArchiveService.ResolveDataDirectory(profile) ?? Bf5ArchiveService.ResolveDataDirectoryLoose(profile) ?? "";
-        var baseState = OfflineCompanyStateService.LoadForArchive();
-        if (baseState is null) { RenderUnavailable(); return; }
-        // 只列游戏服务器当前地图/阵营真实加载的兵种（company_catalog.json），不再列不会出生到你身上的幽灵兵种。
-        _state = RuntimeKitCatalogService.BuildRuntimeState(_dataDir, baseState);
+        _state = OfflineCompanyStateService.LoadForArchive();
+        if (_state is null) { RenderUnavailable(); return; }
 
         var liveKey = _state.Status.Kit;
         var liveKit = _state.Kits.FirstOrDefault(k => k.Key == liveKey);
         if (string.IsNullOrWhiteSpace(_kitKey) || _state.Kits.All(k => k.Key != _kitKey))
         {
-            var pick = _state.Kits.FirstOrDefault(k => k.Meta.Faction == _faction && k.Meta.Class == _class && k.Meta.IsRole2 == _role2)
-                       ?? liveKit ?? _state.Kits.FirstOrDefault();
-            _kitKey = pick?.Key ?? "";
+            _kitKey = liveKit?.Key ?? _state.Kits.FirstOrDefault()?.Key ?? "";
+            if (liveKit is not null)
+            {
+                _faction = liveKit.Meta.Faction;
+                _class = liveKit.Meta.Class;
+                _role2 = liveKit.Meta.IsRole2;
+            }
         }
-        var curKit = _state.Kits.FirstOrDefault(k => k.Key == _kitKey) ?? _state.Kits.FirstOrDefault();
-        if (curKit is not null)
-        {
-            _faction = curKit.Meta.Faction;
-            _class = curKit.Meta.Class;
-            _role2 = curKit.Meta.IsRole2;
-        }
+        if (string.IsNullOrWhiteSpace(_faction) || _state.Kits.All(k => k.Meta.Faction != _faction))
+            _faction = _state.Kits.FirstOrDefault()?.Meta.Faction ?? "";
+        if (string.IsNullOrWhiteSpace(_class) || _state.Kits.All(k => k.Meta.Class != _class))
+            _class = _state.Kits.FirstOrDefault(k => k.Meta.Faction == _faction)?.Meta.Class ?? "";
 
         LoadDraft();
         _lastConflictSignature = "";
@@ -95,27 +94,8 @@ public sealed partial class ArchiveInfantryView : UserControl
         return saved is null ? "" : LoadoutPresetService.SerializePreset(saved);
     }
 
-    private TextBlock? _liveStatusTb;
-
-    private void UpdateLiveStatusLabel()
-    {
-        if (_liveStatusTb is null) return;
-        var liveKey = RuntimeKitCatalogService.ReadLiveKitKey(_dataDir);
-        if (string.IsNullOrWhiteSpace(liveKey))
-        {
-            _liveStatusTb.Text = "暂未读到游戏内实时兵种（开局部署后自动显示）";
-            return;
-        }
-        var lk = _state?.Kits.FirstOrDefault(k => k.Key.Equals(liveKey, StringComparison.OrdinalIgnoreCase));
-        var label = lk is not null ? $"{lk.Meta.Label}（{lk.Key}）" : liveKey;
-        _liveStatusTb.Text = label + (liveKey.Equals(_kitKey, StringComparison.OrdinalIgnoreCase)
-            ? "  ·  与当前编辑兵种一致"
-            : "  ·  注意：与正在编辑的兵种不同，出生看的是当前游戏兵种");
-    }
-
     private void CheckExternalChange()
     {
-        UpdateLiveStatusLabel();
         if (!_initialized || _state is null || string.IsNullOrWhiteSpace(_dataDir)) return;
         var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
         if (string.Equals(disk, _fileSnapshot, StringComparison.Ordinal)) return;
@@ -212,7 +192,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         CacheSessionDraft();
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改",
-            "当前玩家 " + _playerName + " · 只列本张地图真实加载的兵种（1 队 / 2 队） · 保存自动备份并热重载 · 枪皮肤与瞄具按枪全局通用"
+            "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份） · 枪皮肤与瞄具按枪全局通用"
             + (_gameOverlay is { HasRecord: true } ? " · 已载入游戏内配装（loadouts.json）" : "")
             + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
 
@@ -236,7 +216,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         var stack = new StackPanel();
         var row1 = new WrapPanel { Orientation = Orientation.Horizontal };
 
-        row1.Children.Add(ArchiveUi.Text("队伍", 11, "TextSecondary",
+        row1.Children.Add(ArchiveUi.Text("阵营", 11, "TextSecondary",
             vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 8, 0)));
         // 阵营、兵种、战斗角色是三个平行的索引条件：切任意一项都保留其余两项的当前选择。
         foreach (var fac in _state.Kits.Select(k => (k.Meta.Faction, k.Meta.FactionZh)).Distinct())
@@ -256,35 +236,6 @@ public sealed partial class ArchiveInfantryView : UserControl
             }));
 
         stack.Children.Add(row1);
-
-        // 实时提示游戏当前兵种（插件每 2.5 秒刷新 status.txt），避免改了 A 兵种却出生在 B 兵种上。
-        var liveRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        liveRow.Children.Add(ArchiveUi.Text("当前游戏兵种：", 11, "TextSecondary",
-            vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 6, 0)));
-        _liveStatusTb = ArchiveUi.Text("", 11.5, "TextPrimary", vertical: VerticalAlignment.Center, bold: true);
-        liveRow.Children.Add(_liveStatusTb);
-        var liveKitNow = RuntimeKitCatalogService.ReadLiveKitKey(_dataDir);
-        if (!string.IsNullOrWhiteSpace(liveKitNow))
-        {
-            liveRow.Children.Add(LoadoutUi.Seg("跳到此兵种", false, () =>
-            {
-                var lkKey = RuntimeKitCatalogService.ReadLiveKitKey(_dataDir) ?? liveKitNow;
-                var lk = _state.Kits.FirstOrDefault(k => k.Key.Equals(lkKey, StringComparison.OrdinalIgnoreCase));
-                if (lk is null)
-                {
-                    MessageBox.Show("游戏当前兵种 " + lkKey + " 不在当前兵种目录中（可能刚换地图，请稍等目录刷新）。",
-                        "未找到兵种", MessageBoxButton.OK, MessageBoxImage.Information);
-                    return;
-                }
-                _faction = lk.Meta.Faction;
-                _class = lk.Meta.Class;
-                _role2 = lk.Meta.IsRole2;
-                SelectKit();
-            }));
-        }
-        UpdateLiveStatusLabel();
-        stack.Children.Add(liveRow);
-
         var row2 = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
         row2.Children.Add(ArchiveUi.Text("战斗角色", 11, "TextSecondary",
             vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 8, 0)));
@@ -343,7 +294,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         var card = ArchiveUi.Card(14, 12);
         var stack = new StackPanel();
         ArchiveUi.SubHeader(stack, "主武器 · 4 层专长 · 瞄具 · 涂装 · 近战与配备",
-            ArchiveUi.Text($"{kit.Meta.Label} · {kit.Key}", 11, "TextSecondary"));
+            ArchiveUi.Text(kit.Meta.Label, 11, "TextSecondary"));
 
         var primaries = kit.Weapons.GetValueOrDefault("0") ?? [];
         var combo = new ComboBox
@@ -605,7 +556,7 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         wrap.Children.Clear();
         wrap.Children.Add(LoadoutUi.Tile("默认原皮", "", null,
-            string.IsNullOrWhiteSpace(_draft.Skin), () => { _draft.Skin = null; _draft.PartSkins.Clear(); RenderAll(); },
+            string.IsNullOrWhiteSpace(_draft.Skin), () => { _draft.Skin = null; RenderAll(); },
             tileWidth: 112, tileHeight: 78, iconWidth: 74, iconHeight: 32, tooltip: "默认涂装"));
         var q = (search?.Text ?? "").Trim();
         var skins = w.Skins.Where(s => string.IsNullOrWhiteSpace(q)
@@ -621,9 +572,7 @@ public sealed partial class ArchiveInfantryView : UserControl
             {
                 if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0")))
                     _draft.Weapons["0"] = w.Name;
-                // 选整枪皮肤时清掉之前的分部位覆盖，避免旧皮肤的瞄具环/机匣等零件叠在新皮肤上。
                 _draft.Skin = s.Key;
-                _draft.PartSkins.Clear();
                 RenderAll();
             }, tileWidth: 112, tileHeight: 78, iconWidth: 74, iconHeight: 32,
                tooltip: tooltip, skinKey: s.Key));
@@ -787,13 +736,6 @@ public sealed partial class ArchiveInfantryView : UserControl
                     "无法保存", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            if (GameLoadoutWriter.IsGameRunning())
-            {
-                var runChoice = MessageBox.Show(
-                    "检测到游戏正在运行。\n\n游戏开着时只能更新「实战插件预设」，写不进「部署菜单读取的游戏配装存档」，会出现「部署界面没皮肤、进实战才有皮肤」的两边不一致。\n\n点「否」＝先取消保存，你去关闭游戏后再点一次保存（推荐，内存里的改动会保留）。\n点「是」＝仍要现在只保存实战插件预设（部署界面暂不同步）。",
-                    "游戏正在运行", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                if (runChoice != MessageBoxResult.Yes) return;
-            }
             var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
             if (!string.Equals(disk, _fileSnapshot, StringComparison.Ordinal))
             {
@@ -811,19 +753,6 @@ public sealed partial class ArchiveInfantryView : UserControl
             }
             var allKeys = _state?.Kits.Select(k => k.Key).ToList() ?? [];
             var draftToSave = _draft.Clone();
-            // 保存前清理不属于当前枪的残留部位与专长，避免旧预设零件叠加成花皮/双瞄具。
-            if (SelectedPrimary is { } wp)
-            {
-                var validPartSlots = new HashSet<string>(wp.PartSlots.Select(ps => ps.Slot), StringComparer.OrdinalIgnoreCase);
-                foreach (var pk in draftToSave.PartSkins.Keys.ToList())
-                    if (!validPartSlots.Contains(pk)) draftToSave.PartSkins.Remove(pk);
-                if (wp.SpecTree.Count > 0)
-                {
-                    var validSpecs = new HashSet<string>(wp.SpecTree.Select(n => n.Token), StringComparer.OrdinalIgnoreCase);
-                    draftToSave.Specs = draftToSave.Specs.Where(s => validSpecs.Contains(s)).ToList();
-                }
-            }
-            _draft = draftToSave.Clone();
             // 先更新这把枪的通用外观，其它国家/兵种再选这把枪时立即显示。
             WeaponAppearanceService.SaveFromDraft(draftToSave.Weapons.GetValueOrDefault("0"), draftToSave);
             var targets = LoadoutPresetService.SaveKit(_dataDir, _playerName, _kitKey, draftToSave,
@@ -846,23 +775,20 @@ public sealed partial class ArchiveInfantryView : UserControl
             LoadDraft();
             _lastConflictSignature = "";
             RenderAll();
-            var targetLabels = targets.Select(t =>
-                _state?.Kits.FirstOrDefault(k => k.Key.Equals(t, StringComparison.OrdinalIgnoreCase))?.Meta.Label ?? t).ToList();
-            var message = $"已保存至 {targets.Count} 个真实兵种：{string.Join("、", targetLabels)}（插件预设已备份）。";
+            var message = $"已保存至 {targets.Count} 个兵种槽位（插件预设已自动备份）。";
             if (!string.IsNullOrWhiteSpace(draftToSave.Weapons.GetValueOrDefault("0")))
-                message += "\n这把枪的皮肤与瞄具已存为通用外观：其它兵种选上这把枪都会自动显示。\n";
+                message += "\n这把枪的皮肤与瞄具已存为通用外观：其它国家/兵种选上这把枪都会自动显示。\n";
             message += "\n";
             if (gameWrite.Written)
             {
-                message += $"游戏配装存档已同步写入（{string.Join("、", gameWrite.Applied)}）。";
+                message += $"游戏配装存档已同步写入（{gameWrite.Applied.Count} 项：{string.Join("、", gameWrite.Applied)}）。";
                 if (gameWrite.SkippedReasons.Count > 0)
-                    message += "\n提示：" + string.Join("\n", gameWrite.SkippedReasons);
-                message += "\n\n下次部署出生时生效；请确认你部署的队伍/兵种与上面写入的兵种一致。";
+                    message += "\n注意：" + string.Join("\n", gameWrite.SkippedReasons);
+                message += "\n\n下次启动游戏后，进对局部署查看是否生效。";
             }
             else
             {
-                message += "游戏配装存档（loadouts.json）本次未写入：\n" + string.Join("\n", gameWrite.SkippedReasons)
-                    + "\n注意：部署菜单里「替换主武器」列表读的是 loadouts.json；若它与手里不一致，请退出游戏后在 BFL 再点一次保存。";
+                message += "但游戏配装存档未写入：\n" + string.Join("\n", gameWrite.SkippedReasons);
             }
             MessageBox.Show(message, gameWrite.Written ? "保存成功" : "已保存插件预设（游戏存档未写入）",
                 MessageBoxButton.OK, gameWrite.Written ? MessageBoxImage.Information : MessageBoxImage.Warning);

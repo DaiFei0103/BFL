@@ -970,7 +970,19 @@ local function applyWeaponPreset(player, verbose)
                             end
                         end
 
-                        -- Resolve optic first so iron sights don't get stacked under scopes/reflex sights
+                        -- 3. Add all resolved body parts
+                        for _, uAsset in pairs(resolvedBySlot) do
+                            local okAdd, errAdd = pcall(function()
+                                entry.unlockAssets:add(uAsset)
+                            end)
+                            if okAdd then
+                                appliedUnlocks = appliedUnlocks + 1
+                            else
+                                table.insert(missInfo, "addPartErr=" .. tostring(errAdd))
+                            end
+                        end
+
+                        -- 4. Resolve optic (prefer matching skin optic if available, else chosen sight, else default iron/rearsight)
                         local opticAsset = nil
                         local opticTrace = nil
                         if p.sight then
@@ -1000,31 +1012,6 @@ local function applyWeaponPreset(player, verbose)
                                 end
                             end
                         end
-
-                        -- BFL fix: a non-iron optic (reflex/nydar/lens/scope) replaces the iron sight assembly;
-                        -- keeping frontsight/rearsight from defaults/skin/parts mounted both sights on the same gun.
-                        if opticAsset and p.sight then
-                            local ofam = opticFamilyOf(p.sight)
-                            local isIron = (ofam == "rearsight" or ofam == "ironsight" or ofam == "buckhorn" or p.sight:lower():find("frontsight", 1, true))
-                            if not isIron then
-                                resolvedBySlot["frontsight"] = nil
-                                resolvedBySlot["rearsight"] = nil
-                            end
-                        end
-
-                        -- 3. Add all resolved body parts
-                        for _, uAsset in pairs(resolvedBySlot) do
-                            local okAdd, errAdd = pcall(function()
-                                entry.unlockAssets:add(uAsset)
-                            end)
-                            if okAdd then
-                                appliedUnlocks = appliedUnlocks + 1
-                            else
-                                table.insert(missInfo, "addPartErr=" .. tostring(errAdd))
-                            end
-                        end
-
-                        -- 4. Add resolved optic
                         if opticAsset then
                             local okAdd, errAdd = pcall(function()
                                 entry.unlockAssets:add(opticAsset)

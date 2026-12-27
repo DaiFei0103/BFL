@@ -59,7 +59,6 @@ public static class GameLoadoutWriter
 
     private static Dictionary<string, ulong>? _assetToNum;
     private static Dictionary<string, string>? _sightValues;
-    private static Dictionary<string, string>? _mapKitNumbers;
     private static Dictionary<string, Dictionary<string, Dictionary<string, string>>>? _catalogSkins;
     private static string? _tablesError;
 
@@ -249,7 +248,9 @@ public static class GameLoadoutWriter
                 }
 
                 JsonObject weaponEntry;
-                if (weapons[newWeaponKey] is not JsonObject existingWeapon)
+                JsonArray skinArray;
+                var newWeaponRecord = weapons[newWeaponKey] is not JsonObject existingWeapon;
+                if (newWeaponRecord)
                 {
                     weaponEntry = new JsonObject
                     {
@@ -257,48 +258,57 @@ public static class GameLoadoutWriter
                         ["skin"] = new JsonArray(),
                         ["talents"] = new JsonArray(),
                     };
+                    skinArray = (JsonArray)weaponEntry["skin"]!;
+                    foreach (var (slotName, slotNum) in KnownSkinSlotsOrder)
+                    {
+                        if (!desired.TryGetValue(slotName, out var d)) continue;
+                        skinArray.Add(new JsonObject
+                        {
+                            ["slot"] = slotNum,
+                            ["slotName"] = slotName,
+                            ["value"] = d.Value,
+                            ["valueName"] = d.ValueName,
+                        });
+                    }
                     weapons[newWeaponKey] = weaponEntry;
                 }
                 else
                 {
-                    weaponEntry = existingWeapon;
+                    weaponEntry = (JsonObject)weapons[newWeaponKey]!;
                     if (weaponEntry["name"] is null) weaponEntry["name"] = weaponAssetPath;
-                }
-
-                // 重建 skin 数组：保留挂件 charm，皮肤/瞄具按目标外观完整写入。
-                // 旧逻辑只改已有项导致换肤后残留旧部位或选默认原皮清不掉旧涂装，这里直接整体替换。
-                var skinArray = new JsonArray();
-                if (weaponEntry["skin"] is JsonArray oldSkin)
-                {
-                    foreach (var node in oldSkin)
-                        if (node is JsonObject item && string.Equals(item["slotName"]?.GetValue<string>(), "charm", StringComparison.OrdinalIgnoreCase))
-                            skinArray.Add(item.DeepClone());
-                }
-                foreach (var (slotName, slotNum) in KnownSkinSlotsOrder)
-                {
-                    if (!desired.TryGetValue(slotName, out var d)) continue;
-                    skinArray.Add(new JsonObject
+                    if (weaponEntry["skin"] is not JsonArray existingSkin)
                     {
-                        ["slot"] = slotNum,
-                        ["slotName"] = slotName,
-                        ["value"] = d.Value,
-                        ["valueName"] = d.ValueName,
-                    });
+                        existingSkin = new JsonArray();
+                        weaponEntry["skin"] = existingSkin;
+                    }
+                    skinArray = existingSkin;
+                    // 已存在的武器记录：只替换原数组里已有的对应部位；瞄具若原本没有、但玩家明确选了瞄具则补上（slot 0 已确认）。
+                    var replacedSlots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var node in skinArray)
+                    {
+                        if (node is not JsonObject item) continue;
+                        var sn = item["slotName"]?.GetValue<string>() ?? "";
+                        if (sn.Equals("charm", StringComparison.OrdinalIgnoreCase)) continue; // 挂件原样保留
+                        if (desired.TryGetValue(sn, out var d))
+                        {
+                            item["value"] = d.Value;
+                            item["valueName"] = d.ValueName;
+                            replacedSlots.Add(sn);
+                        }
+                    }
+                    foreach (var kv in desired)
+                    {
+                        if (replacedSlots.Contains(kv.Key)) continue;
+                        if (!kv.Key.Equals("sights", StringComparison.OrdinalIgnoreCase)) continue;
+                        skinArray.Add(new JsonObject
+                        {
+                            ["slot"] = 0,
+                            ["slotName"] = "sights",
+                            ["value"] = kv.Value.Value,
+                            ["valueName"] = kv.Value.ValueName,
+                        });
+                    }
                 }
-                weaponEntry["skin"] = skinArray;
-
-                // 同步专长 talents（{slot, talent: 32位无横线GUID}），让部署菜单专长显示与 BFL 一致。
-                var talentsArray = new JsonArray();
-                foreach (var rawSpec in preset.Specs)
-                {
-                    var tok = rawSpec?.Trim() ?? "";
-                    if (tok.Length == 0) continue;
-                    var guidPart = tok.Split('|')[0].Replace("-", "", StringComparison.Ordinal).Trim().ToLowerInvariant();
-                    if (guidPart.Length != 32) continue;
-                    if (talentsArray.OfType<JsonObject>().Any(o => o["talent"]?.GetValue<string>() == guidPart)) continue;
-                    talentsArray.Add(new JsonObject { ["slot"] = talentsArray.Count, ["talent"] = guidPart });
-                }
-                weaponEntry["talents"] = talentsArray;
 
                 // 3) 备份并原子写入。
                 result.BackupPath = CreateBackup(path);
@@ -326,7 +336,7 @@ public static class GameLoadoutWriter
         }
     }
 
-    public static bool IsGameRunning()
+    private static bool IsGameRunning()
     {
         try
         {
@@ -388,12 +398,6 @@ public static class GameLoadoutWriter
 
                 _uniquePartNameToNum = uniqueNameToNum;
                 _assetToNum = rev;
-                var kitNums = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                if (root.TryGetProperty("kitKeys", out var kkEl) && kkEl.ValueKind == JsonValueKind.Object)
-                    foreach (var prop in kkEl.EnumerateObject())
-                        if (prop.Value.ValueKind == JsonValueKind.String)
-                            kitNums[prop.Value.GetString() ?? ""] = prop.Name;
-                _mapKitNumbers = kitNums;
             }
 
             var sights = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -508,7 +512,9 @@ public static class GameLoadoutWriter
         canCreate = false;
         createKitPath = null;
 
-        // 1) 最可靠：直接按存档条目自带的 kit 路径末段匹配（如 Gameplay/Kits/CombatRoles/AlliedMedic_Base_US）。
+        // 候选按优先级排列：1) loadouts 里 kit 末段匹配；2) AlliedMedic_Base 特判；3) 内置 13 编号；4) 已学习映射。
+        var candidates = new List<(string Key, bool CreateAllowed, string? KitPath)>();
+
         foreach (var prop in loadouts)
         {
             if (prop.Value is not JsonObject obj) continue;
@@ -516,38 +522,40 @@ public static class GameLoadoutWriter
             if (string.IsNullOrWhiteSpace(kitPath)) continue;
             var last = kitPath.Replace('\\', '/').TrimEnd('/').Split('/')[^1];
             if (last.Equals(kitKey, StringComparison.OrdinalIgnoreCase))
+                candidates.Add((prop.Key, false, null));
+        }
+
+        if (kitKey.Equals("AlliedMedic_Base", StringComparison.OrdinalIgnoreCase))
+            candidates.Add((NumKey(0x1358), true, "Gameplay/Kits/CombatRoles/AlliedMedic_Base"));
+
+        if (KnownKitNumbers.TryGetValue(kitKey, out var hex)
+            && ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var kn))
+            candidates.Add((NumKey(kn), true, "Gameplay/Kits/CombatRoles/" + kitKey));
+
+        foreach (var learnedKey in ReadLearnedKitKeys(kitKey))
+            candidates.Add((learnedKey, true, "Gameplay/Kits/CombatRoles/" + kitKey));
+
+        // 优先选存档里已经存在的条目（最可靠，不认错人）。
+        foreach (var c in candidates)
+        {
+            if (loadouts.ContainsKey(c.Key))
             {
-                entryKey = prop.Key;
-                canCreate = false;
-                createKitPath = kitPath;
+                entryKey = c.Key;
+                canCreate = c.CreateAllowed;
+                createKitPath = c.KitPath;
                 return true;
             }
         }
-
-        // 2) 兜底编号只能用于「存档里还没被占用」的新键，绝不复用 kit 为空或 kit 属于其它兵种的已有条目。
-        var createPath = "Gameplay/Kits/CombatRoles/" + kitKey;
-        var numericKeys = new List<string>();
-        if (KnownKitNumbers.TryGetValue(kitKey, out var hex)
-            && ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var kn))
-            numericKeys.Add(NumKey(kn));
-
-        if (_mapKitNumbers is not null && _mapKitNumbers.TryGetValue(kitKey, out var mapHex)
-            && ulong.TryParse(mapHex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var mkn))
-            numericKeys.Add(NumKey(mkn));
-
-        foreach (var learnedKey in ReadLearnedKitKeys(kitKey))
-            numericKeys.Add(learnedKey);
-
-        foreach (var key in numericKeys.Distinct(StringComparer.OrdinalIgnoreCase))
+        // 其次在已知编号候选里允许新建最小条目。
+        foreach (var c in candidates)
         {
-            if (!loadouts.ContainsKey(key))
+            if (c.CreateAllowed)
             {
-                entryKey = key;
+                entryKey = c.Key;
                 canCreate = true;
-                createKitPath = createPath;
+                createKitPath = c.KitPath;
                 return true;
             }
-            // 已存在的键仅当它的 kit 字段确实指向本兵种时才允许（上面第 1 步已处理，此处防御性跳过）。
         }
         return false;
     }
