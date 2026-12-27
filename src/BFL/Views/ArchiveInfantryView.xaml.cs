@@ -30,7 +30,6 @@ public sealed partial class ArchiveInfantryView : UserControl
     private string _fileSnapshot = "";
     private string _displaySnapshot = "";
     private GameKitOverlayInfo? _gameOverlay;
-    private string _lastConflictSignature = "";
     private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
     // 本次 BFL 运行期间的内存草稿（不落盘）：切阵营/兵种再切回来仍保留改动；退出 BFL 未保存即作废。
     private static readonly Dictionary<string, OfflineKitPreset> SessionDrafts = new(StringComparer.Ordinal);
@@ -79,7 +78,6 @@ public sealed partial class ArchiveInfantryView : UserControl
             _class = _state.Kits.FirstOrDefault(k => k.Meta.Faction == _faction)?.Meta.Class ?? "";
 
         LoadDraft();
-        _lastConflictSignature = "";
         RenderAll();
     }
 
@@ -96,29 +94,7 @@ public sealed partial class ArchiveInfantryView : UserControl
 
     private void CheckExternalChange()
     {
-        if (!_initialized || _state is null || string.IsNullOrWhiteSpace(_dataDir)) return;
-        var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
-        if (string.Equals(disk, _fileSnapshot, StringComparison.Ordinal)) return;
-        if (!IsDirty)
-        {
-            LoadDraft();
-            _lastConflictSignature = "";
-            RenderAll();
-            return;
-        }
-        if (disk == _lastConflictSignature) return;
-        _lastConflictSignature = disk;
-        var adopt = MessageBox.Show(
-            "检测到游戏内（!gun 指令）修改了当前兵种配置，而 BFL 中也有未保存的改动。\n\n"
-            + "是 = 采用游戏内最新配置，放弃 BFL 草稿；\n"
-            + "否 = 保留 BFL 草稿（保存时会覆盖游戏内该兵种）。",
-            "配装冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (adopt == MessageBoxResult.Yes)
-        {
-            SessionDrafts.Remove(SessionKey(_kitKey));
-            LoadDraft();
-            RenderAll();
-        }
+        // preset.txt 热注入已停用，配装只认游戏存档 loadouts.json，无需按插件预设做冲突检测。
     }
 
     private OfflineKitInfo? CurrentKit =>
@@ -192,7 +168,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         CacheSessionDraft();
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "配装修改",
-            "当前玩家 " + _playerName + " · 保存写入 preset.txt，游戏自动热重载（写前自动备份） · 枪皮肤与瞄具按枪全局通用"
+            "当前玩家 " + _playerName + " · 保存只写入游戏配装存档（需先关闭游戏，写前自动备份） · 枪皮肤与瞄具按枪全局通用"
             + (_gameOverlay is { HasRecord: true } ? " · 已载入游戏内配装（loadouts.json）" : "")
             + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
 
@@ -421,7 +397,7 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (_gameOverlay is { HasRecord: true, TalentCount: > 0 })
         {
             body.Children.Add(ArchiveUi.Text(
-                $"游戏内已保存 {_gameOverlay.TalentCount} 项专长（游戏只记录 GUID，本地无法对应到具体专长名称；以下勾选来自 BFL 预设，本条会随保存写入 preset.txt）",
+                $"游戏内已保存 {_gameOverlay.TalentCount} 项专长（游戏只记录 GUID，本地无法对应到具体专长名称；以下勾选仅供参考，保存时会同步专长数量）",
                 10.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 0, 0, 6)));
         }
 
@@ -736,27 +712,9 @@ public sealed partial class ArchiveInfantryView : UserControl
                     "无法保存", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            var disk = ReadKitSnapshot(_dataDir, _playerName, _kitKey);
-            if (!string.Equals(disk, _fileSnapshot, StringComparison.Ordinal))
-            {
-                var adopt = MessageBox.Show(
-                    "游戏内已修改当前兵种配置。\n\n是 = 采用游戏内最新配置；\n否 = 用 BFL 当前草稿覆盖并保存。",
-                    "配装冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (adopt == MessageBoxResult.Yes)
-                {
-                    SessionDrafts.Remove(SessionKey(_kitKey));
-                    LoadDraft();
-                    _lastConflictSignature = "";
-                    RenderAll();
-                    return;
-                }
-            }
-            var allKeys = _state?.Kits.Select(k => k.Key).ToList() ?? [];
             var draftToSave = _draft.Clone();
             // 先更新这把枪的通用外观，其它国家/兵种再选这把枪时立即显示。
             WeaponAppearanceService.SaveFromDraft(draftToSave.Weapons.GetValueOrDefault("0"), draftToSave);
-            var targets = LoadoutPresetService.SaveKit(_dataDir, _playerName, _kitKey, draftToSave,
-                _syncDualRole, allKeys, _mirrorAllKits, _state?.Kits);
             var gameWrite = GameLoadoutWriter.WritePrimaryLoadout(
                 _kitKey, draftToSave, CurrentKit, SelectedPrimary);
             // 已写盘的槽位移除内存草稿标记；下次切换时读到的就是刚保存的内容。
@@ -773,24 +731,22 @@ public sealed partial class ArchiveInfantryView : UserControl
                     SessionDrafts.Remove(SessionKey(other.Key));
             }
             LoadDraft();
-            _lastConflictSignature = "";
             RenderAll();
-            var message = $"已保存至 {targets.Count} 个兵种槽位（插件预设已自动备份）。";
+            var message = "";
             if (!string.IsNullOrWhiteSpace(draftToSave.Weapons.GetValueOrDefault("0")))
-                message += "\n这把枪的皮肤与瞄具已存为通用外观：其它国家/兵种选上这把枪都会自动显示。\n";
-            message += "\n";
+                message += "这把枪的皮肤与瞄具已存为通用外观：其它国家/兵种选上这把枪都会自动显示。\n\n";
             if (gameWrite.Written)
             {
-                message += $"游戏配装存档已同步写入（{gameWrite.Applied.Count} 项：{string.Join("、", gameWrite.Applied)}）。";
+                message += $"游戏配装存档已写入（{gameWrite.Applied.Count} 项：{string.Join("、", gameWrite.Applied)}）。";
                 if (gameWrite.SkippedReasons.Count > 0)
                     message += "\n注意：" + string.Join("\n", gameWrite.SkippedReasons);
-                message += "\n\n下次启动游戏后，进对局部署查看是否生效。";
+                message += "\n\n下次启动游戏进对局部署即可生效。";
             }
             else
             {
-                message += "但游戏配装存档未写入：\n" + string.Join("\n", gameWrite.SkippedReasons);
+                message += "游戏配装存档未写入：\n" + string.Join("\n", gameWrite.SkippedReasons);
             }
-            MessageBox.Show(message, gameWrite.Written ? "保存成功" : "已保存插件预设（游戏存档未写入）",
+            MessageBox.Show(message, gameWrite.Written ? "保存成功" : "未写入存档",
                 MessageBoxButton.OK, gameWrite.Written ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }));
         Grid.SetColumn(btns, 1);

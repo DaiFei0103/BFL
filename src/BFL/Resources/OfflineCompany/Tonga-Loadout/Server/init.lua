@@ -476,7 +476,12 @@ local function ensurePreset(playerName, kitKey)
     return p
 end
 
+-- BFL: preset.txt hot-injection is disabled; loadouts.json is the single source of truth.
+local BFL_PRESET_INJECTION_ENABLED = false
 local function getPresetFor(playerName, kitKey)
+    if not BFL_PRESET_INJECTION_ENABLED then
+        return nil
+    end
     local pm = presets[playerName]
     if not pm then
         return nil
