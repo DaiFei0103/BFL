@@ -527,9 +527,10 @@ public sealed partial class ArchiveInfantryView : UserControl
     {
         var sel = string.IsNullOrWhiteSpace(_draft.Sight);
         return BuildSightCard(
-            OfflineCompanyStateService.LoadImage(w.ImageUrl),
+            OfflineCompanyStateService.LoadSkinIconByRel("ui/textures/metadata/weaponsets/factorynew"),
             "默认原厂瞄具",
             "跟随武器默认",
+            LoadReticleThumb("default_ironsight"),
             sel,
             () =>
             {
@@ -544,12 +545,11 @@ public sealed partial class ArchiveInfantryView : UserControl
 
     private Border BuildSightChoiceTile(WeaponSightChoice choice, OfflineWeaponInfo w)
     {
-        var img = choice.IsPainted
-            ? OfflineCompanyStateService.LoadSkinIcon(choice.IconSkinKey, null)
-            : OfflineCompanyStateService.LoadImage(w.ImageUrl);
-        img ??= OfflineCompanyStateService.LoadSkinIcon("default", null);
+        var paintIcon = OfflineCompanyStateService.LoadSkinIconByRel(choice.IconSkinRel);
+        paintIcon ??= OfflineCompanyStateService.LoadSkinIconByRel("ui/textures/metadata/weaponsets/factorynew");
         var sel = string.Equals(_draft.Sight, choice.Rel, StringComparison.OrdinalIgnoreCase);
-        return BuildSightCard(img, choice.Name, choice.Subtitle, sel, () =>
+        return BuildSightCard(paintIcon, choice.Name, choice.Subtitle,
+            LoadReticleThumbByPath(choice.ReticleSvgPath), sel, () =>
         {
             if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0")))
                 _draft.Weapons["0"] = w.Name;
@@ -559,17 +559,27 @@ public sealed partial class ArchiveInfantryView : UserControl
         }, $"{choice.Tooltip}\n资产：{choice.Rel}");
     }
 
+    private static System.Windows.Media.ImageSource? LoadReticleThumb(string relKey)
+    {
+        var path = WeaponSightCatalogService.ResolveReticleSvgForRel(relKey, mechanical: true);
+        return LoadReticleThumbByPath(path);
+    }
+
+    private static System.Windows.Media.ImageSource? LoadReticleThumbByPath(string path) =>
+        string.IsNullOrWhiteSpace(path) ? null : SvgIconService.Load(path, "#FFFFFF");
+
     private static Border BuildSightCard(
-        System.Windows.Media.ImageSource? imageSource, string title, string subtitle,
+        System.Windows.Media.ImageSource? paintIcon, string title, string subtitle,
+        System.Windows.Media.ImageSource? reticleIcon,
         bool selected, Action onClick, string tooltip)
     {
         var border = new Border
         {
-            Width = 196,
-            Height = 60,
+            Width = 232,
+            Height = 62,
             CornerRadius = new CornerRadius(7),
             Margin = new Thickness(0, 0, 8, 8),
-            Padding = new Thickness(7, 5, 7, 5),
+            Padding = new Thickness(8, 5, 8, 5),
             Cursor = Cursors.Hand,
             ToolTip = tooltip,
         };
@@ -578,23 +588,25 @@ public sealed partial class ArchiveInfantryView : UserControl
         border.BorderThickness = new Thickness(selected ? 1.4 : 1);
 
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(46) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
 
+        // 左：涂装徽章
         var iconBox = new Border
         {
-            Width = 52,
-            Height = 38,
-            CornerRadius = new CornerRadius(4),
-            HorizontalAlignment = HorizontalAlignment.Center,
+            Width = 42,
+            Height = 42,
+            CornerRadius = new CornerRadius(5),
+            HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
             ClipToBounds = true,
         };
-        if (imageSource is not null)
+        if (paintIcon is not null)
         {
             iconBox.Child = new Image
             {
-                Source = imageSource,
+                Source = paintIcon,
                 Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -603,12 +615,13 @@ public sealed partial class ArchiveInfantryView : UserControl
         Grid.SetColumn(iconBox, 0);
         grid.Children.Add(iconBox);
 
+        // 中：准星/瞄具名称 + 涂装说明
         var textStack = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(6, 0, 0, 0),
+            Margin = new Thickness(2, 0, 4, 0),
         };
-        var t = ArchiveUi.Text(title, 11.5, selected ? "Accent" : "TextPrimary", bold: selected);
+        var t = ArchiveUi.Text(title, 12, selected ? "Accent" : "TextPrimary", bold: selected);
         t.TextTrimming = TextTrimming.CharacterEllipsis;
         textStack.Children.Add(t);
         var st = ArchiveUi.Text(subtitle, 10, "TextSecondary", margin: new Thickness(0, 3, 0, 0));
@@ -616,6 +629,31 @@ public sealed partial class ArchiveInfantryView : UserControl
         textStack.Children.Add(st);
         Grid.SetColumn(textStack, 1);
         grid.Children.Add(textStack);
+
+        // 右：黑白瞄具轮廓缩略图（白线条 + 深底，和游戏内一致）
+        var reticleBox = new Border
+        {
+            Width = 40,
+            Height = 40,
+            CornerRadius = new CornerRadius(6),
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1C, 0x20, 0x27)),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (reticleIcon is not null)
+        {
+            reticleBox.Child = new Image
+            {
+                Source = reticleIcon,
+                Stretch = Stretch.Uniform,
+                Width = 32,
+                Height = 32,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+        }
+        Grid.SetColumn(reticleBox, 2);
+        grid.Children.Add(reticleBox);
 
         border.Child = grid;
         border.MouseLeftButtonUp += (_, _) => onClick();

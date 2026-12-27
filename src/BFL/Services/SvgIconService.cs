@@ -31,15 +31,16 @@ public static class SvgIconService
             ? $"#{c.R:X2}{c.G:X2}{c.B:X2}"
             : "#1D2430";
 
-    public static ImageSource? Load(string path)
+    public static ImageSource? Load(string path, string? colorHex = null)
     {
-        var key = path + "|" + CurrentForegroundHex;
+        var hex = string.IsNullOrWhiteSpace(colorHex) ? CurrentForegroundHex : colorHex;
+        var key = path + "|" + hex;
         lock (Sync)
         {
             if (Cache.TryGetValue(key, out var hit)) return hit;
             try
             {
-                var image = Build(path);
+                var image = Build(path, hex);
                 if (image is not null) Cache[key] = image;
                 return image;
             }
@@ -51,7 +52,7 @@ public static class SvgIconService
         }
     }
 
-    private static ImageSource? Build(string path)
+    private static ImageSource? Build(string path, string foregroundHex)
     {
         var text = File.ReadAllText(path);
         var vbMatch = ViewBoxRegex.Match(text);
@@ -64,7 +65,7 @@ public static class SvgIconService
         }
         if (vw <= 0 || vh <= 0) return null;
 
-        var foreground = (Color)ColorConverter.ConvertFromString(CurrentForegroundHex);
+        var foreground = (Color)ColorConverter.ConvertFromString(foregroundHex);
         var brush = new SolidColorBrush(foreground);
         brush.Freeze();
 

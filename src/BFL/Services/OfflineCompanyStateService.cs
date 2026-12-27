@@ -318,6 +318,16 @@ public static class OfflineCompanyStateService
         return path is null ? null : LoadFile(path);
     }
 
+    /// <summary>按相对于 SkinIcons 的路径（不含扩展名）直接读取涂装图标，不走 skinSets 别名映射。</summary>
+    public static ImageSource? LoadSkinIconByRel(string? relPath)
+    {
+        if (string.IsNullOrWhiteSpace(relPath)) return null;
+        var root = SkinIconDirectory;
+        var full = Path.GetFullPath(Path.Combine(root, relPath.Replace('/', Path.DirectorySeparatorChar) + ".png"));
+        if (!full.StartsWith(Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase)) return null;
+        return File.Exists(full) ? LoadFile(full) : null;
+    }
+
     private static ImageSource? LoadFile(string path)
     {
         lock (Sync)

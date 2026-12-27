@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using BFL.Models;
 
 namespace BFL.Services;
@@ -12,15 +13,17 @@ public sealed record WeaponSightChoice(
     string Subtitle,
     string FullLabel,
     string Tooltip,
-    string IconSkinKey,
+    string IconSkinRel,
+    string ReticleSvgPath,
     bool IsPainted,
     bool IsMechanical);
 
 /// <summary>
 /// 游戏内同款「瞄具 / 准星」目录：
 /// 1) 原厂瞄具（w.Sights，写入 loadouts.json 时用默认瞄具表的 GUID value）；
-/// 2) 涂装瞄具（skinOptics 中的光学镜变体，写入 skinOptics 对应解锁资产）；
-/// 3) 机械准星涂装（skins[skin].frontsight 与 skinOptics 中的 rear/frontsight 变体——游戏里同样存在 sights 槽，如李恩菲尔德 FrontSight_Figurehead）。
+/// 2) 涂装瞄具（skinOptics 中的光学镜变体）；
+/// 3) 机械准星/照门涂装（skins[skin].frontsight 与 skinOptics 中的 rear/frontsight 变体——游戏同样存在 sights 槽）。
+/// 卡片展示：左涂装徽章 + 中间名称 + 右侧官方黑白瞄具轮廓缩略图。
 /// 只收录 2.2 写回器确认能解析出 value 的条目，保证点选后保存不会静默跳过。
 /// </summary>
 public static class WeaponSightCatalogService
@@ -29,7 +32,8 @@ public static class WeaponSightCatalogService
     private static Dictionary<string, List<(string SkinKey, string Rel)>>? _paintedOptics;
     private static Dictionary<string, List<(string SkinKey, string Rel)>>? _frontSightSkins;
     private static readonly ConcurrentDictionary<string, IReadOnlyList<WeaponSightChoice>> Cache = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly ConcurrentDictionary<string, string> IconSkinKeyCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, string> IconSkinRelCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, string> ReticlePathCache = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] FamilyTokens =
     [
@@ -91,10 +95,11 @@ public static class WeaponSightCatalogService
             result.Add(new WeaponSightChoice(
                 s.Rel,
                 string.IsNullOrWhiteSpace(s.Name) ? s.Label : s.Name,
-                string.IsNullOrWhiteSpace(s.Zoom) ? "原厂倍镜" : s.Zoom,
+                string.IsNullOrWhiteSpace(s.Zoom) ? "原厂瞄具" : s.Zoom,
                 string.IsNullOrWhiteSpace(s.Label) ? s.Name : s.Label,
                 string.IsNullOrWhiteSpace(s.Desc) ? s.Label : $"{s.Label} · {s.Desc}",
-                "default",
+                ResolveIconSkinRel("default"),
+                ResolveReticleSvgFromUrl(s.ReticleUrl),
                 IsPainted: false,
                 IsMechanical: IsMechanicalRel(s.Rel)));
         }
@@ -102,7 +107,6 @@ public static class WeaponSightCatalogService
         var catKey = ResolveCatalogKey(w);
         if (catKey is not null && _paintedOptics is not null && _frontSightSkins is not null)
         {
-            // 先涂装光学瞄具，再机械准星涂装；各组内按涂装名排序，和游戏里按套装排布一致。
             var paintedList = new List<WeaponSightChoice>();
             var mechList = new List<WeaponSightChoice>();
 
@@ -121,7 +125,8 @@ public static class WeaponSightCatalogService
                         subtitle,
                         $"{name}（{skinLabel}涂装）",
                         $"{name} · {skinLabel}涂装 {zoom}".TrimEnd() + (string.IsNullOrWhiteSpace(desc) ? "" : $"\n{desc}"),
-                        ResolveIconSkinKey(skinKey),
+                        ResolveIconSkinRel(skinKey),
+                        ResolveReticleSvgForRel(rel, mechanical: false),
                         IsPainted: true,
                         IsMechanical: false));
                     seen.Add(rel);
@@ -148,14 +153,19 @@ public static class WeaponSightCatalogService
                     $"{skinLabel}涂装",
                     $"{name}（{skinLabel}涂装）",
                     $"{skinLabel}涂装的{(isRear ? "机械照门" : "机械准星")}外观（与倍镜一样写入游戏 sights 槽）",
-                    ResolveIconSkinKey(skinKey),
+                    ResolveIconSkinRel(skinKey),
+                    ResolveReticleSvgForRel(rel, mechanical: true),
                     IsPainted: true,
                     IsMechanical: true));
                 seen.Add(rel);
             }
 
-            result.AddRange(paintedList.OrderBy(c => c.Subtitle, StringComparer.CurrentCulture));
-            result.AddRange(mechList.OrderBy(c => c.Subtitle, StringComparer.CurrentCulture));
+            result.AddRange(paintedList
+                .OrderBy(c => c.Name, StringComparer.CurrentCulture)
+                .ThenBy(c => c.Subtitle, StringComparer.CurrentCulture));
+            result.AddRange(mechList
+                .OrderBy(c => c.Name, StringComparer.CurrentCulture)
+                .ThenBy(c => c.Subtitle, StringComparer.CurrentCulture));
         }
 
         return result;
@@ -166,7 +176,7 @@ public static class WeaponSightCatalogService
         var hit = w.Skins.FirstOrDefault(s => string.Equals(s.Key, skinKey, StringComparison.OrdinalIgnoreCase));
         if (hit is not null && !string.IsNullOrWhiteSpace(hit.Label)) return hit.Label;
 
-        var cut = System.Text.RegularExpressions.Regex.Replace(skinKey, @"_tier\d+$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var cut = Regex.Replace(skinKey, @"_tier\d+$", "", RegexOptions.IgnoreCase);
         if (!cut.Equals(skinKey, StringComparison.OrdinalIgnoreCase))
         {
             hit = w.Skins.FirstOrDefault(s => string.Equals(s.Key, cut, StringComparison.OrdinalIgnoreCase));
@@ -201,6 +211,7 @@ public static class WeaponSightCatalogService
         if (fn.Contains("aa")) return ("防空瞄具", "1.25 倍镜", "");
         if (fn.Contains("aperture") || fn.Contains("diopter")) return ("孔径式瞄具", "2 倍镜", "");
         if (fn.Contains("infrared") || fn.Contains("m3carbine_sight")) return ("红外瞄准镜", "3 倍镜", "");
+        if (fn.Contains("scope")) return ("瞄准镜", "", "");
         return ("光学瞄具", "", "");
     }
 
@@ -211,6 +222,53 @@ public static class WeaponSightCatalogService
             || fn.Contains("frontsight", StringComparison.OrdinalIgnoreCase)
             || fn.Contains("ironsight", StringComparison.OrdinalIgnoreCase)
             || fn.Contains("buckhorn", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>解析瞄具对应的官方黑白轮廓图（assets/ui/images/metadata/reticles/reticle_*.svg）。</summary>
+    public static string ResolveReticleSvgForRel(string rel, bool mechanical)
+    {
+        return ReticlePathCache.GetOrAdd(rel + (mechanical ? "|m" : "|o"), _ =>
+        {
+            var fn = rel.Replace('\\', '/').Split('/')[^1].ToLowerInvariant();
+            string file;
+            if (fn.Contains("infrared") || fn.Contains("m3carbine_sight")) file = "reticle_unertl8x.svg";
+            else if (fn.Contains("nydar")) file = "reticle_nydar.svg";
+            else if (fn.Contains("reflex") || fn.Contains("relflex") || fn.Contains("reflector")) file = "reticle_reflector.svg";
+            else if (fn.Contains("buckhorn")) file = "reticle_buckhorn.svg";
+            else if (fn.Contains("diopter") || fn.Contains("aperture")) file = "reticle_diopteraperture.svg";
+            else if (fn.Contains("lattey") || fn.Contains("lense") || fn.Contains("lens")) file = "reticle_lattey.svg";
+            else if (Regex.IsMatch(fn, @"(^|_)aa(_|sight|$)") || fn.Contains("aasight") || fn.Contains("aa_sight") || fn.Contains("extrasight"))
+                file = "reticle_aa.svg";
+            else if (fn.Contains("rib") && !fn.Contains("tribe")) file = "reticle_rib.svg";
+            else if (fn.Contains("unertl")) file = "reticle_unertl8x.svg";
+            else if (fn.Contains("no32")) file = "reticle_no32.svg";
+            else if (fn.Contains("zf41")) file = "reticle_no32.svg";
+            else if (fn.Contains("longscope") || fn.Contains("longrange") || fn.Contains("zf39")) file = "reticle_m84-09.svg";
+            else if (fn.Contains("m84")) file = "reticle_m84-10.svg";
+            else if (fn.Contains("zfg42")) file = "reticle_zf4.svg";
+            else if (fn.Contains("mediumscope") || fn.Contains("mediumsight") || fn.Contains("zf4") || fn.Contains("_pu_")
+                     || fn.Contains("scope_3x") || fn.Contains("telescope") || fn.Contains("k31_43_sights") || fn.Contains("scope"))
+                file = "reticle_zf4.svg";
+            else if (fn.Contains("rearsight") || fn.Contains("frontsight") || fn.Contains("ironsight") || mechanical)
+                file = "reticle_ironsight.svg";
+            else
+                file = "reticle_zf4.svg";
+
+            return FindReticleFile(file) ?? FindReticleFile("reticle_ironsight.svg") ?? "";
+        });
+    }
+
+    private static string ResolveReticleSvgFromUrl(string? reticleUrl)
+    {
+        var resolved = OfflineCompanyStateService.ResolveAssetPath(reticleUrl);
+        if (!string.IsNullOrWhiteSpace(resolved)) return resolved;
+        return FindReticleFile("reticle_ironsight.svg") ?? "";
+    }
+
+    private static string? FindReticleFile(string fileName)
+    {
+        var p = Path.Combine(OfflineCompanyPaths.RootDir, "assets", "ui", "images", "metadata", "reticles", fileName);
+        return File.Exists(p) ? p : null;
     }
 
     private static string WeaponFolder(OfflineWeaponInfo w)
@@ -229,16 +287,40 @@ public static class WeaponSightCatalogService
         return _paintedOptics.ContainsKey(lastTwo) ? lastTwo : null;
     }
 
-    private static string ResolveIconSkinKey(string skinKey)
+    /// <summary>
+    /// 左侧涂装徽章：严格按涂装自身 key 的 WeaponSets 资源找，避免 official_db 把 commando 错指到 DICE(InActive) 等。
+    /// 找不到自身图标时回退到标准涂装底图 default，不借用其它涂装的徽章。
+    /// </summary>
+    private static string ResolveIconSkinRel(string skinKey)
     {
-        return IconSkinKeyCache.GetOrAdd(skinKey, key =>
+        return IconSkinRelCache.GetOrAdd(skinKey, key =>
         {
-            if (OfflineCompanyStateService.LoadSkinIcon(key, null) is not null) return key;
-            var cut = System.Text.RegularExpressions.Regex.Replace(key, @"_tier\d+$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (!cut.Equals(key, StringComparison.OrdinalIgnoreCase) &&
-                OfflineCompanyStateService.LoadSkinIcon(cut, null) is not null)
-                return cut;
-            return "default";
+            var k = key.Trim().ToLowerInvariant();
+            var candidates = new List<string>
+            {
+                $"ui/textures/metadata/weaponsets/{k}",
+                $"ui/textures/metadata/weaponsets/pacific/{k}",
+                $"ui/textures/metadata/weaponsets/4.0/{k}",
+                $"ui/textures/metadata/weaponsets/3.1/{k}",
+                $"ui/textures/metadata/weaponsets/{k}_set",
+            };
+            switch (k)
+            {
+                case "nightoperation": candidates.Insert(0, "ui/textures/metadata/weaponsets/nightops"); break;
+                case "twotonebluing": candidates.Insert(0, "ui/textures/metadata/weaponsets/twotonedblue"); break;
+                case "christmas": candidates.Insert(0, "ui/textures/metadata/weaponsets/pacific/christmastannenbaum"); break;
+                case "camo13": candidates.Insert(0, "ui/textures/metadata/weaponsets/pacific/halloween_weapon"); break;
+                case "halloween": candidates.Insert(0, "ui/textures/metadata/weaponsets/pacific/hunter"); break;
+                case "jungle02": candidates.Insert(0, "ui/textures/metadata/weaponsets/pacific/jungle_02"); break;
+                case "tier0":
+                case "nomuzzle": candidates.Insert(0, "ui/textures/metadata/weaponsets/factorynew"); break;
+            }
+
+            foreach (var rel in candidates)
+            {
+                if (OfflineCompanyStateService.LoadSkinIconByRel(rel) is not null) return rel;
+            }
+            return "ui/textures/metadata/weaponsets/factorynew";
         });
     }
 
