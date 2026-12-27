@@ -10,8 +10,8 @@ using BFL.Services;
 namespace BFL.Views;
 
 /// <summary>
-/// 战地 5「载具档案」：原生复刻离线连队工作台的载具互斥配件 / 弹种 / 专长 / 涂装与出击。
-/// 保存写 preset.txt 的 VP 行；出击另写 veh_deploy.txt（保留 pf_tank_ 外观涂装行不外发）。
+/// 战地 5「载具档案」：浏览与编辑载具外观（涂装 / 车体装饰 / 炮塔装饰）与本地专长参考。
+/// 保存直接写游戏配装存档 loadouts.json 的载具外观（游戏运行中拒绝写、写前自动备份）；专长暂不写入游戏。
 /// </summary>
 public sealed partial class ArchiveVehicleView : UserControl
 {
@@ -33,7 +33,8 @@ public sealed partial class ArchiveVehicleView : UserControl
     private string? _skin;
     private bool _initialized;
     private string _vpSnapshot = "";
-    private string _presetSnapshot = "";
+    private long _loadoutsWriteTicks;
+    private string? _preferredVehicleKey;
     private GameVehicleOverlayInfo? _gameOverlay;
     private string _lastConflictSignature = "";
     private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
@@ -61,15 +62,6 @@ public sealed partial class ArchiveVehicleView : UserControl
         SelectVehicle(_vehId);
     }
 
-    private static string ReadVehicleSnapshot(string dataDir, string player, string vehId)
-    {
-        if (string.IsNullOrWhiteSpace(dataDir) || string.IsNullOrWhiteSpace(player) || string.IsNullOrWhiteSpace(vehId))
-            return "";
-        var (_, vehicles) = LoadoutPresetService.Read(dataDir);
-        var toks = vehicles.GetValueOrDefault(player)?.GetValueOrDefault(vehId);
-        return toks is null ? "" : string.Join(",", toks);
-    }
-
     private void ReloadPresets()
     {
         var (_, vehicles) = LoadoutPresetService.Read(_dataDir);
@@ -77,66 +69,77 @@ public sealed partial class ArchiveVehicleView : UserControl
     }
 
     /// <summary>
-    /// 2.1：把游戏内保存的载具外观（loadouts.json）覆盖到 preset 令牌上：
-    /// 涂装 / 车体装饰 / 炮塔装饰以游戏为准，其余战斗槽位保留本地预设。
+    /// 外观始终以游戏配装存档 loadouts.json 为准；本地旧 VP 预设只提供专长树的战斗槽位参考，不再参与涂装显示。
     /// </summary>
     private List<string> GetDisplayTokens(string vid, OfflineVehicleInfo? v = null, GameVehicleOverlayInfo? overlay = null)
     {
         var tokens = _vehiclePresets.TryGetValue(vid, out var t) ? new List<string>(t) : [];
         v ??= _state?.Vehicles.FirstOrDefault(x => x.Id == vid);
         if (v is null) return tokens;
-        overlay ??= GameLoadoutService.GetVehicleOverlay(v);
-        if (overlay is not { HasRecord: true }) return tokens;
 
         var strip = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var x in v.Skins) strip.Add(x.Token);
         foreach (var x in v.ChassisDressings) strip.Add(x.Token);
         foreach (var x in v.TurretDressings) strip.Add(x.Token);
         tokens.RemoveAll(x => strip.Contains(x));
-        foreach (var tok in overlay.Tokens)
-            if (!tokens.Contains(tok, StringComparer.OrdinalIgnoreCase)) tokens.Add(tok);
+
+        if (overlay is { HasRecord: true })
+        {
+            foreach (var tok in overlay.Tokens)
+                if (!tokens.Contains(tok, StringComparer.OrdinalIgnoreCase)) tokens.Add(tok);
+        }
         return tokens;
     }
 
-    private bool IsDirty => !string.Equals(string.Join(",", BuildTokens()), _vpSnapshot, StringComparison.Ordinal);
+    private string AppearanceSnapshot() => $"{_skin}|{_chassisDressing}|{_turretDressing}";
 
-    private bool ConfirmVehicleConflict()
+    private bool IsDirty => !string.Equals(AppearanceSnapshot(), _vpSnapshot, StringComparison.OrdinalIgnoreCase);
+
+    private static string? DefaultSkinToken(OfflineVehicleInfo v) =>
+        v.Skins.FirstOrDefault(x => GameLoadoutWriter.IsDefaultVehicleSkin(v.Id, x.Token))?.Token;
+
+    private void ApplySavedAppearanceTokens(OfflineVehicleInfo v, List<string>? overlayTokens)
     {
-        var disk = ReadVehicleSnapshot(_dataDir, _playerName, _vehId);
-        if (string.Equals(disk, _presetSnapshot, StringComparison.Ordinal)) return true;
-        var adopt = MessageBox.Show(
-            "preset.txt 中该载具配置已被外部修改。\n\n是 = 采用外部最新配置；\n否 = 用 BFL 当前草稿覆盖并保存。",
-            "载具配置冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (adopt != MessageBoxResult.Yes) return true;
-        ReloadPresets();
-        SelectVehicle(_vehId);
-        _lastConflictSignature = "";
-        return false;
+        var set = new HashSet<string>((overlayTokens ?? new List<string>()).Select(x => x.ToLowerInvariant()),
+            StringComparer.OrdinalIgnoreCase);
+        _skin = v.Skins.FirstOrDefault(x => set.Contains(x.Token.ToLowerInvariant()))?.Token ?? DefaultSkinToken(v);
+        _chassisDressing = v.ChassisDressings.FirstOrDefault(x => set.Contains(x.Token.ToLowerInvariant()))?.Token
+                           ?? v.ChassisDressings.FirstOrDefault(x => x.IsDefault)?.Token;
+        _turretDressing = v.TurretDressings.FirstOrDefault(x => set.Contains(x.Token.ToLowerInvariant()))?.Token
+                          ?? v.TurretDressings.FirstOrDefault(x => x.IsDefault)?.Token;
+        _vpSnapshot = AppearanceSnapshot();
     }
 
     private void CheckExternalChange()
     {
-        if (!_initialized || _state is null || string.IsNullOrWhiteSpace(_dataDir)) return;
-        var disk = ReadVehicleSnapshot(_dataDir, _playerName, _vehId);
-        if (string.Equals(disk, _presetSnapshot, StringComparison.Ordinal)) return;
+        if (!_initialized || _state is null) return;
+        var ticks = GameLoadoutService.GetLoadoutsLastWriteTicks();
+        if (ticks == _loadoutsWriteTicks) return;
+        _loadoutsWriteTicks = ticks;
         if (!IsDirty)
         {
-            ReloadPresets();
-            SelectVehicle(_vehId);
-            _lastConflictSignature = "";
+            ReloadCurrentVehicleAppearance();
             return;
         }
-        if (disk == _lastConflictSignature) return;
-        _lastConflictSignature = disk;
+        var sig = ticks.ToString();
+        if (sig == _lastConflictSignature) return;
+        _lastConflictSignature = sig;
         var adopt = MessageBox.Show(
-            "检测到 preset.txt 中该载具配置被外部修改，而 BFL 中也有未保存的改动。\n\n"
-            + "是 = 采用外部最新配置；\n否 = 保留 BFL 草稿。",
-            "载具配置冲突", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (adopt == MessageBoxResult.Yes)
-        {
-            ReloadPresets();
-            SelectVehicle(_vehId);
-        }
+            "游戏配装存档 loadouts.json 已被外部修改（可能是游戏内保存），而 BFL 中也有未保存的外观改动。\n\n"
+            + "是 = 采用存档最新外观；\n否 = 保留 BFL 当前草稿。",
+            "载具外观外部变更", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (adopt == MessageBoxResult.Yes) ReloadCurrentVehicleAppearance();
+    }
+
+    private void ReloadCurrentVehicleAppearance()
+    {
+        var v = CurrentVehicle;
+        if (v is null) return;
+        _preferredVehicleKey = GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, CurrentVariant?.Asset) ?? _preferredVehicleKey;
+        _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
+        ApplySavedAppearanceTokens(v, _gameOverlay?.Tokens);
+        _loadoutsWriteTicks = GameLoadoutService.GetLoadoutsLastWriteTicks();
+        RenderAll();
     }
 
     private OfflineVehicleInfo? CurrentVehicle =>
@@ -164,7 +167,7 @@ public sealed partial class ArchiveVehicleView : UserControl
         if (!_initialized || _state is null) return;
         Root.Children.Clear();
         ArchiveUi.AddTitleTip(Root, "载具修改",
-            "当前玩家 " + _playerName + " · 保存写 preset.txt 的 VP 行，出击写 veh_deploy.txt"
+            "当前玩家 " + _playerName + " · 保存写入游戏配装存档（需先关闭游戏，写前自动备份）"
             + (_gameOverlay is { HasRecord: true } ? " · 已载入游戏内配装（loadouts.json）" : "")
             + (OfflineCompanyStateService.LastLoadDegraded ? " · 当前为缓存浏览：" + OfflineCompanyStateService.LastLoadNote : ""));
         RenderActionBar();
@@ -269,31 +272,19 @@ public sealed partial class ArchiveVehicleView : UserControl
         if (!string.Equals(_vehId, vid, StringComparison.Ordinal)) _vehSpecExpanded = false;
         _vehId = vid;
         var v = CurrentVehicle;
-        _gameOverlay = v is null ? null : GameLoadoutService.GetVehicleOverlay(v);
-        _presetSnapshot = ReadVehicleSnapshot(_dataDir, _playerName, vid);
-        if (v is null) { _vpSnapshot = ""; RenderAll(); return; }
+        _loadoutsWriteTicks = GameLoadoutService.GetLoadoutsLastWriteTicks();
+        if (v is null) { _gameOverlay = null; _vpSnapshot = ""; RenderAll(); return; }
+
+        // 子型号优先保留当前选择（同车变体间切换时不重置），否则取第一个。
+        var vrSel = v.Variants.FirstOrDefault(x => x.Id == _variantId) ?? v.Variants.FirstOrDefault();
+        _variantId = vrSel?.Id ?? "";
+        _preferredVehicleKey = GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, vrSel?.Asset);
+        _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
+
         var saved = GetDisplayTokens(vid, v, _gameOverlay);
         var savedLower = new HashSet<string>(saved.Select(x => x.ToLowerInvariant()), StringComparer.OrdinalIgnoreCase);
-
-        var bestVar = v.Variants.FirstOrDefault();
-        if (v.Variants.Count > 1 && saved.Count > 0)
-        {
-            var bestHits = -1;
-            foreach (var vr in v.Variants)
-            {
-                var hits = vr.Slots.Count(sl => MatchItemInSlot(sl, savedLower) is not null);
-                if (hits > bestHits) { bestHits = hits; bestVar = vr; }
-            }
-        }
-        _variantId = bestVar?.Id ?? "";
-        InitVariantFromSaved(bestVar, savedLower);
-
-        _chassisDressing = v.ChassisDressings.FirstOrDefault(x => savedLower.Contains(x.Token.ToLowerInvariant()))?.Token
-                           ?? v.ChassisDressings.FirstOrDefault(x => x.IsDefault)?.Token;
-        _turretDressing = v.TurretDressings.FirstOrDefault(x => savedLower.Contains(x.Token.ToLowerInvariant()))?.Token
-                          ?? v.TurretDressings.FirstOrDefault(x => x.IsDefault)?.Token;
-        _skin = v.Skins.FirstOrDefault(x => savedLower.Contains(x.Token.ToLowerInvariant()))?.Token;
-        _vpSnapshot = string.Join(",", BuildTokens());
+        InitVariantFromSaved(vrSel, savedLower);
+        ApplySavedAppearanceTokens(v, _gameOverlay?.Tokens);
         RenderAll();
     }
 
@@ -393,6 +384,8 @@ public sealed partial class ArchiveVehicleView : UserControl
                 varRow.Children.Add(LoadoutUi.Seg(vr.Label, vr.Id == _variantId, () =>
                 {
                     _variantId = vr.Id;
+                    _preferredVehicleKey = GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, vr.Asset);
+                    _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
                     InitVariantFromSaved(vr, new HashSet<string>(
                         (_vehiclePresets.GetValueOrDefault(v.Id) ?? []).Select(x => x.ToLowerInvariant()),
                         StringComparer.OrdinalIgnoreCase));
@@ -558,7 +551,9 @@ public sealed partial class ArchiveVehicleView : UserControl
     {
         BuildDressingRow(stack, "车体装饰", v.ChassisDressings, _chassisDressing, t => _chassisDressing = t);
         BuildDressingRow(stack, "炮塔装饰", v.TurretDressings, _turretDressing, t => _turretDressing = t);
-        BuildDressingRow(stack, "载具涂装", v.Skins, _skin, t => _skin = t);
+        // 过滤掉目录里混入的其它车型占位皮肤（如 Puma/灰狗里的 LVT 五项占位），只展示本车真实涂装。
+        var realSkins = v.Skins.Where(x => !GameLoadoutWriter.IsVehicleSkinUnsupported(v.Id, x.Token)).ToList();
+        BuildDressingRow(stack, "载具涂装", realSkins, _skin, t => _skin = t);
     }
 
     private void BuildDressingRow(StackPanel stack, string title, List<OfflineVehicleDressing> items,
@@ -606,17 +601,38 @@ public sealed partial class ArchiveVehicleView : UserControl
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         btns.Children.Add(LoadoutUi.ActionButton("保存", true, () =>
         {
-            if (string.IsNullOrWhiteSpace(_vehId)) return;
-            if (string.IsNullOrWhiteSpace(_dataDir))
+            var v = CurrentVehicle;
+            if (string.IsNullOrWhiteSpace(_vehId) || v is null) return;
+
+            var skinLabel = v.Skins.FirstOrDefault(x => string.Equals(x.Token, _skin, StringComparison.OrdinalIgnoreCase))?.Label;
+            var chLabel = v.ChassisDressings.FirstOrDefault(x => string.Equals(x.Token, _chassisDressing, StringComparison.OrdinalIgnoreCase))?.Label;
+            var tuLabel = v.TurretDressings.FirstOrDefault(x => string.Equals(x.Token, _turretDressing, StringComparison.OrdinalIgnoreCase))?.Label;
+
+            var gameWrite = GameLoadoutWriter.WriteVehicleAppearance(
+                v.Id, CurrentVariant?.Asset, v.Faction,
+                _skin, _chassisDressing, _turretDressing,
+                v.Label, skinLabel, chLabel, tuLabel);
+
+            _loadoutsWriteTicks = GameLoadoutService.GetLoadoutsLastWriteTicks();
+            string message;
+            if (gameWrite.Written)
             {
-                MessageBox.Show("未找到游戏插件数据目录，当前只能浏览档案，无法保存。\n请确认游戏目录与 Tonga-Loadout 插件已部署。",
-                    "无法保存", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                _preferredVehicleKey = gameWrite.VehicleEntryKey ?? _preferredVehicleKey;
+                _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
+                ApplySavedAppearanceTokens(v, _gameOverlay?.Tokens);
+                _vpSnapshot = AppearanceSnapshot();
+                message = $"游戏配装存档已写入：{v.Label}（{string.Join("、", gameWrite.Applied)}）。";
+                if (gameWrite.SkippedReasons.Count > 0)
+                    message += "\n\n以下项目未写入：\n" + string.Join("\n", gameWrite.SkippedReasons);
+                message += "\n\n下次启动游戏进对局部署该车即可看到新外观。";
             }
-            if (!ConfirmVehicleConflict()) return;
-            LoadoutPresetService.SaveVehicle(_dataDir, _playerName, _vehId, BuildTokens());
-            ReloadPresets();
-            SelectVehicle(_vehId);
+            else
+            {
+                message = "游戏配装存档未写入：\n" + string.Join("\n", gameWrite.SkippedReasons);
+            }
+            RenderAll();
+            MessageBox.Show(message, gameWrite.Written ? "保存成功" : "未写入存档",
+                MessageBoxButton.OK, gameWrite.Written ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }));
         Grid.SetColumn(btns, 1);
         grid.Children.Add(btns);

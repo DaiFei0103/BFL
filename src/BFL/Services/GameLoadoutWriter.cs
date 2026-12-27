@@ -15,6 +15,7 @@ public sealed class GameLoadoutWriteResult
     public List<string> Applied { get; set; } = [];
     public List<string> SkippedReasons { get; set; } = [];
     public string? BackupPath { get; set; }
+    public string? VehicleEntryKey { get; set; }
 }
 
 /// <summary>
@@ -348,6 +349,429 @@ public static class GameLoadoutWriter
         {
             result.Written = false;
             result.SkippedReasons.Add("写入游戏配装存档时出错（原插件预设不受影响）：" + ex.Message);
+            return result;
+        }
+    }
+
+    // ---------------- 载具涂装 / 装饰写回（vehicle_appearance_catalog.json） ----------------
+
+    private sealed class VehicleAppearanceItem
+    {
+        public string Kind = "";
+        public string Value = "";
+        public string ValueName = "";
+    }
+
+    private static bool _vehCatalogTried;
+    private static string? _vehCatalogError;
+    private static readonly Dictionary<string, Dictionary<string, string>> _vehVariants = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Dictionary<string, Dictionary<string, VehicleAppearanceItem>>> _vehBuckets = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, (string Value, string ValueName)> _vehTeams = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> _vehKey32ToVehicleId = new(StringComparer.OrdinalIgnoreCase);
+
+    private static void EnsureVehicleCatalogLocked()
+    {
+        if (_vehCatalogTried) return;
+        _vehCatalogTried = true;
+        try
+        {
+            var path = Path.Combine(OfflineCompanyPaths.RootDir, "vehicle_appearance_catalog.json");
+            using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("teams", out var teams) && teams.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var t in teams.EnumerateObject())
+                {
+                    if (t.Value.ValueKind != JsonValueKind.Object) continue;
+                    var v = t.Value.TryGetProperty("value", out var ve) ? ve.GetString() ?? "" : "";
+                    var vn = t.Value.TryGetProperty("valueName", out var vne) ? vne.GetString() ?? "" : "";
+                    if (v.Length > 0) _vehTeams[t.Name] = (v, vn);
+                }
+            }
+            if (root.TryGetProperty("vehicles", out var vehs) && vehs.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var vp in vehs.EnumerateObject())
+                {
+                    var vid = vp.Name;
+                    var vm = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    _vehVariants[vid] = vm;
+                    if (vp.Value.TryGetProperty("variants", out var variants) && variants.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var pr in variants.EnumerateObject())
+                        {
+                            var hx = (pr.Value.GetString() ?? "").Trim();
+                            if (hx.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) hx = hx[2..];
+                            if (hx.Length == 0 || !ulong.TryParse(hx, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var vn)) continue;
+                            vm[pr.Name.ToLowerInvariant()] = hx.ToLowerInvariant();
+                            _vehKey32ToVehicleId[NumKey(vn)] = vid;
+                        }
+                    }
+                    var buckets = new Dictionary<string, Dictionary<string, VehicleAppearanceItem>>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var bname in new[] { "skins", "chassis", "turret" })
+                    {
+                        var bm = new Dictionary<string, VehicleAppearanceItem>(StringComparer.OrdinalIgnoreCase);
+                        if (vp.Value.TryGetProperty(bname, out var bobj) && bobj.ValueKind == JsonValueKind.Object)
+                        {
+                            foreach (var it in bobj.EnumerateObject())
+                            {
+                                if (it.Value.ValueKind != JsonValueKind.Object) continue;
+                                bm[it.Name.ToLowerInvariant()] = new VehicleAppearanceItem
+                                {
+                                    Kind = it.Value.TryGetProperty("kind", out var ke) ? ke.GetString() ?? "" : "",
+                                    Value = it.Value.TryGetProperty("value", out var ve) ? ve.GetString() ?? "" : "",
+                                    ValueName = it.Value.TryGetProperty("valueName", out var vne) ? vne.GetString() ?? "" : "",
+                                };
+                            }
+                        }
+                        buckets[bname] = bm;
+                    }
+                    _vehBuckets[vid] = buckets;
+                }
+            }
+            _vehCatalogError = null;
+        }
+        catch (Exception ex)
+        {
+            _vehCatalogError = ex.Message;
+        }
+    }
+
+    private static string NormalizeVariantShort(string? variantAsset)
+    {
+        var s = (variantAsset ?? "").Replace('\\', '/').TrimEnd('/');
+        if (s.Length == 0) return "";
+        return s[(s.LastIndexOf('/') + 1)..].ToLowerInvariant();
+    }
+
+    /// <summary>读取载具外观对照表用的回读优先键（32 位 hex）；仅用于在多个同族变体条目中优先选中当前子型号。</summary>
+    public static string? GetKnownVehicleEntryKey(string vehicleId, string? variantAssetShort = null)
+    {
+        lock (Sync)
+        {
+            EnsureVehicleCatalogLocked();
+            if (!_vehVariants.TryGetValue(vehicleId, out var vm) || vm.Count == 0) return null;
+            var shortName = NormalizeVariantShort(variantAssetShort);
+            if (shortName.Length > 0 && vm.TryGetValue(shortName, out var hx)
+                && ulong.TryParse(hx, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var n))
+                return NumKey(n);
+            var first = vm.OrderBy(kv => kv.Key, StringComparer.Ordinal).First();
+            return ulong.TryParse(first.Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var fn)
+                ? NumKey(fn) : null;
+        }
+    }
+
+    internal static IReadOnlyDictionary<string, string> GetKnownVehicleKeyToIdMap()
+    {
+        lock (Sync)
+        {
+            EnsureVehicleCatalogLocked();
+            return new Dictionary<string, string>(_vehKey32ToVehicleId, StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>该涂装 token 是否属于目录里混入的占位项（非本车真实涂装，不应展示/写入）。</summary>
+    public static bool IsVehicleSkinUnsupported(string vehicleId, string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return false;
+        lock (Sync)
+        {
+            EnsureVehicleCatalogLocked();
+            return _vehBuckets.TryGetValue(vehicleId, out var b) && b.TryGetValue("skins", out var skins)
+                   && skins.TryGetValue(token, out var it) && it.Kind == "unsupported";
+        }
+    }
+
+    public static bool IsDefaultVehicleSkin(string vehicleId, string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return true;
+        lock (Sync)
+        {
+            EnsureVehicleCatalogLocked();
+            return _vehBuckets.TryGetValue(vehicleId, out var b) && b.TryGetValue("skins", out var skins)
+                   && skins.TryGetValue(token, out var it) && it.Kind == "default";
+        }
+    }
+
+    internal static bool TryMatchVehicleOverlayToken(string vehicleId, int slot, string? value, string? valueName, out string token)
+    {
+        token = "";
+        lock (Sync)
+        {
+            EnsureVehicleCatalogLocked();
+            var bname = slot switch { 0 => "skins", 1 => "chassis", 2 => "turret", _ => "" };
+            if (bname.Length == 0 || !_vehBuckets.TryGetValue(vehicleId, out var b) || !b.TryGetValue(bname, out var bm))
+                return false;
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                foreach (var kv in bm)
+                {
+                    if (kv.Value.Kind is "num" or "guid" && string.Equals(kv.Value.Value, value, StringComparison.OrdinalIgnoreCase))
+                    {
+                        token = kv.Key;
+                        return true;
+                    }
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(valueName))
+            {
+                var vn = valueName.Replace('\\', '/');
+                foreach (var kv in bm)
+                {
+                    if (kv.Value.Kind is "num" or "guid" && string.Equals(kv.Value.ValueName.Replace('\\', '/'), vn, StringComparison.OrdinalIgnoreCase))
+                    {
+                        token = kv.Key;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    private static IEnumerable<string> ReadLearnedVehicleKeys(string vehicleId)
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BFL", "game_loadout_map.json");
+            if (!File.Exists(path)) return [];
+            using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+            if (!doc.RootElement.TryGetProperty("vehicles", out var vehs) || vehs.ValueKind != JsonValueKind.Object) return [];
+            var list = new List<string>();
+            foreach (var prop in vehs.EnumerateObject())
+            {
+                if (prop.Value.ValueKind != JsonValueKind.String) continue;
+                if (!string.Equals(prop.Value.GetString(), vehicleId, StringComparison.OrdinalIgnoreCase)) continue;
+                var k = prop.Name.Replace("-", "").Trim().ToLowerInvariant();
+                if (k.Length == 32) list.Add(k);
+            }
+            return list;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private static bool TryResolveWriteVehicleEntryKey(
+        JsonObject vehiclesObj, string vehicleId, string? variantAssetShort,
+        out string entryKey)
+    {
+        entryKey = "";
+        EnsureVehicleCatalogLocked();
+        var shortName = NormalizeVariantShort(variantAssetShort);
+        if (shortName.Length > 0
+            && _vehVariants.TryGetValue(vehicleId, out var vm)
+            && vm.TryGetValue(shortName, out var hx)
+            && ulong.TryParse(hx, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var n))
+        {
+            entryKey = NumKey(n);
+            return true;
+        }
+        // 当前子型号编号未内置时，只使用该车辆已被学习到的存档键（来自游戏真实保存过的条目）。
+        foreach (var lk in ReadLearnedVehicleKeys(vehicleId).OrderBy(x => x, StringComparer.Ordinal))
+        {
+            if (vehiclesObj.ContainsKey(lk) || lk.Length == 32)
+            {
+                entryKey = lk;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static JsonArray BuildTeamSlotsForNewVehicle(JsonObject vehiclesObj, string faction)
+    {
+        var facTag = faction.ToUpperInvariant() switch
+        {
+            "GER" => "bfteamdata_ger",
+            "US" => "bfteamdata_us",
+            "GBR" => "bfteamdata_uk",
+            "JPN" => "bfteamdata_jpn",
+            _ => "",
+        };
+        if (facTag.Length > 0)
+        {
+            foreach (var prop in vehiclesObj)
+            {
+                if (prop.Value is not JsonObject ve || ve["slots"] is not JsonArray sa) continue;
+                foreach (var node in sa)
+                {
+                    var vn = node?["valueName"]?.GetValue<string>() ?? "";
+                    if (vn.ToLowerInvariant().Contains(facTag, StringComparison.Ordinal))
+                        return (JsonArray)sa.DeepClone();
+                }
+            }
+        }
+        if (_vehTeams.TryGetValue(faction, out var team))
+        {
+            return new JsonArray(new JsonObject
+            {
+                ["slot"] = 0,
+                ["value"] = team.Value,
+                ["valueName"] = team.ValueName,
+            });
+        }
+        return new JsonArray();
+    }
+
+    /// <summary>
+    /// 把载具涂装 / 车体装饰 / 炮塔装饰写回 loadouts.json 的 vehicles 外观。
+    /// 只改对应车辆条目的 appearance 中 slot 0/1/2，保留 talents、slots（阵营）与其它未知字段。
+    /// </summary>
+    public static GameLoadoutWriteResult WriteVehicleAppearance(
+        string vehicleId,
+        string? variantAssetShort,
+        string faction,
+        string? skinToken,
+        string? chassisToken,
+        string? turretToken,
+        string? vehicleLabel = null,
+        string? skinLabel = null,
+        string? chassisLabel = null,
+        string? turretLabel = null,
+        string? loadoutsPathOverride = null)
+    {
+        var result = new GameLoadoutWriteResult();
+        var label = vehicleLabel ?? vehicleId;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(vehicleId))
+            {
+                result.SkippedReasons.Add("未选择载具。");
+                return result;
+            }
+            if (IsGameRunning())
+            {
+                result.SkippedReasons.Add("检测到游戏正在运行。游戏退出时会用内存里的旧配装覆盖存档，请先关闭游戏再点一次保存。");
+                return result;
+            }
+
+            lock (Sync)
+            {
+                EnsureVehicleCatalogLocked();
+                if (_vehBuckets.Count == 0 || _vehCatalogError is not null)
+                {
+                    result.SkippedReasons.Add($"载具外观对照表加载失败：{_vehCatalogError ?? "内容为空"}（请确认 OfflineCompany/vehicle_appearance_catalog.json 存在）。");
+                    return result;
+                }
+
+                var path = string.IsNullOrWhiteSpace(loadoutsPathOverride) ? GameLoadoutService.LoadoutsPath : loadoutsPathOverride;
+                if (!File.Exists(path))
+                {
+                    result.SkippedReasons.Add($"未找到游戏配装存档 loadouts.json（{path}）。请先用游戏客户端正常保存过一次配装。");
+                    return result;
+                }
+                if (JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8)) is not JsonObject root)
+                {
+                    result.SkippedReasons.Add("游戏配装存档 loadouts.json 格式不是有效的 JSON 对象，未写入。");
+                    return result;
+                }
+                if (root["vehicles"] is not JsonObject vehiclesObj)
+                {
+                    vehiclesObj = new JsonObject();
+                    root["vehicles"] = vehiclesObj;
+                }
+
+                if (!TryResolveWriteVehicleEntryKey(vehiclesObj, vehicleId, variantAssetShort, out var entryKey))
+                {
+                    result.SkippedReasons.Add(
+                        $"「{label}」当前子型号在存档里的条目编号尚未确认，本次未写入游戏配装存档。可先在游戏里选中该子型号改一下涂装保存一次（让 BFL 学会编号），或换用其它已支持的子型号。");
+                    return result;
+                }
+
+                // 计算三个槽位的目标值；kind == default 表示省略该槽（游戏使用默认涂装 / 无挂件）。
+                var desired = new Dictionary<int, (string Value, string ValueName)>();
+                var defaultsUsed = new List<string>();
+                string? TryPutSlot(string bucketName, string? tok, int slotNum, string slotLabel, string? humanLabel)
+                {
+                    if (!_vehBuckets.TryGetValue(vehicleId, out var b) || !b.TryGetValue(bucketName, out var bm))
+                        return $"{slotLabel}：对照表缺少该车数据，已跳过。";
+                    if (string.IsNullOrWhiteSpace(tok))
+                    {
+                        defaultsUsed.Add($"{slotLabel}默认");
+                        return null;
+                    }
+                    if (!bm.TryGetValue(tok, out var item))
+                        return $"{slotLabel}「{humanLabel ?? tok}」不在载具外观对照表中，已保留原设置（其它槽位正常写入）。";
+                    if (item.Kind == "default")
+                    {
+                        defaultsUsed.Add($"{slotLabel}默认");
+                        return null;
+                    }
+                    if (item.Kind is "num" or "guid" && item.Value.Length > 0 && item.ValueName.Length > 0)
+                    {
+                        desired[slotNum] = (item.Value, item.ValueName);
+                        return null;
+                    }
+                    return $"{slotLabel}「{humanLabel ?? tok}」是目录占位项，不是该载具的可用外观，已跳过（其它槽位正常写入）。";
+                }
+
+                foreach (var (bn, tok, sn, sl, hl) in new[]
+                {
+                    ("skins", skinToken, 0, "涂装", skinLabel),
+                    ("chassis", chassisToken, 1, "车体装饰", chassisLabel),
+                    ("turret", turretToken, 2, "炮塔装饰", turretLabel),
+                })
+                {
+                    var warn = TryPutSlot(bn, tok, sn, sl, hl);
+                    if (warn is not null) result.SkippedReasons.Add(warn);
+                    else if (desired.ContainsKey(sn)) result.Applied.Add($"{sl}「{hl ?? tok}」");
+                }
+
+                JsonObject vehEntry;
+                if (vehiclesObj[entryKey] is JsonObject existing) vehEntry = existing;
+                else
+                {
+                    vehEntry = new JsonObject();
+                    vehEntry["slots"] = BuildTeamSlotsForNewVehicle(vehiclesObj, faction);
+                    vehiclesObj[entryKey] = vehEntry;
+                }
+
+                JsonArray? oldAppearance = vehEntry["appearance"] as JsonArray;
+                var newAppearance = new JsonArray();
+                foreach (var sn in new[] { 0, 1, 2 })
+                {
+                    if (!desired.TryGetValue(sn, out var d)) continue;
+                    newAppearance.Add(new JsonObject
+                    {
+                        ["slot"] = sn,
+                        ["value"] = d.Value,
+                        ["valueName"] = d.ValueName,
+                    });
+                }
+                if (oldAppearance is not null)
+                {
+                    foreach (var node in oldAppearance)
+                    {
+                        if (node is JsonObject jo)
+                        {
+                            var s = GetInt(jo["slot"]);
+                            if (s is 0 or 1 or 2) continue;
+                            newAppearance.Add(node.DeepClone());
+                        }
+                    }
+                }
+                if (newAppearance.Count > 0) vehEntry["appearance"] = newAppearance;
+                else vehEntry.Remove("appearance");
+
+                result.BackupPath = CreateBackup(path);
+                WriteAtomic(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+                result.VehicleEntryKey = entryKey;
+                if (string.IsNullOrWhiteSpace(loadoutsPathOverride))
+                    GameLoadoutService.RememberVehicle(entryKey, vehicleId);
+
+                if (result.Applied.Count == 0)
+                    result.Applied.Add(defaultsUsed.Count > 0 ? string.Join("、", defaultsUsed) : "外观恢复默认");
+                result.Written = true;
+                return result;
+            }
+        }
+        catch (Exception ex)
+        {
+            result.Written = false;
+            result.SkippedReasons.Add("写入游戏配装存档时出错：" + ex.Message);
             return result;
         }
     }

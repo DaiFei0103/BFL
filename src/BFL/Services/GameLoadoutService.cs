@@ -113,6 +113,9 @@ public static class GameLoadoutService
         }
     }
 
+    /// <summary>BFL 写入载具外观后登记存档键 -> 载具 id，保证随后回读一致。</summary>
+    internal static void RememberVehicle(string keyHex, string vehicleId) => Learn("vehicles", keyHex, vehicleId);
+
     private static void Learn(string bucket, string guid, string value)
     {
         var g = NormalizeGuid(guid);
@@ -143,11 +146,11 @@ public static class GameLoadoutService
     private static string NormalizeGuid(string? guid) =>
         (guid ?? "").Replace("-", "").Trim().ToLowerInvariant();
 
-    private static JsonDocument? Load()
+    private static JsonDocument? Load(string? loadoutsPathOverride = null)
     {
         try
         {
-            var path = LoadoutsPath;
+            var path = string.IsNullOrWhiteSpace(loadoutsPathOverride) ? LoadoutsPath : loadoutsPathOverride;
             if (!File.Exists(path)) return null;
             var text = File.ReadAllText(path, Encoding.UTF8);
             if (string.IsNullOrWhiteSpace(text)) return null;
@@ -383,6 +386,15 @@ public static class GameLoadoutService
     {
         var g = NormalizeGuid(guid);
         if (KnownVehicleGuids.TryGetValue(g, out var known)) return known;
+
+        // 已核实的 customization_asset 编号键（来自 vehicle_appearance_catalog.json），无需存档含外观即可识别。
+        var catalogKeys = GameLoadoutWriter.GetKnownVehicleKeyToIdMap();
+        if (catalogKeys.TryGetValue(g, out var catalogVid))
+        {
+            if (!string.Equals(catalogVid, v.Id, StringComparison.OrdinalIgnoreCase)) return null;
+            return catalogVid;
+        }
+
         if (Learned["vehicles"].TryGetValue(g, out var learned)) return learned;
 
         // 用外观路径中的车辆目录名（如 VEH_ArmoredCar_Puma）匹配状态目录里的载具 id。
@@ -400,12 +412,24 @@ public static class GameLoadoutService
     }
 
     /// <summary>读取某载具在游戏内保存的外观（涂装 / 车体装饰 / 炮塔装饰）与专长数量；无记录返回 null。</summary>
-    public static GameVehicleOverlayInfo? GetVehicleOverlay(OfflineVehicleInfo v)
+    public static GameVehicleOverlayInfo? GetVehicleOverlay(OfflineVehicleInfo v, string? preferredKeyHex = null, string? loadoutsPathOverride = null)
     {
         if (v is null) return null;
-        using var doc = Load();
+        using var doc = Load(loadoutsPathOverride);
         if (doc is null) return null;
         if (!doc.RootElement.TryGetProperty("vehicles", out var vehs) || vehs.ValueKind != JsonValueKind.Object) return null;
+
+        // 多子型号车辆可能同时有多个存档条目：优先读当前子型号对应的条目。
+        if (!string.IsNullOrWhiteSpace(preferredKeyHex))
+        {
+            var want = NormalizeGuid(preferredKeyHex);
+            foreach (var prop in vehs.EnumerateObject())
+            {
+                if (NormalizeGuid(prop.Name) != want) continue;
+                if (!string.Equals(ResolveVehicleId(prop.Name, prop.Value, v), v.Id, StringComparison.OrdinalIgnoreCase)) continue;
+                return BuildVehicleOverlay(prop.Value, v);
+            }
+        }
 
         foreach (var prop in vehs.EnumerateObject())
         {
@@ -419,36 +443,36 @@ public static class GameLoadoutService
     private static GameVehicleOverlayInfo BuildVehicleOverlay(JsonElement rec, OfflineVehicleInfo v)
     {
         var info = new GameVehicleOverlayInfo { HasRecord = true };
-        foreach (var arrName in new[] { "appearance", "slots" })
+        if (rec.TryGetProperty("appearance", out var arr) && arr.ValueKind == JsonValueKind.Array)
         {
-            if (!rec.TryGetProperty(arrName, out var arr) || arr.ValueKind != JsonValueKind.Array) continue;
             foreach (var e in arr.EnumerateArray())
             {
+                var slotNum = GetInt(e, "slot");
+                if (slotNum is < 0 or > 2) continue; // slots 里的阵营 TEAM 项或其它未知槽位不参与涂装匹配
                 var val = GetStr(e, "valueName");
+                var valKey = GetStr(e, "value");
+
+                // 1) 精确命中对照表（按槽位 + value 或 valueName），回读自己写入的内容 100% 一致。
+                if (GameLoadoutWriter.TryMatchVehicleOverlayToken(v.Id, slotNum, valKey, val, out var exactTok))
+                {
+                    if (!info.Tokens.Contains(exactTok, StringComparer.OrdinalIgnoreCase)) info.Tokens.Add(exactTok);
+                    continue;
+                }
+
+                // 2) 存档由游戏直接写入时，按该槽位各自的列表做后缀匹配（不再跨车身/炮塔混配）。
                 if (string.IsNullOrWhiteSpace(val)) continue;
                 var segs = val.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
                 if (segs.Length == 0) continue;
                 var last = segs[^1].ToLowerInvariant();
-
-                var sk = v.Skins.FirstOrDefault(x => TokenMatches(x.Token, last));
-                if (sk is not null)
+                var pool = slotNum switch
                 {
-                    if (!info.Tokens.Contains(sk.Token, StringComparer.OrdinalIgnoreCase)) info.Tokens.Add(sk.Token);
-                    continue;
-                }
-                var ch = v.ChassisDressings.FirstOrDefault(x => TokenMatches(x.Token, last));
-                if (ch is not null)
-                {
-                    if (!info.Tokens.Contains(ch.Token, StringComparer.OrdinalIgnoreCase)) info.Tokens.Add(ch.Token);
-                    continue;
-                }
-                var tu = v.TurretDressings.FirstOrDefault(x => TokenMatches(x.Token, last));
-                if (tu is not null)
-                {
-                    if (!info.Tokens.Contains(tu.Token, StringComparer.OrdinalIgnoreCase)) info.Tokens.Add(tu.Token);
-                    continue;
-                }
-                // 其余为阵营 TEAM 槽位等，BFL 的 VP 行不记录，跳过。
+                    0 => v.Skins,
+                    1 => v.ChassisDressings,
+                    _ => v.TurretDressings,
+                };
+                var hit = pool.FirstOrDefault(x => TokenMatches(x.Token, last));
+                if (hit is not null && !info.Tokens.Contains(hit.Token, StringComparer.OrdinalIgnoreCase))
+                    info.Tokens.Add(hit.Token);
             }
         }
         if (rec.TryGetProperty("talents", out var tl) && tl.ValueKind == JsonValueKind.Array)
