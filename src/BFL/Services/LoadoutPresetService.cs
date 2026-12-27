@@ -237,13 +237,14 @@ public static class LoadoutPresetService
                 byKit[target] = entry.Clone();
             if (mirrorAllKits && catalogKits is not null)
             {
+                // 修复：原先遇到 byKit 里已存在的兵种会跳过，导致已保存过旧枪的兵种无法被“同步全部”覆盖。
                 foreach (var kit in catalogKits)
                 {
-                    if (string.IsNullOrWhiteSpace(kit.Key) || byKit.ContainsKey(kit.Key)) continue;
+                    if (string.IsNullOrWhiteSpace(kit.Key)) continue;
                     var adapted = AdaptKit(entry, kit);
                     if (adapted.Weapons.Count == 0) continue;
                     byKit[kit.Key] = adapted;
-                    targets.Add(kit.Key);
+                    if (!targets.Contains(kit.Key)) targets.Add(kit.Key);
                 }
             }
             WriteAtomic(Path.Combine(dataDirectory, "preset.txt"), Serialize(kits, vehicles));

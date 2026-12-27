@@ -59,6 +59,7 @@ public static class GameLoadoutWriter
 
     private static Dictionary<string, ulong>? _assetToNum;
     private static Dictionary<string, string>? _sightValues;
+    private static Dictionary<string, string>? _mapKitNumbers;
     private static Dictionary<string, Dictionary<string, Dictionary<string, string>>>? _catalogSkins;
     private static string? _tablesError;
 
@@ -248,9 +249,7 @@ public static class GameLoadoutWriter
                 }
 
                 JsonObject weaponEntry;
-                JsonArray skinArray;
-                var newWeaponRecord = weapons[newWeaponKey] is not JsonObject existingWeapon;
-                if (newWeaponRecord)
+                if (weapons[newWeaponKey] is not JsonObject existingWeapon)
                 {
                     weaponEntry = new JsonObject
                     {
@@ -258,57 +257,48 @@ public static class GameLoadoutWriter
                         ["skin"] = new JsonArray(),
                         ["talents"] = new JsonArray(),
                     };
-                    skinArray = (JsonArray)weaponEntry["skin"]!;
-                    foreach (var (slotName, slotNum) in KnownSkinSlotsOrder)
-                    {
-                        if (!desired.TryGetValue(slotName, out var d)) continue;
-                        skinArray.Add(new JsonObject
-                        {
-                            ["slot"] = slotNum,
-                            ["slotName"] = slotName,
-                            ["value"] = d.Value,
-                            ["valueName"] = d.ValueName,
-                        });
-                    }
                     weapons[newWeaponKey] = weaponEntry;
                 }
                 else
                 {
-                    weaponEntry = (JsonObject)weapons[newWeaponKey]!;
+                    weaponEntry = existingWeapon;
                     if (weaponEntry["name"] is null) weaponEntry["name"] = weaponAssetPath;
-                    if (weaponEntry["skin"] is not JsonArray existingSkin)
-                    {
-                        existingSkin = new JsonArray();
-                        weaponEntry["skin"] = existingSkin;
-                    }
-                    skinArray = existingSkin;
-                    // 已存在的武器记录：只替换原数组里已有的对应部位；瞄具若原本没有、但玩家明确选了瞄具则补上（slot 0 已确认）。
-                    var replacedSlots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var node in skinArray)
-                    {
-                        if (node is not JsonObject item) continue;
-                        var sn = item["slotName"]?.GetValue<string>() ?? "";
-                        if (sn.Equals("charm", StringComparison.OrdinalIgnoreCase)) continue; // 挂件原样保留
-                        if (desired.TryGetValue(sn, out var d))
-                        {
-                            item["value"] = d.Value;
-                            item["valueName"] = d.ValueName;
-                            replacedSlots.Add(sn);
-                        }
-                    }
-                    foreach (var kv in desired)
-                    {
-                        if (replacedSlots.Contains(kv.Key)) continue;
-                        if (!kv.Key.Equals("sights", StringComparison.OrdinalIgnoreCase)) continue;
-                        skinArray.Add(new JsonObject
-                        {
-                            ["slot"] = 0,
-                            ["slotName"] = "sights",
-                            ["value"] = kv.Value.Value,
-                            ["valueName"] = kv.Value.ValueName,
-                        });
-                    }
                 }
+
+                // 重建 skin 数组：保留挂件 charm，皮肤/瞄具按目标外观完整写入。
+                // 旧逻辑只改已有项导致换肤后残留旧部位或选默认原皮清不掉旧涂装，这里直接整体替换。
+                var skinArray = new JsonArray();
+                if (weaponEntry["skin"] is JsonArray oldSkin)
+                {
+                    foreach (var node in oldSkin)
+                        if (node is JsonObject item && string.Equals(item["slotName"]?.GetValue<string>(), "charm", StringComparison.OrdinalIgnoreCase))
+                            skinArray.Add(item.DeepClone());
+                }
+                foreach (var (slotName, slotNum) in KnownSkinSlotsOrder)
+                {
+                    if (!desired.TryGetValue(slotName, out var d)) continue;
+                    skinArray.Add(new JsonObject
+                    {
+                        ["slot"] = slotNum,
+                        ["slotName"] = slotName,
+                        ["value"] = d.Value,
+                        ["valueName"] = d.ValueName,
+                    });
+                }
+                weaponEntry["skin"] = skinArray;
+
+                // 同步专长 talents（{slot, talent: 32位无横线GUID}），让部署菜单专长显示与 BFL 一致。
+                var talentsArray = new JsonArray();
+                foreach (var rawSpec in preset.Specs)
+                {
+                    var tok = rawSpec?.Trim() ?? "";
+                    if (tok.Length == 0) continue;
+                    var guidPart = tok.Split('|')[0].Replace("-", "", StringComparison.Ordinal).Trim().ToLowerInvariant();
+                    if (guidPart.Length != 32) continue;
+                    if (talentsArray.OfType<JsonObject>().Any(o => o["talent"]?.GetValue<string>() == guidPart)) continue;
+                    talentsArray.Add(new JsonObject { ["slot"] = talentsArray.Count, ["talent"] = guidPart });
+                }
+                weaponEntry["talents"] = talentsArray;
 
                 // 3) 备份并原子写入。
                 result.BackupPath = CreateBackup(path);
@@ -398,6 +388,12 @@ public static class GameLoadoutWriter
 
                 _uniquePartNameToNum = uniqueNameToNum;
                 _assetToNum = rev;
+                var kitNums = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (root.TryGetProperty("kitKeys", out var kkEl) && kkEl.ValueKind == JsonValueKind.Object)
+                    foreach (var prop in kkEl.EnumerateObject())
+                        if (prop.Value.ValueKind == JsonValueKind.String)
+                            kitNums[prop.Value.GetString() ?? ""] = prop.Name;
+                _mapKitNumbers = kitNums;
             }
 
             var sights = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -531,6 +527,10 @@ public static class GameLoadoutWriter
         if (KnownKitNumbers.TryGetValue(kitKey, out var hex)
             && ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var kn))
             candidates.Add((NumKey(kn), true, "Gameplay/Kits/CombatRoles/" + kitKey));
+
+        if (_mapKitNumbers is not null && _mapKitNumbers.TryGetValue(kitKey, out var mapHex)
+            && ulong.TryParse(mapHex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var mkn))
+            candidates.Add((NumKey(mkn), true, "Gameplay/Kits/CombatRoles/" + kitKey));
 
         foreach (var learnedKey in ReadLearnedKitKeys(kitKey))
             candidates.Add((learnedKey, true, "Gameplay/Kits/CombatRoles/" + kitKey));
