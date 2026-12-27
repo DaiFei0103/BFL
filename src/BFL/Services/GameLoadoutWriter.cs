@@ -1,0 +1,623 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using BFL.Models;
+
+namespace BFL.Services;
+
+/// <summary>2.2 写回游戏配装存档的结果；SkippedReasons 为可直接展示给玩家的中文说明。</summary>
+public sealed class GameLoadoutWriteResult
+{
+    public bool Written { get; set; }
+    public List<string> Applied { get; set; } = [];
+    public List<string> SkippedReasons { get; set; } = [];
+    public string? BackupPath { get; set; }
+}
+
+/// <summary>
+/// 2.2：把步兵主武器（含皮肤部件与瞄具）写回 Tonga 客户端存档 loadouts.json。
+/// 只动 slots 中 slot==0 的主武器项与 weapons 中对应主武器的 skin，不动其它槽位、角色、专长、载具；
+/// 绝不写 preset.txt / sync_trigger.txt（preset.txt 仍由 LoadoutPresetService 负责）。
+/// 安全规则：游戏运行中拒绝写；写前备份到 %LOCALAPPDATA%\BFL\LoadoutBackups；JsonNode 原地修改保留未知字段；原子替换。
+/// </summary>
+public static class GameLoadoutWriter
+{
+    private static readonly object Sync = new();
+
+    // 交接文档 5.6 已确认的 13 份配装编号（十六进制 n）。其余配装在编号未知前不瞎写。
+    private static readonly Dictionary<string, string> KnownKitNumbers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["AlliedMedic_Base"] = "1358",
+        ["AlliedMedic_Base_US"] = "2027",
+        ["AxisMedic_Base"] = "10d3",
+        ["AlliedAssault_Base"] = "f1b",
+        ["AlliedAssault_Base_US"] = "22dc",
+        ["AlliedRecon_Base_US"] = "c40",
+        ["AlliedSupport_Base"] = "3fc",
+        ["AlliedSupport_Base_US"] = "1678",
+        ["AxisAssault_Base"] = "35",
+        ["AxisMedic_Base_JPN"] = "21ba",
+        ["AxisRecon_Base_JPN"] = "1823",
+        ["AxisSupport_Base"] = "2280",
+        ["AxisSupport_Base_JPN"] = "2225",
+    };
+
+    // 已确认的存档 skin slot 编号；frontsight 编号未确认、charm 保持原样，均不主动生成。
+    private static readonly (string SlotName, int Slot)[] KnownSkinSlotsOrder =
+    [
+        ("sights", 0),
+        ("receiver", 1),
+        ("stock", 2),
+        ("barrel", 3),
+        ("muzzle", 4),
+        ("magazine", 6),
+        ("grip", 7),
+    ];
+
+    private static Dictionary<string, ulong>? _assetToNum;
+    private static Dictionary<string, string>? _sightValues;
+    private static Dictionary<string, Dictionary<string, Dictionary<string, string>>>? _catalogSkins;
+    private static string? _tablesError;
+
+    public static GameLoadoutWriteResult WritePrimaryLoadout(
+        string kitKey,
+        OfflineKitPreset preset,
+        OfflineKitInfo? kitInfo = null,
+        OfflineWeaponInfo? weaponInfo = null,
+        string? loadoutsPathOverride = null)
+    {
+        var result = new GameLoadoutWriteResult();
+        var kitLabel = kitInfo?.Meta.Label ?? kitKey;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(kitKey) || preset is null)
+            {
+                result.SkippedReasons.Add("未选择兵种或未生成配装草稿。");
+                return result;
+            }
+
+            var weaponAssetPath = preset.Weapons.GetValueOrDefault("0");
+            if (string.IsNullOrWhiteSpace(weaponAssetPath))
+            {
+                result.SkippedReasons.Add($"「{kitLabel}」还没有选择主武器，游戏配装存档未改动。");
+                return result;
+            }
+            weaponAssetPath = weaponAssetPath.Replace('\\', '/');
+
+            if (IsGameRunning())
+            {
+                result.SkippedReasons.Add("检测到游戏正在运行。游戏退出时会用内存里的旧配装覆盖存档，请先关闭游戏再点一次保存（本次插件预设已照常保存）。");
+                return result;
+            }
+
+            lock (Sync)
+            {
+                EnsureTables();
+                if (_assetToNum is null || _sightValues is null || _catalogSkins is null)
+                {
+                    result.SkippedReasons.Add($"配装编号对照表加载失败：{_tablesError ?? "未知原因"}（请确认 OfflineCompany 文件夹里的三张对照表都在）。");
+                    return result;
+                }
+
+                if (!_assetToNum.TryGetValue(weaponAssetPath.ToLowerInvariant(), out var weaponNum))
+                {
+                    result.SkippedReasons.Add($"主武器「{weaponInfo?.Label ?? weaponAssetPath}」在物品编号表里查不到编号，为避免写坏存档已跳过。");
+                    return result;
+                }
+                var newWeaponKey = NumKey(weaponNum);
+
+                var path = string.IsNullOrWhiteSpace(loadoutsPathOverride) ? GameLoadoutService.LoadoutsPath : loadoutsPathOverride;
+                if (!File.Exists(path))
+                {
+                    result.SkippedReasons.Add($"未找到游戏配装存档 loadouts.json（{path}）。请先用游戏客户端正常保存过一次配装。");
+                    return result;
+                }
+
+                if (JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8)) is not JsonObject root)
+                {
+                    result.SkippedReasons.Add("游戏配装存档 loadouts.json 格式不是有效的 JSON 对象，未写入。");
+                    return result;
+                }
+
+                if (root["loadouts"] is not JsonObject loadouts)
+                {
+                    loadouts = new JsonObject();
+                    root["loadouts"] = loadouts;
+                }
+                if (root["weapons"] is not JsonObject weapons)
+                {
+                    weapons = new JsonObject();
+                    root["weapons"] = weapons;
+                }
+
+                if (!TryResolveKitEntryKey(loadouts, kitKey, out var entryKey, out var canCreate, out var createKitPath))
+                {
+                    result.SkippedReasons.Add(
+                        $"「{kitLabel}」的配装条目编号目前未知，本次未写入游戏配装存档。想开启它的写回：先在游戏里切到这个兵种改一下枪并保存一次，再回 BFL 保存即可自动学会。");
+                    return result;
+                }
+
+                JsonObject kitEntry;
+                if (loadouts[entryKey] is JsonObject existingEntry)
+                {
+                    kitEntry = existingEntry;
+                }
+                else if (canCreate)
+                {
+                    kitEntry = new JsonObject();
+                    if (!string.IsNullOrWhiteSpace(createKitPath)) kitEntry["kit"] = createKitPath;
+                    kitEntry["slots"] = new JsonArray();
+                    loadouts[entryKey] = kitEntry;
+                }
+                else
+                {
+                    result.SkippedReasons.Add($"「{kitLabel}」在游戏配装存档里还没有条目，本次未写入。");
+                    return result;
+                }
+
+                // 1) 改 loadouts.<兵种>.slots 中 slot==0 的主武器，其余槽位与 flagA/flagB 原样保留。
+                if (kitEntry["slots"] is not JsonArray slots)
+                {
+                    slots = new JsonArray();
+                    kitEntry["slots"] = slots;
+                }
+                JsonObject? slot0 = null;
+                foreach (var node in slots)
+                {
+                    if (node is JsonObject so && GetInt(so["slot"]) == 0) { slot0 = so; break; }
+                }
+                if (slot0 is null)
+                {
+                    slot0 = new JsonObject
+                    {
+                        ["flagA"] = false,
+                        ["flagB"] = true,
+                        ["slot"] = 0,
+                    };
+                    slots.Add(slot0);
+                }
+                slot0["item"] = newWeaponKey;
+                slot0["itemName"] = weaponAssetPath;
+
+                // 2) 计算皮肤部件与瞄具，写入 weapons.<新主武器编号>。
+                var folder = weaponAssetPath.Contains('/') ? weaponAssetPath[..weaponAssetPath.LastIndexOf('/')] : "";
+                var desired = new Dictionary<string, (int Slot, string Value, string ValueName)>(StringComparer.OrdinalIgnoreCase);
+                var missingSkinParts = 0;
+
+                if (!string.IsNullOrWhiteSpace(preset.Skin))
+                {
+                    var catKey = ResolveCatalogKey(folder, weaponInfo, _catalogSkins);
+                    if (catKey is not null && TryGetInsensitive(_catalogSkins[catKey], preset.Skin, out var skinParts))
+                    {
+                        foreach (var kv in skinParts)
+                        {
+                            var rel = kv.Value;
+                            if (string.IsNullOrWhiteSpace(rel) || IsDefaultRel(rel)) continue;
+                            var slotName = MapPartKeyToSlotName(kv.Key);
+                            if (slotName is null) continue; // frontsight 等编号未确认的部位跳过
+                            var fullPath = folder + "/" + rel;
+                            if (TryFindPartNumber(fullPath, out var partNum))
+                            {
+                                var (slotNum, _) = SlotInfoFor(slotName);
+                                desired[slotName] = (slotNum, NumKey(partNum), fullPath);
+                            }
+                            else
+                            {
+                                missingSkinParts++;
+                            }
+                        }
+                    }
+                }
+
+                foreach (var kv in preset.PartSkins)
+                {
+                    var rel = kv.Value;
+                    if (string.IsNullOrWhiteSpace(rel) || IsDefaultRel(rel)) continue;
+                    var slotName = MapPartKeyToSlotName(kv.Key);
+                    if (slotName is null) continue;
+                    var fullPath = folder + "/" + rel;
+                    if (TryFindPartNumber(fullPath, out var partNum))
+                    {
+                        var (slotNum, _) = SlotInfoFor(slotName);
+                        desired[slotName] = (slotNum, NumKey(partNum), fullPath);
+                    }
+                    else
+                    {
+                        missingSkinParts++;
+                    }
+                }
+
+                string? sightLabel = null;
+                if (!string.IsNullOrWhiteSpace(preset.Sight))
+                {
+                    var sightPath = folder + "/" + preset.Sight;
+                    if (_sightValues.TryGetValue(sightPath.ToLowerInvariant(), out var sightValue))
+                    {
+                        desired["sights"] = (0, sightValue, sightPath);
+                        sightLabel = weaponInfo?.Sights.FirstOrDefault(s =>
+                            string.Equals(s.Rel, preset.Sight, StringComparison.OrdinalIgnoreCase))?.Label ?? preset.Sight;
+                    }
+                    else
+                    {
+                        result.SkippedReasons.Add("所选瞄具在瞄具表里查不到对应数值，已保留原瞄具不动。");
+                    }
+                }
+
+                JsonObject weaponEntry;
+                JsonArray skinArray;
+                var newWeaponRecord = weapons[newWeaponKey] is not JsonObject existingWeapon;
+                if (newWeaponRecord)
+                {
+                    weaponEntry = new JsonObject
+                    {
+                        ["name"] = weaponAssetPath,
+                        ["skin"] = new JsonArray(),
+                        ["talents"] = new JsonArray(),
+                    };
+                    skinArray = (JsonArray)weaponEntry["skin"]!;
+                    foreach (var (slotName, slotNum) in KnownSkinSlotsOrder)
+                    {
+                        if (!desired.TryGetValue(slotName, out var d)) continue;
+                        skinArray.Add(new JsonObject
+                        {
+                            ["slot"] = slotNum,
+                            ["slotName"] = slotName,
+                            ["value"] = d.Value,
+                            ["valueName"] = d.ValueName,
+                        });
+                    }
+                    weapons[newWeaponKey] = weaponEntry;
+                }
+                else
+                {
+                    weaponEntry = (JsonObject)weapons[newWeaponKey]!;
+                    if (weaponEntry["name"] is null) weaponEntry["name"] = weaponAssetPath;
+                    if (weaponEntry["skin"] is not JsonArray existingSkin)
+                    {
+                        existingSkin = new JsonArray();
+                        weaponEntry["skin"] = existingSkin;
+                    }
+                    skinArray = existingSkin;
+                    // 已存在的武器记录：只替换原数组里已有的对应部位；瞄具若原本没有、但玩家明确选了瞄具则补上（slot 0 已确认）。
+                    var replacedSlots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var node in skinArray)
+                    {
+                        if (node is not JsonObject item) continue;
+                        var sn = item["slotName"]?.GetValue<string>() ?? "";
+                        if (sn.Equals("charm", StringComparison.OrdinalIgnoreCase)) continue; // 挂件原样保留
+                        if (desired.TryGetValue(sn, out var d))
+                        {
+                            item["value"] = d.Value;
+                            item["valueName"] = d.ValueName;
+                            replacedSlots.Add(sn);
+                        }
+                    }
+                    foreach (var kv in desired)
+                    {
+                        if (replacedSlots.Contains(kv.Key)) continue;
+                        if (!kv.Key.Equals("sights", StringComparison.OrdinalIgnoreCase)) continue;
+                        skinArray.Add(new JsonObject
+                        {
+                            ["slot"] = 0,
+                            ["slotName"] = "sights",
+                            ["value"] = kv.Value.Value,
+                            ["valueName"] = kv.Value.ValueName,
+                        });
+                    }
+                }
+
+                // 3) 备份并原子写入。
+                result.BackupPath = CreateBackup(path);
+                WriteAtomic(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+                result.Written = true;
+                result.Applied.Add($"主武器「{weaponInfo?.Label ?? weaponAssetPath.Split('/')[^1]}」");
+                if (!string.IsNullOrWhiteSpace(preset.Skin))
+                {
+                    var skinLabel = weaponInfo?.Skins.FirstOrDefault(s =>
+                        string.Equals(s.Key, preset.Skin, StringComparison.OrdinalIgnoreCase))?.Label;
+                    result.Applied.Add($"皮肤「{skinLabel ?? preset.Skin}」");
+                }
+                if (sightLabel is not null) result.Applied.Add($"瞄具「{sightLabel}」");
+                if (missingSkinParts > 0)
+                    result.SkippedReasons.Add($"有 {missingSkinParts} 个皮肤小部件在编号表里没找到，对应部位未写入（不影响其它部位）。");
+                return result;
+            }
+        }
+        catch (Exception ex)
+        {
+            result.Written = false;
+            result.SkippedReasons.Add("写入游戏配装存档时出错（原插件预设不受影响）：" + ex.Message);
+            return result;
+        }
+    }
+
+    private static bool IsGameRunning()
+    {
+        try
+        {
+            var procs = Process.GetProcessesByName("bfv");
+            try { return procs.Length > 0; }
+            finally { foreach (var p in procs) p.Dispose(); }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void EnsureTables()
+    {
+        if (_assetToNum is not null && _sightValues is not null && _catalogSkins is not null) return;
+        try
+        {
+            var dir = OfflineCompanyPaths.RootDir;
+            var mapText = File.ReadAllText(Path.Combine(dir, "loadout_map_final.json"), Encoding.UTF8);
+            using (var doc = JsonDocument.Parse(mapText))
+            {
+                var root = doc.RootElement;
+                var rev = new Dictionary<string, ulong>(StringComparer.Ordinal);
+                if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in assets.EnumerateObject())
+                    {
+                        if (prop.Value.ValueKind != JsonValueKind.String) continue;
+                        var p = (prop.Value.GetString() ?? "").Replace('\\', '/').ToLowerInvariant();
+                        if (p.Length == 0 || rev.ContainsKey(p)) continue;
+                        try { rev[p] = Convert.ToUInt64(prop.Name, 16); } catch { /* 忽略非法键 */ }
+                    }
+                }
+
+                // numbers.name（内部解锁名 = 文件名去掉 _unlock）作为路径查不到时的兜底：
+                // 与 assets 交叉验证 5020 条零冲突，可补齐 engravedgold 机匣等漏项；一号多名（歧义）不用于兜底。
+                var nameGroups = new Dictionary<string, HashSet<ulong>>(StringComparer.OrdinalIgnoreCase);
+                if (root.TryGetProperty("numbers", out var numbers) && numbers.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in numbers.EnumerateObject())
+                    {
+                        if (prop.Value.ValueKind != JsonValueKind.Object) continue;
+                        if (!prop.Value.TryGetProperty("name", out var nameEl) || nameEl.ValueKind != JsonValueKind.String) continue;
+                        var name = (nameEl.GetString() ?? "").Trim().ToLowerInvariant();
+                        if (name.Length == 0) continue;
+                        try
+                        {
+                            var n = Convert.ToUInt64(prop.Name, 16);
+                            if (!nameGroups.TryGetValue(name, out var set)) { set = []; nameGroups[name] = set; }
+                            set.Add(n);
+                        }
+                        catch { }
+                    }
+                }
+                var uniqueNameToNum = new Dictionary<string, ulong>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in nameGroups)
+                    if (kv.Value.Count == 1) uniqueNameToNum[kv.Key] = kv.Value.First();
+
+                _uniquePartNameToNum = uniqueNameToNum;
+                _assetToNum = rev;
+            }
+
+            var sights = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "loadout_sight_values.json"), Encoding.UTF8)))
+            {
+                if (doc.RootElement.TryGetProperty("sightValues", out var sv) && sv.ValueKind == JsonValueKind.Object)
+                    foreach (var prop in sv.EnumerateObject())
+                        if (prop.Value.ValueKind == JsonValueKind.String)
+                            sights[prop.Name.ToLowerInvariant()] = prop.Value.GetString()!;
+            }
+            _sightValues = sights;
+
+            var skinsMap = new Dictionary<string, Dictionary<string, Dictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
+            using (var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "loadout_weapon_catalog.json"), Encoding.UTF8)))
+            {
+                if (doc.RootElement.TryGetProperty("catalog", out var catalog) && catalog.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var entry in catalog.EnumerateObject())
+                    {
+                        var skinDict = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+                        if (entry.Value.ValueKind == JsonValueKind.Object
+                            && entry.Value.TryGetProperty("skins", out var skins) && skins.ValueKind == JsonValueKind.Object)
+                        {
+                            foreach (var sk in skins.EnumerateObject())
+                            {
+                                var parts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                                if (sk.Value.ValueKind == JsonValueKind.Object)
+                                    foreach (var part in sk.Value.EnumerateObject())
+                                        if (part.Value.ValueKind == JsonValueKind.String)
+                                            parts[part.Name] = part.Value.GetString()!;
+                                skinDict[sk.Name] = parts;
+                            }
+                        }
+                        skinsMap[entry.Name] = skinDict;
+                    }
+                }
+            }
+            _catalogSkins = skinsMap;
+            _tablesError = null;
+        }
+        catch (Exception ex)
+        {
+            _assetToNum = null;
+            _sightValues = null;
+            _catalogSkins = null;
+            _tablesError = ex.Message;
+        }
+    }
+
+    private static Dictionary<string, ulong>? _uniquePartNameToNum;
+
+    private static bool TryFindPartNumber(string fullAssetPath, out ulong num)
+    {
+        num = 0;
+        if (_assetToNum is null) return false;
+        if (_assetToNum.TryGetValue(fullAssetPath.ToLowerInvariant(), out num)) return true;
+        if (_uniquePartNameToNum is null) return false;
+        var file = fullAssetPath.Replace('\\', '/').Split('/')[^1];
+        var baseName = file.EndsWith("_unlock", StringComparison.OrdinalIgnoreCase) ? file[..^7] : file;
+        return _uniquePartNameToNum.TryGetValue(baseName, out num);
+    }
+
+    private static string? ResolveCatalogKey(
+        string folder,
+        OfflineWeaponInfo? weaponInfo,
+        Dictionary<string, Dictionary<string, Dictionary<string, string>>> catalog)
+    {
+        if (!string.IsNullOrWhiteSpace(weaponInfo?.Wkey) && catalog.ContainsKey(weaponInfo.Wkey))
+            return weaponInfo.Wkey.ToLowerInvariant();
+        var segs = folder.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var lastTwo = segs.Length >= 2 ? (segs[^2] + "/" + segs[^1]).ToLowerInvariant() : folder.ToLowerInvariant();
+        if (catalog.ContainsKey(lastTwo)) return lastTwo;
+        if (!string.IsNullOrWhiteSpace(weaponInfo?.Wkey) && catalog.ContainsKey(weaponInfo.Wkey))
+            return weaponInfo.Wkey.ToLowerInvariant();
+        return null;
+    }
+
+    private static bool TryGetInsensitive<T>(Dictionary<string, T> dict, string key, out T value) =>
+        dict.TryGetValue(key, out value!);
+
+    private static bool IsDefaultRel(string rel) => rel.TrimStart().StartsWith("default/", StringComparison.OrdinalIgnoreCase);
+
+    private static string? MapPartKeyToSlotName(string partKey)
+    {
+        return partKey.Trim().ToLowerInvariant() switch
+        {
+            "foregrip" or "grip" => "grip",
+            "receiver" => "receiver",
+            "stock" => "stock",
+            "barrel" => "barrel",
+            "muzzle" => "muzzle",
+            "magazine" => "magazine",
+            _ => null,
+        };
+    }
+
+    private static (int Slot, string SlotName) SlotInfoFor(string slotName)
+    {
+        foreach (var (sn, num) in KnownSkinSlotsOrder)
+            if (sn.Equals(slotName, StringComparison.OrdinalIgnoreCase)) return (num, sn);
+        return (0, slotName);
+    }
+
+    private static bool TryResolveKitEntryKey(
+        JsonObject loadouts,
+        string kitKey,
+        out string entryKey,
+        out bool canCreate,
+        out string? createKitPath)
+    {
+        entryKey = "";
+        canCreate = false;
+        createKitPath = null;
+
+        // 候选按优先级排列：1) loadouts 里 kit 末段匹配；2) AlliedMedic_Base 特判；3) 内置 13 编号；4) 已学习映射。
+        var candidates = new List<(string Key, bool CreateAllowed, string? KitPath)>();
+
+        foreach (var prop in loadouts)
+        {
+            if (prop.Value is not JsonObject obj) continue;
+            var kitPath = obj["kit"]?.GetValue<string>();
+            if (string.IsNullOrWhiteSpace(kitPath)) continue;
+            var last = kitPath.Replace('\\', '/').TrimEnd('/').Split('/')[^1];
+            if (last.Equals(kitKey, StringComparison.OrdinalIgnoreCase))
+                candidates.Add((prop.Key, false, null));
+        }
+
+        if (kitKey.Equals("AlliedMedic_Base", StringComparison.OrdinalIgnoreCase))
+            candidates.Add((NumKey(0x1358), true, "Gameplay/Kits/CombatRoles/AlliedMedic_Base"));
+
+        if (KnownKitNumbers.TryGetValue(kitKey, out var hex)
+            && ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var kn))
+            candidates.Add((NumKey(kn), true, "Gameplay/Kits/CombatRoles/" + kitKey));
+
+        foreach (var learnedKey in ReadLearnedKitKeys(kitKey))
+            candidates.Add((learnedKey, true, "Gameplay/Kits/CombatRoles/" + kitKey));
+
+        // 优先选存档里已经存在的条目（最可靠，不认错人）。
+        foreach (var c in candidates)
+        {
+            if (loadouts.ContainsKey(c.Key))
+            {
+                entryKey = c.Key;
+                canCreate = c.CreateAllowed;
+                createKitPath = c.KitPath;
+                return true;
+            }
+        }
+        // 其次在已知编号候选里允许新建最小条目。
+        foreach (var c in candidates)
+        {
+            if (c.CreateAllowed)
+            {
+                entryKey = c.Key;
+                canCreate = true;
+                createKitPath = c.KitPath;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static IEnumerable<string> ReadLearnedKitKeys(string kitKey)
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BFL", "game_loadout_map.json");
+            if (!File.Exists(path)) return [];
+            using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+            if (!doc.RootElement.TryGetProperty("kits", out var kits) || kits.ValueKind != JsonValueKind.Object) return [];
+            var list = new List<string>();
+            foreach (var prop in kits.EnumerateObject())
+            {
+                if (prop.Value.ValueKind != JsonValueKind.String) continue;
+                if (!string.Equals(prop.Value.GetString(), kitKey, StringComparison.OrdinalIgnoreCase)) continue;
+                var k = prop.Name.Replace("-", "").Trim().ToLowerInvariant();
+                if (k.Length == 32) list.Add(k);
+            }
+            return list;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private static string CreateBackup(string sourcePath)
+    {
+        var dir = LoadoutPresetService.BackupDirectory;
+        Directory.CreateDirectory(dir);
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture);
+        var dest = Path.Combine(dir, $"loadouts-{stamp}-before-save.json");
+        File.Copy(sourcePath, dest, true);
+        foreach (var old in Directory.GetFiles(dir, "loadouts-*.json")
+                     .OrderByDescending(File.GetLastWriteTimeUtc).Skip(20))
+        {
+            try { File.Delete(old); } catch { /* 忽略占用 */ }
+        }
+        return dest;
+    }
+
+    private static void WriteAtomic(string path, string content)
+    {
+        var tmp = path + ".bfl.tmp";
+        File.WriteAllText(tmp, content, new UTF8Encoding(false));
+        File.Move(tmp, path, true);
+    }
+
+    private static string NumKey(ulong n)
+    {
+        var b = new byte[16];
+        BitConverter.GetBytes(n).CopyTo(b, 0);
+        BitConverter.GetBytes(n + 1).CopyTo(b, 8);
+        return Convert.ToHexString(b).ToLowerInvariant();
+    }
+
+    private static int GetInt(JsonNode? node)
+    {
+        if (node is null) return -1;
+        try { return node.GetValue<int>(); } catch { return -1; }
+    }
+}

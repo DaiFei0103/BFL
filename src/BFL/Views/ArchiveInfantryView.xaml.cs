@@ -731,14 +731,28 @@ public sealed partial class ArchiveInfantryView : UserControl
                 }
             }
             var allKeys = _state?.Kits.Select(k => k.Key).ToList() ?? [];
-            var targets = LoadoutPresetService.SaveKit(_dataDir, _playerName, _kitKey, _draft,
+            var draftToSave = _draft.Clone();
+            var targets = LoadoutPresetService.SaveKit(_dataDir, _playerName, _kitKey, draftToSave,
                 _syncDualRole, allKeys, _mirrorAllKits, _state?.Kits);
+            var gameWrite = GameLoadoutWriter.WritePrimaryLoadout(
+                _kitKey, draftToSave, CurrentKit, SelectedPrimary);
             LoadDraft();
             _lastConflictSignature = "";
             RenderAll();
-            MessageBox.Show($"已保存至 {targets.Count} 个兵种槽位，Tonga 自动热重载，下次部署生效。"
-                            + "原 preset.txt 已自动备份。", "保存成功",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            var message = $"已保存至 {targets.Count} 个兵种槽位（插件预设已自动备份）。\n\n";
+            if (gameWrite.Written)
+            {
+                message += $"游戏配装存档已同步写入（{gameWrite.Applied.Count} 项：{string.Join("、", gameWrite.Applied)}）。";
+                if (gameWrite.SkippedReasons.Count > 0)
+                    message += "\n注意：" + string.Join("\n", gameWrite.SkippedReasons);
+                message += "\n\n下次启动游戏后，进对局部署查看是否生效。";
+            }
+            else
+            {
+                message += "但游戏配装存档未写入：\n" + string.Join("\n", gameWrite.SkippedReasons);
+            }
+            MessageBox.Show(message, gameWrite.Written ? "保存成功" : "已保存插件预设（游戏存档未写入）",
+                MessageBoxButton.OK, gameWrite.Written ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }));
         Grid.SetColumn(btns, 1);
         grid.Children.Add(btns);

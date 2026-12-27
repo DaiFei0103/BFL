@@ -45,7 +45,7 @@ public static class GameLoadoutService
         ["87220000000000008822000000000000"] = "puma",
     };
 
-    private static string LoadoutsPath
+    internal static string LoadoutsPath
     {
         get
         {
