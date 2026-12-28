@@ -62,7 +62,7 @@
                             <ColumnDefinition Width="314" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="进入阵营（点「开局 / 换图」后自动换到所选阵营）" FontSize="12.5" Margin="0,0,0,5"
+                            <TextBlock Text="进入阵营（随所选地图显示攻防阵营；只换队，不改地图）" FontSize="12.5" Margin="0,0,0,5"
                                        Foreground="{DynamicResource TextSecondary}" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -73,10 +73,6 @@
                                           Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
                                           BorderBrush="{DynamicResource CardBorder}"
                                           SelectionChanged="FactionBox_SelectionChanged">
-                                    <ComboBoxItem Content="跟随地图默认（不自动换队）" Tag="default" />
-                                    <ComboBoxItem Content="日军（太平洋战场；非太平洋图自动切硫磺岛）" Tag="jpn" />
-                                    <ComboBoxItem Content="队伍 1 · 进攻方（美军 / 盟军）" Tag="team1" />
-                                    <ComboBoxItem Content="队伍 2 · 防守方（德军 / 日军）" Tag="team2" />
                                 </ComboBox>
                                 <Button x:Name="SwitchTeamNowButton" Grid.Column="1" Content="对局中换到另一方"
                                         Style="{StaticResource SubtleButton}" Height="32" Margin="8,0,0,0" Padding="12,0"
@@ -95,7 +91,7 @@
                                            Text="当前队伍：未知" Foreground="{DynamicResource TextSecondary}" />
                             </StackPanel>
                             <TextBlock x:Name="FactionHintText" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"
-                                       Text="日军只在硫磺岛、所罗门群岛、太平洋风暴、威克岛出现；选日军后换图会自动进入日军所在防守方。"
+                                       Text=""
                                        Foreground="{DynamicResource TextSecondary}" />
                         </StackPanel>
                     </Grid>

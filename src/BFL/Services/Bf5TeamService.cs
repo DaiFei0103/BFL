@@ -10,17 +10,50 @@ namespace BFL.Services;
 /// BF5 离线服务器「进入阵营 / 换队」辅助：
 /// - 通过 11790 原生 switchteam 指令（m_Player 为玩家名，在队伍 1 与队伍 2 之间切换）换队；
 /// - 结合 11790 switchteam 广播（m_Name / m_TeamId）与 TONGA 日志（assigned to team #N）确认当前队伍；
-/// - 日军只存在于 4 张太平洋地图，非太平洋图选日军时自动切到硫磺岛。
+/// - 每张地图的进攻/防守阵营来自游戏官方 EBX（VeniceGameplayLevelDescriptionComponent 的 DefaultTeam1/2Faction）；
+/// - 只负责换队，绝不因选择阵营而更改地图。
 /// </summary>
 public static class Bf5TeamService
 {
     public const string DefaultPreference = "default";
-    public const string JapanPreference = "jpn";
     public const string Team1Preference = "team1";
     public const string Team2Preference = "team2";
 
-    public const string IwoJimaLevel = "Live/Pacific/Levels/MP/MP_IwoJima/MP_IwoJima";
-    public const string DefaultJapanMode = "Breakthrough0";
+    /// <summary>DISPATCH catalog 全部 30 张地图的队伍 1 / 队伍 2 阵营（来自游戏官方关卡 EBX）。队伍 1 为进攻方，队伍 2 为防守方。</summary>
+    private static readonly Dictionary<string, (string Team1, string Team2)> MapFactions =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Dakar/Levels/DK_Norway/DK_Norway", ("混战", "混战") }, // 火风暴（HALVØY）为混战无攻守阵营
+            { "Levels/MP/MP_ArcticFjell/MP_ArcticFjell", ("英军", "德军") }, // FJELL 652
+            { "Levels/MP/MP_ArcticFjord/MP_ArcticFjord", ("英军", "德军") }, // NARVIK
+            { "Levels/MP/MP_Arras/MP_Arras", ("德军", "英军") }, // ARRAS
+            { "Levels/MP/MP_Devastation/MP_Devastation", ("德军", "英军") }, // DEVASTATION
+            { "Levels/MP/MP_Escaut/MP_Escaut", ("德军", "英军") }, // TWISTED STEEL
+            { "Levels/MP/MP_Foxhunt/MP_Foxhunt", ("英军", "德军") }, // AERODROME
+            { "Levels/MP/MP_Halfaya/MP_Halfaya", ("英军", "德军") }, // HAMADA
+            { "Levels/MP/MP_Rotterdam/MP_Rotterdam", ("德军", "英军") }, // ROTTERDAM
+            { "Live/Bunker/Levels/MP/MP_Bunker/MP_Bunker", ("英军", "德军") }, // OPERATION UNDERGROUND
+            { "Live/Cairo/Levels/CMP_Libya/MP_Libya", ("美军", "德军") }, // AL MARJ ENCAMPMENT
+            { "Live/Cairo/Levels/CMP_Norway/MP_Norway", ("英军", "德军") }, // LOFOTEN ISLANDS
+            { "Live/Cairo/Levels/CMP_Provence/MP_Provence", ("美军", "德军") }, // PROVENCE
+            { "Live/FactionSwap/MP_Escaut_US/MP_Escaut_US", ("德军", "美军") }, // TWISTED STEEL US
+            { "Live/FactionSwap/MP_Hannut_US/MP_Hannut_US", ("美军", "德军") }, // PANZERSTORM US
+            { "Live/Greece/Crete/Levels/MP/MP_Crete/MP_Crete", ("德军", "英军") }, // MERCURY
+            { "Live/Greece/Kalamas/Levels/MP/MP_Kalamas/MP_Kalamas", ("德军", "英军") }, // MARITA
+            { "Live/Pacific/Levels/MP/MP_IwoJima/MP_IwoJima", ("美军", "日军") }, // IWO JIMA 硫磺岛
+            { "Live/Pacific/Levels/MP/MP_Jungle/MP_Jungle", ("美军", "日军") }, // SOLOMON ISLANDS 所罗门群岛
+            { "Live/Pacific/Levels/MP/MP_TropicIslands/MP_TropicIslands", ("美军", "日军") }, // PACIFIC STORM 太平洋风暴
+            { "Live/Pacific/Levels/MP/MP_WakeIsland/MP_WakeIsland", ("美军", "日军") }, // WAKE ISLAND 威克岛
+            { "Live/SandAndSea/Levels/MP_SandAndSea/MP_SandAndSea", ("美军", "德军") }, // AL SUNDAN
+            { "Season1/Levels/MP/MP_Hannut/MP_Hannut", ("德军", "英军") }, // PANZERSTORM 战车风暴
+            { "WeeklyExperiences/Levels/MP/MP_GOps_Chapter2_Arras/MP_GOps_Chapter2_Arras", ("德军", "英军") }, // ARRAS (CHAPTER 2)
+            { "WeeklyExperiences/Levels/MP/MP_WE_Fortress_Devastation/MP_WE_Fortress_Devastation", ("德军", "英军") }, // DEVASTATION (FORTRESS)
+            { "WeeklyExperiences/Levels/MP/MP_WE_Fortress_Halfaya/MP_WE_Fortress_Halfaya", ("英军", "德军") }, // HAMADA (FORTRESS)
+            { "WeeklyExperiences/Levels/MP/MP_WE_Grind_ArcticFjord/MP_WE_Grind_ArcticFjord", ("英军", "德军") }, // NARVIK (GRIND)
+            { "WeeklyExperiences/Levels/MP/MP_WE_Grind_Devastation/MP_WE_Grind_Devastation", ("德军", "英军") }, // DEVASTATION (GRIND)
+            { "WeeklyExperiences/Levels/MP/MP_WE_Grind_Escaut/MP_WE_Grind_Escaut", ("德军", "英军") }, // TWISTED STEEL (GRIND)
+            { "WeeklyExperiences/Levels/MP/MP_WE_Grind_Rotterdam/MP_WE_Grind_Rotterdam", ("德军", "英军") }, // ROTTERDAM (GRIND)
+        };
 
     private static readonly ConcurrentDictionary<string, (int Team, DateTime LocalTime)> RuntimeTeams =
         new(StringComparer.OrdinalIgnoreCase);
@@ -36,23 +69,32 @@ public static class Bf5TeamService
         };
     }
 
-    public static bool IsPacificMap(string? level) =>
-        !string.IsNullOrWhiteSpace(level) &&
-        level.Contains("Live/Pacific/", StringComparison.OrdinalIgnoreCase);
+    public static (string Team1, string Team2) GetMapFactions(string? level) =>
+        level is not null && MapFactions.TryGetValue(level.Trim(), out var f) ? f : (string.Empty, string.Empty);
+
+    /// <summary>下拉框选项文字：例如「进攻方 - 美军」「防守方 - 日军」；火风暴混战图退回「队伍 1 / 队伍 2」。</summary>
+    public static string TeamOptionLabel(int team, string? level)
+    {
+        var (t1, t2) = GetMapFactions(level);
+        if (team == 1)
+        {
+            return string.IsNullOrEmpty(t1) || t1 == "混战" ? "队伍 1" : $"进攻方 - {t1}";
+        }
+        return string.IsNullOrEmpty(t2) || t2 == "混战" ? "队伍 2" : $"防守方 - {t2}";
+    }
 
     public static int ResolveTargetTeam(string? preference) => preference switch
     {
         Team1Preference => 1,
-        JapanPreference or Team2Preference => 2,
+        Team2Preference => 2,
         _ => 0,
     };
 
-    public static string PreferenceLabel(string? preference) => preference switch
+    public static string PreferenceLabel(string? preference, string? level = null) => preference switch
     {
-        JapanPreference => "日军（队伍 2 · 太平洋战场）",
-        Team1Preference => "队伍 1（进攻方）",
-        Team2Preference => "队伍 2（防守方）",
-        _ => "地图默认",
+        Team1Preference => $"{TeamOptionLabel(1, level)}（队伍 1）",
+        Team2Preference => $"{TeamOptionLabel(2, level)}（队伍 2）",
+        _ => "地图默认（不自动换队）",
     };
 
     private static string LogDirectory =>
@@ -363,8 +405,9 @@ public static class Bf5TeamService
         return true;
     }
 
-    public static string FactionTeamDesc(int team, string? level) =>
-        IsPacificMap(level)
-            ? (team == 2 ? "太平洋图防守方为日军" : "太平洋图进攻方为美军")
-            : (team == 2 ? "欧陆图防守方为德军/轴心" : "欧陆图进攻方为盟军");
+    public static string FactionTeamDesc(int team, string? level)
+    {
+        var label = TeamOptionLabel(team, level);
+        return team == 1 ? $"{label} · 队伍 1" : $"{label} · 队伍 2";
+    }
 }
