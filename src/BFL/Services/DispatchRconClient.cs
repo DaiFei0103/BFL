@@ -56,6 +56,8 @@ public sealed class DispatchRconClient : IDisposable
     public event Action<Bf5ClientState>? StateChanged;
     /// <summary>从通道读到非协议错误文本（error 消息）。</summary>
     public event Action<string>? MessageReceived;
+    /// <summary>服务器广播玩家换队（参数：m_Name 玩家名、m_TeamId 新队伍编号）。</summary>
+    public event Action<string, int>? PlayerTeamSwitched;
     /// <summary>连接断开（含主动 Dispose），参数为原因。</summary>
     public event Action<string>? Closed;
 
@@ -99,6 +101,10 @@ public sealed class DispatchRconClient : IDisposable
         SendRawAsync(JsonSerializer.Serialize(new { command = "serversettings", m_Value = value ?? string.Empty }));
 
     public Task RestartRoundAsync() => SendRawAsync("{\"command\":\"restartround\"}");
+
+    /// <summary>请求指定玩家换到另一方阵营（TONGA 原生 switchteam，在队伍 1 与队伍 2 之间互换）。</summary>
+    public Task SendSwitchTeamAsync(string playerName) =>
+        SendRawAsync(JsonSerializer.Serialize(new { command = "switchteam", m_Player = playerName ?? string.Empty }));
 
     /// <summary>下发 server 消息：主菜单时=开局，对局中=热换图/改服务器参数。</summary>
     public Task SendServerAsync(Bf5ServerConfig config)
@@ -289,6 +295,20 @@ public sealed class DispatchRconClient : IDisposable
                         Interlocked.Exchange(ref _pendingSettings, null)?.TrySetResult(settings.GetRawText());
                     }
                     break;
+                case "switchteam":
+                    {
+                        var name = GetString(root, "m_Name");
+                        var teamId = ParseInt(GetString(root, "m_TeamId"));
+                        if (!string.IsNullOrWhiteSpace(name) && (teamId == 1 || teamId == 2))
+                        {
+                            var handler = PlayerTeamSwitched;
+                            if (handler is not null)
+                            {
+                                handler(name, teamId);
+                            }
+                        }
+                        break;
+                    }
                 case "error":
                     Raise(MessageReceived, text);
                     break;

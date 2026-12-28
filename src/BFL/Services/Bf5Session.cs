@@ -20,6 +20,8 @@ public static class Bf5Session
     /// <summary>连接状态、对局状态或配置发生变化（可能来自后台线程，界面需自行切回 UI 线程）。</summary>
     public static event Action? Changed;
     public static event Action<string>? Log;
+    /// <summary>服务器广播玩家换队（参数：玩家名、新队伍编号）。</summary>
+    public static event Action<string, int>? PlayerTeamSwitched;
 
     public static bool IsConnected => _client is { IsClosed: false };
     public static Bf5ClientState? State => _client?.LastState;
@@ -63,6 +65,7 @@ public static class Bf5Session
             client.StateChanged += OnStateChanged;
             client.Closed += reason => OnClosed(client, reason);
             client.MessageReceived += message => WriteLog($"服务器消息：{message}");
+            client.PlayerTeamSwitched += (name, teamId) => PlayerTeamSwitched?.Invoke(name, teamId);
             _client = client;
             _lastMatchKey = string.Empty;
             _sawLoading = false;
@@ -112,6 +115,13 @@ public static class Bf5Session
         Volatile.Write(ref _manualUntil, Environment.TickCount64 + 60000);
         var client = await EnsureConnectedAsync().ConfigureAwait(false);
         await client.RestartRoundAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>请求指定玩家换到另一方阵营（TONGA 原生 switchteam）。</summary>
+    public static async Task SendSwitchTeamAsync(string playerName)
+    {
+        var client = await EnsureConnectedAsync().ConfigureAwait(false);
+        await client.SendSwitchTeamAsync(playerName).ConfigureAwait(false);
     }
 
     /// <summary>把版本设置里的 BF5 规则（开关 + 倍率）逐条写入服务器，即时生效。</summary>

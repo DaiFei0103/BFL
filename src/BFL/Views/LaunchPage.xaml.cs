@@ -40,6 +40,7 @@ public partial class LaunchPage : UserControl
             {
                 RefreshStateUi();
                 RefreshFeedback();
+                UpdateCurrentTeamBadge();
             }
         };
         _liveTimer.Start();
@@ -220,6 +221,8 @@ public partial class LaunchPage : UserControl
             SpectatorCheck.IsChecked = config.Spectator;
             ProxyCheck.IsChecked = config.UseProxy;
             SelectLevelAndMode(config.Level, config.Mode);
+            SelectFactionPreference(config.FactionPreference);
+            PlayerNameBox.Text = config.PlayerName ?? string.Empty;
             _rotation = config.Rotation?.Select(r => new Bf5RotationEntry(r.Level, r.Mode)).ToList() ?? [];
             RotationEnabledCheck.IsChecked = config.RotationEnabled;
             RebuildRotationList();
@@ -234,6 +237,156 @@ public partial class LaunchPage : UserControl
             _loadingUi = false;
         }
         UpdatePreview();
+        UpdateFactionHint();
+        UpdateCurrentTeamBadge();
+    }
+
+    private void SelectFactionPreference(string? preference)
+    {
+        foreach (var item in FactionBox.Items.OfType<ComboBoxItem>())
+        {
+            if (string.Equals(item.Tag as string, preference, StringComparison.OrdinalIgnoreCase))
+            {
+                FactionBox.SelectedItem = item;
+                return;
+            }
+        }
+        FactionBox.SelectedIndex = 0;
+    }
+
+    private string CurrentFactionPreference() =>
+        (FactionBox.SelectedItem as ComboBoxItem)?.Tag as string ?? Bf5TeamService.DefaultPreference;
+
+    private void EnsureJapanMapIfNeeded(Bf5ServerConfig config, out bool switchedMap)
+    {
+        switchedMap = false;
+        if (!string.Equals(config.FactionPreference, Bf5TeamService.JapanPreference, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+        if (Bf5TeamService.IsPacificMap(config.Level))
+        {
+            return;
+        }
+        var maps = Bf5CatalogService.Maps;
+        var iwo = maps.FirstOrDefault(m => string.Equals(m.Level, Bf5TeamService.IwoJimaLevel, StringComparison.OrdinalIgnoreCase))
+                  ?? maps.FirstOrDefault(m => m.Level.Contains("MP_IwoJima", StringComparison.OrdinalIgnoreCase));
+        if (iwo is null)
+        {
+            return;
+        }
+        var keepMode = iwo.Modes.Any(m => string.Equals(m.Id, config.Mode, StringComparison.OrdinalIgnoreCase))
+            ? config.Mode
+            : (iwo.Modes.FirstOrDefault(m => m.Id == Bf5TeamService.DefaultJapanMode)?.Id ?? iwo.Modes.FirstOrDefault()?.Id ?? config.Mode);
+        config.Level = iwo.Level;
+        config.Mode = keepMode;
+        switchedMap = true;
+    }
+
+    private void UpdateFactionHint(string? extraNote = null)
+    {
+        if (FactionHintText is null)
+        {
+            return;
+        }
+        var pref = CurrentFactionPreference();
+        var map = MapBox.SelectedItem as Bf5MapInfo;
+        string note;
+        if (!string.IsNullOrEmpty(extraNote))
+        {
+            note = extraNote;
+        }
+        else if (pref == Bf5TeamService.JapanPreference)
+        {
+            note = map is not null && Bf5TeamService.IsPacificMap(map.Level)
+                ? "当前地图是太平洋地图，有日军兵种；开局后将自动把你换到日军（队伍 2）。"
+                : "日军只在硫磺岛、所罗门群岛、太平洋风暴、威克岛出现；当前欧洲地图没有日军，开局时会自动切到硫磺岛。";
+        }
+        else if (pref == Bf5TeamService.Team1Preference || pref == Bf5TeamService.Team2Preference)
+        {
+            var t = pref == Bf5TeamService.Team1Preference ? 1 : 2;
+            note = $"目标队伍 #{t}：{Bf5TeamService.FactionTeamDesc(t, map?.Level)}。若当前就在对局中切换了此项，也会立即尝试换队。";
+        }
+        else
+        {
+            note = "日军只在硫磺岛、所罗门群岛、太平洋风暴、威克岛出现；想指定日军请把下拉框改为「日军」。";
+        }
+        FactionHintText.Text = note;
+    }
+
+    private void UpdateCurrentTeamBadge()
+    {
+        if (CurrentTeamText is null || PlayerNameBox is null || FactionBox is null)
+        {
+            return;
+        }
+        var name = Bf5TeamService.ResolvePlayerName(PlayerNameBox.Text);
+        if (string.IsNullOrWhiteSpace(PlayerNameBox.Text) && !string.IsNullOrWhiteSpace(name) && !PlayerNameBox.IsKeyboardFocusWithin)
+        {
+            PlayerNameBox.Text = name;
+        }
+        var team = Bf5TeamService.GetCurrentTeam(name);
+        CurrentTeamText.Text = string.IsNullOrWhiteSpace(name)
+            ? "当前队伍：未知（未识别玩家名）"
+            : (team.HasValue ? $"当前：队伍 #{team}" : "当前：队伍读取中…");
+    }
+
+    private async void FactionBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi || !IsLoaded || MapBox is null || ServerNameBox is null || TickBox is null || PlayerNameBox is null)
+        {
+            return;
+        }
+        var config = BuildConfigFromUi();
+        EnsureJapanMapIfNeeded(config, out var switchedMap);
+        if (switchedMap)
+        {
+            _loadingUi = true;
+            try
+            {
+                SelectLevelAndMode(config.Level, config.Mode);
+            }
+            finally
+            {
+                _loadingUi = false;
+            }
+            UpdatePreview();
+            SetHint("已自动切到「硫磺岛」（日军 vs 美军）；点「开局 / 换图」后进图自动进入日军阵营。");
+        }
+        PersistConfigFromUi();
+        UpdateFactionHint(switchedMap ? "已自动切到硫磺岛；进图后自动换到队伍 2（日军防守方）。" : null);
+
+        var targetTeam = Bf5TeamService.ResolveTargetTeam(config.FactionPreference);
+        if (targetTeam is 1 or 2 && Bf5Session.IsConnected && Bf5Session.State?.InMatch == true)
+        {
+            Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, DateTime.Now, msg =>
+                Dispatcher.BeginInvoke(new Action(() => { if (_family == GameFamily.BF5) SetHint(msg); })));
+        }
+        await Task.CompletedTask;
+    }
+
+    private async void SwitchTeamNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_family != GameFamily.BF5)
+        {
+            return;
+        }
+        SwitchTeamNowButton.IsEnabled = false;
+        try
+        {
+            PersistConfigFromUi();
+            await Bf5TeamService.SwitchLocalPlayerNowAsync(PlayerNameBox.Text, msg =>
+                Dispatcher.BeginInvoke(new Action(() => SetHint(msg))));
+            UpdateCurrentTeamBadge();
+        }
+        catch (Exception ex)
+        {
+            SetHint($"换队失败：{ex.Message}");
+        }
+        finally
+        {
+            SwitchTeamNowButton.IsEnabled = true;
+        }
     }
 
     private void SelectLevelAndMode(string? level, string? mode)
@@ -280,6 +433,7 @@ public partial class LaunchPage : UserControl
             return;
         }
         UpdateMapPathText();
+        UpdateFactionHint();
     }
 
     private Bf5ServerConfig BuildConfigFromUi()
@@ -304,6 +458,8 @@ public partial class LaunchPage : UserControl
         config.UseProxy = ProxyCheck.IsChecked == true;
         config.Rotation = _rotation.Select(r => new Bf5RotationEntry(r.Level, r.Mode)).ToList();
         config.RotationEnabled = RotationEnabledCheck.IsChecked == true;
+        config.FactionPreference = CurrentFactionPreference();
+        config.PlayerName = PlayerNameBox?.Text.Trim() ?? config.PlayerName;
         return config;
     }
 
@@ -349,6 +505,7 @@ public partial class LaunchPage : UserControl
         }
         PopulateModes(MapBox.SelectedItem as Bf5MapInfo, null);
         UpdatePreview();
+        UpdateFactionHint();
     }
 
     private void UpdatePreview()
@@ -463,13 +620,40 @@ public partial class LaunchPage : UserControl
             return;
         }
         var config = BuildConfigFromUi();
+        EnsureJapanMapIfNeeded(config, out var switchedToJapanMap);
+        if (switchedToJapanMap)
+        {
+            _loadingUi = true;
+            try
+            {
+                SelectLevelAndMode(config.Level, config.Mode);
+            }
+            finally
+            {
+                _loadingUi = false;
+            }
+            UpdatePreview();
+            UpdateFactionHint();
+        }
         _profile.Bf5Server = config;
         SaveProfile?.Invoke(_profile);
+        Bf5TeamService.CancelAutoTeam();
         SendServerButton.IsEnabled = false;
         try
         {
+            var startedAt = DateTime.Now;
             await Bf5Session.SendServerAsync(config);
-            SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}");
+            var targetTeam = Bf5TeamService.ResolveTargetTeam(config.FactionPreference);
+            if (targetTeam is 1 or 2)
+            {
+                Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, startedAt, msg =>
+                    Dispatcher.BeginInvoke(new Action(() => { if (_family == GameFamily.BF5) SetHint(msg); })));
+                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}；进图后将自动切到{Bf5TeamService.PreferenceLabel(config.FactionPreference)}。");
+            }
+            else
+            {
+                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}");
+            }
         }
         catch (Exception ex)
         {

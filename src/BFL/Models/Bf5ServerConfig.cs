@@ -25,6 +25,10 @@ public sealed class Bf5ServerConfig
     /// <summary>地图轮换列表：BFL 在回合结束重载同一张图时按列表切下一张。</summary>
     public List<Bf5RotationEntry> Rotation { get; set; } = [];
     public bool RotationEnabled { get; set; }
+    /// <summary>进入阵营偏好：default=跟随地图默认；jpn=日军（太平洋图，非太平洋图自动切硫磺岛）；team1/team2=指定队伍编号。</summary>
+    public string FactionPreference { get; set; } = "default";
+    /// <summary>本机玩家名（用于 switchteam 换队；留空时从 TONGA 日志自动识别）。</summary>
+    public string PlayerName { get; set; } = string.Empty;
 
     public Bf5ServerConfig Clone()
     {
@@ -44,6 +48,8 @@ public sealed class Bf5ServerConfig
             AttackerTickets = AttackerTickets,
             RotationEnabled = RotationEnabled,
             Rotation = Rotation.Select(r => new Bf5RotationEntry { Level = r.Level, Mode = r.Mode }).ToList(),
+            FactionPreference = FactionPreference,
+            PlayerName = PlayerName,
         };
     }
 }
