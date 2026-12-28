@@ -10,7 +10,7 @@ namespace BFL.Services;
 
 /// <summary>
 /// loadouts.json 物品编号（32 位小端 hex 字符串）-> 本地资产路径 / 兵种名的反向索引。
-/// 数据源全部来自 OfflineCompany 下已有对照表（loadout_map_final.json、loadout_sight_values.json），
+/// 数据源来自 OfflineCompany 下对照表（loadout_guid_index.txt、loadout_map_final.json、loadout_sight_values.json；缺失时由内置种子表自动释放），
 /// 用于 TONGA 1.0.3+ 精简掉 itemName / valueName / name / kit / characterName 后仍能按编号准确回读。
 /// 只读本地对照表，绝不修改游戏文件，也不猜测未收录的编号。
 /// </summary>
@@ -147,88 +147,104 @@ internal static class LoadoutHexIndex
 
     private static void EnsureLoaded()
     {
-        if (_loaded) return;
-        try
+        lock (Gate)
         {
+            if (_loaded) return;
+            try { LoadoutTableResources.EnsureAvailable(); } catch { /* 释放失败时仍尝试读取磁盘已有表 */ }
             var dir = OfflineCompanyPaths.RootDir;
-            var mapPath = Path.Combine(dir, "loadout_map_final.json");
-            using (var doc = JsonDocument.Parse(File.ReadAllText(mapPath, Encoding.UTF8)))
+
+            // 旧版 v2 编号映射（loadouts.json version:2 使用）；独立加载，缺失不影响 v3 GUID 索引。
+            try
             {
-                var root = doc.RootElement;
-                var assetPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-                if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Object)
+                var mapPath = Path.Combine(dir, "loadout_map_final.json");
+                if (File.Exists(mapPath))
+                using (var doc = JsonDocument.Parse(File.ReadAllText(mapPath, Encoding.UTF8)))
                 {
-                    foreach (var prop in assets.EnumerateObject())
-                    {
-                        if (prop.Value.ValueKind != JsonValueKind.String) continue;
-                        var hk = KeyFromNumberString(prop.Name);
-                        var val = prop.Value.GetString() ?? "";
-                        if (hk.Length == 0 || val.Length == 0) continue;
-                        AddPath(hk, val);
-                        assetPaths[prop.Name.Trim().ToLowerInvariant()] = val.Replace('\\', '/').ToLowerInvariant();
+                    var root = doc.RootElement;
+                    var assetPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-                        if (val.StartsWith("gameplay/kits/", StringComparison.OrdinalIgnoreCase))
+                    if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var prop in assets.EnumerateObject())
                         {
-                            var segs = val.Replace('\\', '/').TrimEnd('/').Split('/');
-                            if (segs.Length > 0) AddKitName(hk, segs[^1]);
+                            if (prop.Value.ValueKind != JsonValueKind.String) continue;
+                            var hk = KeyFromNumberString(prop.Name);
+                            var val = prop.Value.GetString() ?? "";
+                            if (hk.Length == 0 || val.Length == 0) continue;
+                            AddPath(hk, val);
+                            assetPaths[prop.Name.Trim().ToLowerInvariant()] = val.Replace('\\', '/').ToLowerInvariant();
+
+                            if (val.StartsWith("gameplay/kits/", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var segs = val.Replace('\\', '/').TrimEnd('/').Split('/');
+                                if (segs.Length > 0) AddKitName(hk, segs[^1]);
+                            }
+                        }
+                    }
+
+                    if (root.TryGetProperty("unresolvedAssets", out var unres) && unres.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var prop in unres.EnumerateObject())
+                        {
+                            if (prop.Value.ValueKind != JsonValueKind.Array) continue;
+                            var hk = KeyFromNumberString(prop.Name);
+                            if (hk.Length == 0) continue;
+                            foreach (var item in prop.Value.EnumerateArray())
+                                if (item.ValueKind == JsonValueKind.String) AddPath(hk, item.GetString());
+                        }
+                    }
+
+                    if (root.TryGetProperty("kitKeys", out var kitKeys) && kitKeys.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var prop in kitKeys.EnumerateObject())
+                        {
+                            if (prop.Value.ValueKind != JsonValueKind.String) continue;
+                            AddKitName(KeyFromNumberString(prop.Name), prop.Value.GetString());
+                        }
+                    }
+
+                    if (root.TryGetProperty("numbers", out var numbers) && numbers.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var prop in numbers.EnumerateObject())
+                        {
+                            if (prop.Value.ValueKind != JsonValueKind.Object) continue;
+                            if (!prop.Value.TryGetProperty("guid", out var gEl) || gEl.ValueKind != JsonValueKind.String) continue;
+                            var g = (gEl.GetString() ?? "").Trim().ToLowerInvariant();
+                            if (g.Length != 32) continue;
+                            if (assetPaths.TryGetValue(prop.Name.Trim().ToLowerInvariant(), out var path))
+                                AddPath(g, path);
                         }
                     }
                 }
-
-                // 一个编号对应多个候选资产的条目：全部收录为候选，由槽位/目录选项消歧。
-                if (root.TryGetProperty("unresolvedAssets", out var unres) && unres.ValueKind == JsonValueKind.Object)
-                {
-                    foreach (var prop in unres.EnumerateObject())
-                    {
-                        if (prop.Value.ValueKind != JsonValueKind.Array) continue;
-                        var hk = KeyFromNumberString(prop.Name);
-                        if (hk.Length == 0) continue;
-                        foreach (var item in prop.Value.EnumerateArray())
-                            if (item.ValueKind == JsonValueKind.String) AddPath(hk, item.GetString());
-                    }
-                }
-
-                if (root.TryGetProperty("kitKeys", out var kitKeys) && kitKeys.ValueKind == JsonValueKind.Object)
-                {
-                    foreach (var prop in kitKeys.EnumerateObject())
-                    {
-                        if (prop.Value.ValueKind != JsonValueKind.String) continue;
-                        AddKitName(KeyFromNumberString(prop.Name), prop.Value.GetString());
-                    }
-                }
-
-                // numbers 表里的 guid（资源实例 GUID 十六进制）若与 assets 的编号同源，也一并挂上路径，覆盖 GUID 型 value。
-                if (root.TryGetProperty("numbers", out var numbers) && numbers.ValueKind == JsonValueKind.Object)
-                {
-                    foreach (var prop in numbers.EnumerateObject())
-                    {
-                        if (prop.Value.ValueKind != JsonValueKind.Object) continue;
-                        if (!prop.Value.TryGetProperty("guid", out var gEl) || gEl.ValueKind != JsonValueKind.String) continue;
-                        var g = (gEl.GetString() ?? "").Trim().ToLowerInvariant();
-                        if (g.Length != 32) continue;
-                        if (assetPaths.TryGetValue(prop.Name.Trim().ToLowerInvariant(), out var path))
-                            AddPath(g, path);
-                    }
-                }
             }
-
-            var sightPath = Path.Combine(dir, "loadout_sight_values.json");
-            if (File.Exists(sightPath))
+            catch
             {
-                using var sdoc = JsonDocument.Parse(File.ReadAllText(sightPath, Encoding.UTF8));
-                if (sdoc.RootElement.TryGetProperty("sightValues", out var sv) && sv.ValueKind == JsonValueKind.Object)
+                // v2 编号表不可读不影响 v3 索引
+            }
+
+            try
+            {
+                var sightPath = Path.Combine(dir, "loadout_sight_values.json");
+                if (File.Exists(sightPath))
                 {
-                    foreach (var prop in sv.EnumerateObject())
+                    using var sdoc = JsonDocument.Parse(File.ReadAllText(sightPath, Encoding.UTF8));
+                    if (sdoc.RootElement.TryGetProperty("sightValues", out var sv) && sv.ValueKind == JsonValueKind.Object)
                     {
-                        if (prop.Value.ValueKind != JsonValueKind.String) continue;
-                        var v = (prop.Value.GetString() ?? "").Trim().ToLowerInvariant();
-                        if (v.Length == 32) AddPath(v, prop.Name);
+                        foreach (var prop in sv.EnumerateObject())
+                        {
+                            if (prop.Value.ValueKind != JsonValueKind.String) continue;
+                            var v = (prop.Value.GetString() ?? "").Trim().ToLowerInvariant();
+                            if (v.Length == 32) AddPath(v, prop.Name);
+                        }
                     }
                 }
             }
+            catch
+            {
+                // 瞄具补充表不可读时忽略
+            }
 
-            // TONGA 1.0.3 (version 3) 使用 __InstanceGuid / ExportedGuid 原始字节序 32hex 作为键和引用值。
+            // TONGA 1.0.3 (version 3) 使用 __InstanceGuid 原始字节序（bytes_le）32hex 作为键和引用值。
             try
             {
                 var guidIndexPath = Path.Combine(dir, "loadout_guid_index.txt");
@@ -278,14 +294,10 @@ internal static class LoadoutHexIndex
             }
             catch
             {
-                // GUID 索引加载失败不影响 v2 NumKey 索引。
+                // GUID 索引加载失败保持空表，回读退化为不识别而不是误识别。
             }
 
             _loaded = true;
-        }
-        catch
-        {
-            // 加载失败保持 _loaded = false，后续重试；本次按空表处理，回读退化为不识别而不是误识别。
         }
     }
 }

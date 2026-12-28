@@ -172,6 +172,7 @@ public static class WeaponSightCatalogService
             var byLeaf = new Dictionary<string, CatalogWeapon>(StringComparer.OrdinalIgnoreCase);
             try
             {
+                LoadoutTableResources.EnsureAvailable();
                 var path = Path.Combine(OfflineCompanyPaths.RootDir, "weapon_sight_catalog.json");
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 if (doc.RootElement.TryGetProperty("weapons", out var arr) && arr.ValueKind == JsonValueKind.Array)

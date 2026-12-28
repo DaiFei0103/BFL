@@ -10,7 +10,7 @@
     <RootNamespace>BFL</RootNamespace>
     <ApplicationTitle>BFL</ApplicationTitle>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\bfl_logo.png" />
@@ -19,6 +19,13 @@
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\init.lua" LogicalName="BFL.OfflineCompany.Server.init.lua" />
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\Catalog.lua" LogicalName="BFL.OfflineCompany.Server.Catalog.lua" />
     <EmbeddedResource Include="Resources\OfflineCompany\vehicle_talent_guids.json" LogicalName="BFL.OfflineCompany.vehicle_talent_guids.json" />
+    <!-- 配装读写静态对照种子表（纯资产路径↔GUID/编号元数据，不含游戏二进制或美术资源）：本地缺失时由 LoadoutTableResources 自动释放 -->
+    <EmbeddedResource Include="Resources\OfflineCompany\LoadoutTables\loadout_guid_index.txt" LogicalName="BFL.OfflineCompany.Tables.loadout_guid_index.txt" />
+    <EmbeddedResource Include="Resources\OfflineCompany\LoadoutTables\loadout_map_final.json" LogicalName="BFL.OfflineCompany.Tables.loadout_map_final.json" />
+    <EmbeddedResource Include="Resources\OfflineCompany\LoadoutTables\loadout_sight_values.json" LogicalName="BFL.OfflineCompany.Tables.loadout_sight_values.json" />
+    <EmbeddedResource Include="Resources\OfflineCompany\LoadoutTables\loadout_weapon_catalog.json" LogicalName="BFL.OfflineCompany.Tables.loadout_weapon_catalog.json" />
+    <EmbeddedResource Include="Resources\OfflineCompany\LoadoutTables\vehicle_appearance_catalog.json" LogicalName="BFL.OfflineCompany.Tables.vehicle_appearance_catalog.json" />
+    <EmbeddedResource Include="Resources\OfflineCompany\LoadoutTables\weapon_sight_catalog.json" LogicalName="BFL.OfflineCompany.Tables.weapon_sight_catalog.json" />
     <!-- 离线连队只读提取脚本与中文译名表（从玩家本机正版 BF5 提取，随 BFL 轻量分发） -->
     <EmbeddedResource Include="Resources\OfflineCompany\names_zh.py" LogicalName="BFL.OfflineCompany.names_zh.py" />
     <EmbeddedResource Include="Resources\OfflineCompany\official_resolver.py" LogicalName="BFL.OfflineCompany.official_resolver.py" />

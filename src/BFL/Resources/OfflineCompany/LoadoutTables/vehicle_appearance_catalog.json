@@ -1,0 +1,4360 @@
+{
+  "version": 1,
+  "teams": {
+    "GER": {
+      "value": "8aeb4e5d6446724dbc4c39c7e0bed6d6",
+      "valueName": "Gameplay/Teams/BFTeamData_GER_Europe"
+    },
+    "US": {
+      "value": "2b95f81cd2ec3a4cbc3b8944f096dd8d",
+      "valueName": "Gameplay/Teams/BFTeamData_US_Europe"
+    },
+    "GBR": {
+      "value": "f390f14f10abaa4996516a4a050d7c48",
+      "valueName": "Gameplay/Teams/BFTeamData_UK"
+    },
+    "JPN": {
+      "value": "d385a10ba31dbc4499869a12e50140eb",
+      "valueName": "Gameplay/Teams/BFTeamData_JPN"
+    }
+  },
+  "vehicles": {
+    "blenheim": {
+      "variants": {
+        "veh_blenheim_mki_customization_asset": "152e",
+        "veh_blenheim_mkif_customization_asset": "7ab"
+      },
+      "skins": {
+        "mki_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "mki_common": {
+          "kind": "num",
+          "value": "ac06000000000000ad06000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKI_COMMON",
+          "value3": "365f10b42b853742b84f4d9ad51eeebf"
+        },
+        "mki_uncommon": {
+          "kind": "num",
+          "value": "c31c000000000000c41c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKI_UNCOMMON",
+          "value3": "f1de54b5f4bfc541ba56114017d5ea69"
+        },
+        "romanian": {
+          "kind": "num",
+          "value": "ee02000000000000ef02000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_Romanian",
+          "value3": "56166eb0063ef14fb7835958d9562d3d"
+        },
+        "mki_rare": {
+          "kind": "num",
+          "value": "511c000000000000521c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKI_RARE",
+          "value3": "00bf223fdb19be4fa61da369395bda3b"
+        },
+        "mki_epic": {
+          "kind": "num",
+          "value": "93180000000000009418000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKI_EPIC",
+          "value3": "329295e5ffd7e8458c8dd6af63e90397"
+        },
+        "cologneraider": {
+          "kind": "num",
+          "value": "d323000000000000d423000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_CologneRaider",
+          "value3": "cfb5d0728fbb774b9441075c2afd8765"
+        },
+        "indonesia": {
+          "kind": "num",
+          "value": "3d1e0000000000003e1e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_Indonesia",
+          "value3": "844b9f6c5731f24a886189ae3fe3ae5b"
+        },
+        "britainfirst": {
+          "kind": "num",
+          "value": "d81b000000000000d91b000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_BritainFirst",
+          "value3": "33b65a92e6fd5c4d8531476cee938352"
+        },
+        "targettug": {
+          "kind": "num",
+          "value": "51040000000000005204000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_TargetTug",
+          "value3": "35ed8a36d78de54e8c6ad4084f3fcd73"
+        },
+        "mkif_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "mkif_common": {
+          "kind": "num",
+          "value": "b324000000000000b424000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKIF_COMMON",
+          "value3": "ef1af2e94e194e42ad65935d1ddab617"
+        },
+        "aussie": {
+          "kind": "num",
+          "value": "0c040000000000000d04000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_Aussie",
+          "value3": "5c11d270dc386049ab037d99c734c009"
+        },
+        "mkif_uncommon": {
+          "kind": "num",
+          "value": "391b0000000000003a1b000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKIF_UNCOMMON",
+          "value3": "bad491f1cc3bec4ca0e5df51a1927565"
+        },
+        "mkif_rare": {
+          "kind": "num",
+          "value": "280f000000000000290f000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKIF_RARE",
+          "value3": "2b5277de8f0c6242bd1a440338f083b2"
+        },
+        "mkif_epic": {
+          "kind": "num",
+          "value": "5b100000000000005c10000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_MKIF_EPIC",
+          "value3": "b23f89758980254988d254843fdc8390"
+        },
+        "freefrench": {
+          "kind": "num",
+          "value": "af00000000000000b000000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_FreeFrench",
+          "value3": "496cd699cbf979488e04bdeb1faf6f39"
+        },
+        "temperatesea": {
+          "kind": "num",
+          "value": "fc1c000000000000fd1c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_TemperateSea",
+          "value3": "b031d53b093090439cf3784e686c914b"
+        },
+        "shippingraider": {
+          "kind": "num",
+          "value": "291b0000000000002a1b000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_ShippingRaider",
+          "value3": "8e379d87c3f71944831e6831964e4081"
+        },
+        "coastalcommand": {
+          "kind": "num",
+          "value": "10160000000000001116000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Blenheim/U_VEH_Plane_Blenheim_OV_CoastalCommand",
+          "value3": "50d48e7717ac994086a5118071397119"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "mosquito": {
+      "variants": {
+        "veh_mosquito_fbmkvi_customization_asset": "29",
+        "veh_mosquito_fmkii_customization_asset": "1160"
+      },
+      "skins": {
+        "fbmkvi_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "fbmkvi_common": {
+          "kind": "num",
+          "value": "17060000000000001806000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_Common",
+          "value3": "3bcd725fe4adf045b684ee982c9631ee"
+        },
+        "fbmkvi_uncommon": {
+          "kind": "num",
+          "value": "591e0000000000005a1e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_Uncommon",
+          "value3": "43243856751a6448bccd9ee6be5df5b4"
+        },
+        "fbmkvi_rare": {
+          "kind": "num",
+          "value": "8b1b0000000000008c1b000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_Rare",
+          "value3": "17cc78022016a243a1d0b09ca66a7936"
+        },
+        "fbmkvi_epic": {
+          "kind": "num",
+          "value": "c51c000000000000c61c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_Epic",
+          "value3": "19667bf3825c4348a06657ad040ad91b"
+        },
+        "fbmkvi_dumdum": {
+          "kind": "num",
+          "value": "63130000000000006413000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_DumDum",
+          "value3": "c82e2b7e673d6d46afb4596fe9b382ad"
+        },
+        "fbmkvi_blacksilver": {
+          "kind": "num",
+          "value": "a408000000000000a508000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_BlackSilver",
+          "value3": "c1aaefc5c2122c4a90f98f6cd3ad0a4b"
+        },
+        "fbmkvi_yellowbelly": {
+          "kind": "num",
+          "value": "5d010000000000005e01000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_YellowBelly",
+          "value3": "7564f88392238744913167915e77038f"
+        },
+        "fbmkvi_prototype": {
+          "kind": "num",
+          "value": "6e250000000000006f25000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FBMKVI_Prototype",
+          "value3": "8756e4c7f395d24a8cffcd5b9f700533"
+        },
+        "fmkii_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "fmkii_common": {
+          "kind": "num",
+          "value": "e812000000000000e912000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_Common",
+          "value3": "756c919357820b42b10c89c7d558652a"
+        },
+        "fmkii_uncommon": {
+          "kind": "num",
+          "value": "151a000000000000161a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_Uncommon",
+          "value3": "7676dc56102b6740be30b47ab3ff8f41"
+        },
+        "fmkii_rare": {
+          "kind": "num",
+          "value": "d601000000000000d701000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_Rare",
+          "value3": "a869a41dc25f5f45b0e6473de363c85c"
+        },
+        "fmkii_epic": {
+          "kind": "num",
+          "value": "41070000000000004207000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_Epic",
+          "value3": "cd3ef02b827bef41a2f143d71042c536"
+        },
+        "fmkii_seablue": {
+          "kind": "num",
+          "value": "0f110000000000001011000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_SeaBlue",
+          "value3": "3b0194ba40c7fb4f86df739fcad32b59"
+        },
+        "fmkii_bluesilver": {
+          "kind": "num",
+          "value": "8f190000000000009019000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_BlueSilver",
+          "value3": "b76f3a63d36ebb4c98ad3bfcb55499bb"
+        },
+        "fmkii_brg": {
+          "kind": "num",
+          "value": "320e000000000000330e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_BRG",
+          "value3": "0f5ed6458db114488a9c534de4140ae1"
+        },
+        "fmkii_tug": {
+          "kind": "num",
+          "value": "891d0000000000008a1d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Mosquito/U_VEH_Plane_Mosquito_OV_FMKII_Tug",
+          "value3": "96f9fb60e48c3b43844310731538e9c6"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "spitfire": {
+      "variants": {
+        "veh_spitfire_mkvb_customization_asset": "23b4"
+      },
+      "skins": {
+        "mkva_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "mkva_common": {
+          "kind": "num",
+          "value": "26010000000000002701000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVA_Common",
+          "value3": "8cc340932137664db8ca10b8f87ddf89"
+        },
+        "mkva_uncommon": {
+          "kind": "num",
+          "value": "871c000000000000881c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVA_Uncommon",
+          "value3": "a8e680cbcf3d38419fd2e12c31f75b2a"
+        },
+        "mkva_rare": {
+          "kind": "num",
+          "value": "89090000000000008a09000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVA_Rare",
+          "value3": "54e1fb5c5eb66e499538f3e0d79be0a0"
+        },
+        "mkva_epic": {
+          "kind": "num",
+          "value": "9f04000000000000a004000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVA_Epic",
+          "value3": "242543a8ca60d441bcb47fc8db98bf26"
+        },
+        "mkvb_shetland": {
+          "kind": "num",
+          "value": "91140000000000009214000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Shetland",
+          "value3": "f55d2386e1eea544938968edd249bb81"
+        },
+        "mkvb_prototype": {
+          "kind": "num",
+          "value": "42230000000000004323000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Prototype",
+          "value3": "60bf1378b57bae43967021a7395ac3b7"
+        },
+        "mkvb_silver": {
+          "kind": "num",
+          "value": "d517000000000000d617000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Silver",
+          "value3": "e455f2261b01a748b154c493b2a0acda"
+        },
+        "mkvb_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "mkvb_common": {
+          "kind": "num",
+          "value": "9f10000000000000a010000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Common",
+          "value3": "d24d020dbea2564ba41583b515053537"
+        },
+        "mkvb_uncommon": {
+          "kind": "num",
+          "value": "b516000000000000b616000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Uncommon",
+          "value3": "2348c8cef748d34ab82b9806b5e056df"
+        },
+        "mkvb_rare": {
+          "kind": "num",
+          "value": "4d1d0000000000004e1d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Rare",
+          "value3": "168c5e72773cb64f8734ffbbfdcca651"
+        },
+        "mkvb_malta": {
+          "kind": "num",
+          "value": "ff0c000000000000000d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Malta",
+          "value3": "cca3ffa000c6db4ca0ecf6d1feb502d6"
+        },
+        "mkvb_epic": {
+          "kind": "num",
+          "value": "59070000000000005a07000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Epic",
+          "value3": "5b05151bcb1a294c857cc9efd1614b7f"
+        },
+        "mkvb_pink": {
+          "kind": "num",
+          "value": "961c000000000000971c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_Pink",
+          "value3": "a6e583bff6e40e40b7080a91bafef428"
+        },
+        "mkvb_brg": {
+          "kind": "num",
+          "value": "12110000000000001311000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Aircraft/Spitfire/U_VEH_Plane_Spitfire_OV_MKVB_BRG",
+          "value3": "d193f90ea277064a86d1abc1210f40e7"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "archer": {
+      "variants": {
+        "veh_archer_customization_asset": "1f2e"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "fielddrab": {
+          "kind": "num",
+          "value": "f604000000000000f704000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_FieldDrab_Archer",
+          "value3": "53c2f7b0b3419a299ccac7c8fcf68c34"
+        },
+        "common": {
+          "kind": "guid",
+          "value": "7b56080acd619343bcd797b1ec2d4257",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Archer/U_VEH_Tank_Archer_OV_Common",
+          "value3": "7b56080acd619343bcd797b1ec2d4257"
+        },
+        "homeguard": {
+          "kind": "guid",
+          "value": "2403766db1ee4f4dac0d5d8e0ee1d3e6",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Archer/U_VEH_Tank_Archer_OV_Homeguard",
+          "value3": "2403766db1ee4f4dac0d5d8e0ee1d3e6"
+        },
+        "vulcan": {
+          "kind": "num",
+          "value": "680e000000000000690e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Vulcan_Archer",
+          "value3": "6de31aede68b4f8607fed700beb3a926"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "589571533fbd6d428c0c2960dc89b714",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Archer/U_VEH_Tank_Archer_OV_Uncommon",
+          "value3": "589571533fbd6d428c0c2960dc89b714"
+        },
+        "opcrusader": {
+          "kind": "guid",
+          "value": "91e5764ebf849a47a88884a411b9b528",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Archer/U_VEH_Tank_Archer_OV_OpCrusader",
+          "value3": "91e5764ebf849a47a88884a411b9b528"
+        },
+        "maltese": {
+          "kind": "num",
+          "value": "621a000000000000631a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Maltese_Archer",
+          "value3": "1cfbf4a3ebb94ea078efdd11a3067045"
+        },
+        "dragoon": {
+          "kind": "num",
+          "value": "bb10000000000000bc10000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Dragoon_Archer",
+          "value3": "7a9aedc0c2e7ff1834da00296766610a"
+        },
+        "whitewash": {
+          "kind": "num",
+          "value": "00160000000000000116000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Whitewash_Archer",
+          "value3": "a4fcec41de44d51b03f086da7155104d"
+        },
+        "epic": {
+          "kind": "guid",
+          "value": "2c3dc219379aa341b782720a6fecc93e",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Archer/U_VEH_Tank_Archer_OV_Epic",
+          "value3": "2c3dc219379aa341b782720a6fecc93e"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "44be35e74aef814996dc4bf48cdb71f3",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Archer/U_VEH_Tank_Archer_OV_Rare",
+          "value3": "44be35e74aef814996dc4bf48cdb71f3"
+        },
+        "aberdeen": {
+          "kind": "num",
+          "value": "3a180000000000003b18000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Aberdeen_Archer",
+          "value3": "174ca24eec559e51ea72add32ebf6597"
+        },
+        "brick": {
+          "kind": "num",
+          "value": "ae08000000000000af08000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Brick_Archer",
+          "value3": "db81d8091c794593a9038b1a555b4eff"
+        },
+        "veh_tank_valentine_archer_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_archer": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Archer",
+          "value3": ""
+        },
+        "pf_tank_archer_default_chassi": {
+          "kind": "guid",
+          "value": "17453a59d203e94c888f4cc0a928c803",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Default_Chassi",
+          "value3": "17453a59d203e94c888f4cc0a928c803"
+        },
+        "pf_tank_archer_rookie_chassi": {
+          "kind": "num",
+          "value": "11060000000000001206000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Rookie_Chassi",
+          "value3": "6e5e6d3b9791904fb51958cbc4a006eb"
+        },
+        "pf_tank_archer_cargo_chassi": {
+          "kind": "num",
+          "value": "fe01000000000000ff01000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Cargo_Chassi",
+          "value3": "166be6f94248ae49a2c76ce147ff2fa4"
+        },
+        "pf_tank_archer_tracks_chassi": {
+          "kind": "num",
+          "value": "e125000000000000e225000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Tracks_Chassi",
+          "value3": "483480ed25187e48bb259398947b212d"
+        },
+        "pf_tank_archer_foliage_chassi": {
+          "kind": "num",
+          "value": "de1d000000000000df1d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Foliage_Chassi",
+          "value3": "e9b379846130db44ba79297cf6fd42e6"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_archer": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Archer",
+          "value3": ""
+        },
+        "pf_tank_archer_default_turret": {
+          "kind": "guid",
+          "value": "1676d73b2bda6d41b7bb029b889199ef",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Default_Turret",
+          "value3": "1676d73b2bda6d41b7bb029b889199ef"
+        },
+        "pf_tank_archer_rookie_turret": {
+          "kind": "num",
+          "value": "26030000000000002703000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Rookie_Turret",
+          "value3": "ecf33842722d384a9d5182856cebf10c"
+        },
+        "pf_tank_archer_cargo_turret": {
+          "kind": "num",
+          "value": "ad21000000000000ae21000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Cargo_Turret",
+          "value3": "8c20d21d3c709e4bb880b51538327498"
+        },
+        "pf_tank_archer_tracks_turret": {
+          "kind": "num",
+          "value": "ef0b000000000000f00b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Tracks_Turret",
+          "value3": "cf68a27321347a4696b2580eb1e1df60"
+        },
+        "pf_tank_archer_foliage_turret": {
+          "kind": "num",
+          "value": "1d010000000000001e01000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Archer/DressingPrefabs/PF_Tank_Archer_Foliage_Turret",
+          "value3": "69f2269e8c1a2f4ca7584b1a317e0631"
+        }
+      }
+    },
+    "bishop": {
+      "variants": {
+        "veh_bishop_customization_asset": "b7"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Bishop_OliveDrab",
+          "value3": ""
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Bishop_WhiteWash",
+          "value3": ""
+        },
+        "rare": {
+          "kind": "num",
+          "value": "d216000000000000d316000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Aberdeen",
+          "value3": "5cbf2cdd9101324f89e862e06efcb2fa"
+        },
+        "epic": {
+          "kind": "num",
+          "value": "3b020000000000003c02000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Brick",
+          "value3": "4ebae83f5426024eba06f8248023ce4a"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "churchillcrocodile": {
+      "variants": {},
+      "skins": {},
+      "chassis": {},
+      "turret": {}
+    },
+    "churchillgc": {
+      "variants": {
+        "veh_churchillgc_customization_asset": "1f9a"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "fielddrab": {
+          "kind": "guid",
+          "value": "927347deba31eb41ab4645e46b250c3b",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_FieldDrab",
+          "value3": "927347deba31eb41ab4645e46b250c3b"
+        },
+        "common": {
+          "kind": "guid",
+          "value": "c7d159d157264d44b41b326befa4f6e0",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_Common",
+          "value3": "c7d159d157264d44b41b326befa4f6e0"
+        },
+        "homeguard": {
+          "kind": "guid",
+          "value": "2f7c3ec83f3ead4aa55b47a0c3e191db",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_Homeguard",
+          "value3": "2f7c3ec83f3ead4aa55b47a0c3e191db"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "342b7609328a8a43b0a32a8fe90f9e97",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_Uncommon",
+          "value3": "342b7609328a8a43b0a32a8fe90f9e97"
+        },
+        "overwash": {
+          "kind": "num",
+          "value": "24090000000000002509000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Guncarrier_Overwash",
+          "value3": "ece82e5daad9734884d115e05372abd0"
+        },
+        "aberdeen": {
+          "kind": "num",
+          "value": "c503000000000000c603000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Aberdeen_GC",
+          "value3": "5884ce773b00c38fd0545c8dbd27327c"
+        },
+        "sheik": {
+          "kind": "guid",
+          "value": "741f20007b9f5341a67ff6a86d6299c1",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_Sheik",
+          "value3": "741f20007b9f5341a67ff6a86d6299c1"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "55afa2c391431a479db61290601e518d",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_Rare",
+          "value3": "55afa2c391431a479db61290601e518d"
+        },
+        "epic": {
+          "kind": "guid",
+          "value": "8a4af30c7e85a64781c6549eea608d53",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_Epic",
+          "value3": "8a4af30c7e85a64781c6549eea608d53"
+        },
+        "crusader": {
+          "kind": "num",
+          "value": "c417000000000000c517000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Crusader_GC",
+          "value3": "443a32bd896e94092d57cc4bd351c4ac"
+        },
+        "vulcan": {
+          "kind": "num",
+          "value": "13140000000000001414000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Vulcan_GC",
+          "value3": "973b717131e42e88492c2903eed95750"
+        },
+        "black": {
+          "kind": "guid",
+          "value": "047fc5fc7b45234592229dc570b853c0",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillGC/U_VEH_Tank_ChurchillGC_OV_Black",
+          "value3": "047fc5fc7b45234592229dc570b853c0"
+        },
+        "veh_tank_churchillguncarrier_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_turret_none_churchillgc": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_ChurchillGC",
+          "value3": ""
+        },
+        "pf_tank_churchillguncarrier_default_chassi": {
+          "kind": "guid",
+          "value": "2998da52c4ea1847a7c7fa7b81da5b44",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Default_Chassi",
+          "value3": "2998da52c4ea1847a7c7fa7b81da5b44"
+        },
+        "pf_tank_churchillguncarrier_cargo_chassi": {
+          "kind": "num",
+          "value": "63060000000000006406000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Cargo_Chassi",
+          "value3": "cb3c1748a7fb3042b7834f15077c1cdf"
+        },
+        "pf_tank_churchillguncarrier_sandbags_chassi": {
+          "kind": "num",
+          "value": "24160000000000002516000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Sandbags_Chassi",
+          "value3": "ce578801a4617d4d8ce26e0d34b28a2b"
+        },
+        "pf_tank_churchillguncarrier_flag_chassi": {
+          "kind": "num",
+          "value": "e112000000000000e212000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Flag_Chassi",
+          "value3": "e4ea84867ed7e74496c6c793337fb9f4"
+        },
+        "pf_tank_churchillguncarrier_foliage_chassi": {
+          "kind": "num",
+          "value": "4e060000000000004f06000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Foliage_Chassi",
+          "value3": "bb22cde4da717a448a2b826364995a0c"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_chassis_none_churchillgc": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_ChurchillGC",
+          "value3": ""
+        },
+        "pf_tank_churchillguncarrier_default_turret": {
+          "kind": "guid",
+          "value": "74b83ac24f8e30488df1985dda6f998d",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Default_Turret",
+          "value3": "74b83ac24f8e30488df1985dda6f998d"
+        },
+        "pf_tank_churchillguncarrier_cargo_turret": {
+          "kind": "num",
+          "value": "d620000000000000d720000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Cargo_Turret",
+          "value3": "66f22ba9dfd5a74f9dcae8e59771d33d"
+        },
+        "pf_tank_churchillguncarrier_sandbags_turret": {
+          "kind": "num",
+          "value": "3a0f0000000000003b0f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Sandbags_Turret",
+          "value3": "53c589ad40edce4e9a33c6162faeface"
+        },
+        "pf_tank_churchillguncarrier_flag_turret": {
+          "kind": "num",
+          "value": "631b000000000000641b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Flag_Turret",
+          "value3": "9286f8d3b80ee84fbf7668ef48f34cb0"
+        },
+        "pf_tank_churchillguncarrier_foliage_turret": {
+          "kind": "num",
+          "value": "1d150000000000001e15000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ChurchillGunCarrier/DressingPreFab/PF_Tank_ChurchillGunCarrier_Foliage_Turret",
+          "value3": "680d4df995b6dc4da858aaf6e1bd7c1a"
+        }
+      }
+    },
+    "churchillmkviii": {
+      "variants": {
+        "veh_churchillmkvii_customization_asset": "71e"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "c0ceaf3541fa7349a5ec16102d457e68",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_Common",
+          "value3": "c0ceaf3541fa7349a5ec16102d457e68"
+        },
+        "desertmouse": {
+          "kind": "guid",
+          "value": "e3a35684a5f91242b6159a2e8f780b4b",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_DesertMouse",
+          "value3": "e3a35684a5f91242b6159a2e8f780b4b"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "5fe9ce287b6b2942b4c0a0c36bb1f2a5",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_Uncommon",
+          "value3": "5fe9ce287b6b2942b4c0a0c36bb1f2a5"
+        },
+        "lendlease": {
+          "kind": "guid",
+          "value": "6c2d3910a719fa4c800dfec2b44ad1b6",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_LendLease",
+          "value3": "6c2d3910a719fa4c800dfec2b44ad1b6"
+        },
+        "overwash": {
+          "kind": "num",
+          "value": "360b000000000000370b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Guncarrier_Overwash_MKVII",
+          "value3": "59457a02764f298d867b9d3506d7b063"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "8da75b4e7fb03b4b999c7b1261cfb100",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_Rare",
+          "value3": "8da75b4e7fb03b4b999c7b1261cfb100"
+        },
+        "epic": {
+          "kind": "guid",
+          "value": "4e7d29540335304484bc970adeb9590a",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_Epic",
+          "value3": "4e7d29540335304484bc970adeb9590a"
+        },
+        "kesserine": {
+          "kind": "num",
+          "value": "a420000000000000a520000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Kesserine",
+          "value3": "9b053bf6da1e0f49b51de2fd205478dd"
+        },
+        "tiger": {
+          "kind": "guid",
+          "value": "9f45727c66e3ea4dae03930c08237183",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_Tiger",
+          "value3": "9f45727c66e3ea4dae03930c08237183"
+        },
+        "crusader": {
+          "kind": "num",
+          "value": "40010000000000004101000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Crusader",
+          "value3": "8a4ac2c3589cf1458a65004469ff218b"
+        },
+        "vulcan": {
+          "kind": "num",
+          "value": "c013000000000000c113000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Vulcan",
+          "value3": "5c081aaf8750eb4a89b4da8d4f420972"
+        },
+        "black": {
+          "kind": "guid",
+          "value": "2c20fabe7c073343bf78a69a192be8b1",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ChurchillMKVIII/U_VEH_Tank_ChurchillMKVII_OV_Black",
+          "value3": "2c20fabe7c073343bf78a69a192be8b1"
+        },
+        "veh_tank_churchill_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_churchillmkvii": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_ChurchillMKVII",
+          "value3": ""
+        },
+        "pf_tank_churchillmkvii_default_chassi": {
+          "kind": "guid",
+          "value": "b407f4556002614ab2ea1eeba00c8efe",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Default_Chassi",
+          "value3": "b407f4556002614ab2ea1eeba00c8efe"
+        },
+        "pf_tank_churchillmkvii_rookie_chassi": {
+          "kind": "num",
+          "value": "161a000000000000171a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Rookie_Chassi",
+          "value3": "1303b946cf8fcf44a867d2b17f20d864"
+        },
+        "pf_tank_churchillmkvii_cargo_chassi": {
+          "kind": "num",
+          "value": "e60c000000000000e70c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Cargo_Chassi",
+          "value3": "ffa3b3d603c07b4eb7b1bea69dd2ee9f"
+        },
+        "pf_tank_churchillmkvii_sandbags_chassi": {
+          "kind": "num",
+          "value": "70060000000000007106000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Sandbags_Chassi",
+          "value3": "822a91f7c777c349923877a8722faf29"
+        },
+        "pf_tank_churchillmkvii_flag_chassi": {
+          "kind": "num",
+          "value": "7f050000000000008005000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Flag_Chassi",
+          "value3": "a2470cd6d9b5a645bb656b333e8e7c17"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_churchillmkvii": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_ChurchillMKVII",
+          "value3": ""
+        },
+        "pf_tank_churchillmkvii_default_turret": {
+          "kind": "guid",
+          "value": "cf36e7a46289557be0f8950e937cb6e0",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Default_Turret",
+          "value3": "cf36e7a46289557be0f8950e937cb6e0"
+        },
+        "pf_tank_churchillmkvii_rookie_turret": {
+          "kind": "num",
+          "value": "d022000000000000d122000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Rookie_Turret",
+          "value3": "44120550f12549419b1790578df906b0"
+        },
+        "pf_tank_churchillmkvii_cargo_turret": {
+          "kind": "num",
+          "value": "781f000000000000791f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Cargo_Turret",
+          "value3": "6e0b9565b3ff6b46bb0c88619ec97d9a"
+        },
+        "pf_tank_churchillmkvii_sandbags_turret": {
+          "kind": "num",
+          "value": "5a1a0000000000005b1a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Sandbags_Turret",
+          "value3": "2e418128de400d46be27917356c08380"
+        },
+        "pf_tank_churchillmkvii_flag_turret": {
+          "kind": "num",
+          "value": "dc0e000000000000dd0e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/DressingPrefabs/PF_Tank_ChurchillMkVII_Flag_Turret",
+          "value3": "3ba41dae101fae41bb21446166e1d7e7"
+        }
+      }
+    },
+    "churchillpetard": {
+      "variants": {
+        "veh_churchillpetard_customization_asset": "1b92"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "num",
+          "value": "24090000000000002509000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Guncarrier_Overwash",
+          "value3": "ece82e5daad9734884d115e05372abd0"
+        },
+        "uncommon": {
+          "kind": "num",
+          "value": "c013000000000000c113000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Vulcan",
+          "value3": "5c081aaf8750eb4a89b4da8d4f420972"
+        },
+        "rare": {
+          "kind": "num",
+          "value": "40010000000000004101000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Crusader",
+          "value3": "8a4ac2c3589cf1458a65004469ff218b"
+        },
+        "epic": {
+          "kind": "num",
+          "value": "4a0e0000000000004b0e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Churchill/Variations/VEH_Tank_Churchill_Greye-sur-Mer",
+          "value3": "c6213c4773a40845a4f728343c3919cf"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "staghoundat": {
+      "variants": {
+        "veh_staghoundat_customization_asset": "b3d"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "num",
+          "value": "68040000000000006904000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Common",
+          "value3": "5e0480f369053d419ac8a4f36ab390fe"
+        },
+        "uncommon": {
+          "kind": "num",
+          "value": "a417000000000000a517000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Uncommon",
+          "value3": "7eff25e96757864e905e70c5ba6cc82a"
+        },
+        "mouse": {
+          "kind": "num",
+          "value": "e709000000000000e809000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Mouse",
+          "value3": "ab9e85df368dbc4eaf4e55c7487d353d"
+        },
+        "rare": {
+          "kind": "num",
+          "value": "88240000000000008924000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Rare",
+          "value3": "956bfaa5caeab1469f1715234264eec4"
+        },
+        "epic": {
+          "kind": "num",
+          "value": "8a0c0000000000008b0c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Epic",
+          "value3": "ae3b763ed4c79c42bc45881fa82b00d9"
+        },
+        "aec": {
+          "kind": "num",
+          "value": "db09000000000000dc09000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_AEC",
+          "value3": "689d1a1cf02b9c45a43d82eb01bb0893"
+        },
+        "bulge": {
+          "kind": "num",
+          "value": "80100000000000008110000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Bulge",
+          "value3": "58bd47d8c3f28844afce4957086a19da"
+        },
+        "french": {
+          "kind": "num",
+          "value": "be05000000000000bf05000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_French",
+          "value3": "df0d9fb4cb69844b92759d4052051f69"
+        },
+        "lrdg": {
+          "kind": "num",
+          "value": "b218000000000000b318000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_LRDG",
+          "value3": "84f1263e517f8043be277da875aeea89"
+        },
+        "black": {
+          "kind": "num",
+          "value": "bd00000000000000be00000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Black",
+          "value3": "a5940cd8e47b574ba6ec3f1df49a782a"
+        },
+        "brasschaat": {
+          "kind": "num",
+          "value": "4d0e0000000000004e0e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Brasschaat",
+          "value3": "82e04993dab62143b60b3eb689b382c4"
+        },
+        "pinkpanther": {
+          "kind": "num",
+          "value": "57180000000000005818000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_PinkPanther",
+          "value3": "dde46a1223db0f43a376cc3607845ce8"
+        },
+        "police": {
+          "kind": "num",
+          "value": "34150000000000003515000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/Variations/VEH_ArmoredCar_StaghoundAT_Police",
+          "value3": "84920efefbc4f54cbaeaa392aeb54689"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_staghound": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Staghound",
+          "value3": ""
+        },
+        "pf_armoredcar_staghound_default_chassi": {
+          "kind": "guid",
+          "value": "15f903944830c2479a4313be80059831",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Default_Chassi",
+          "value3": "15f903944830c2479a4313be80059831"
+        },
+        "pf_armoredcar_staghound_rookie_chassi": {
+          "kind": "num",
+          "value": "81230000000000008223000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Rookie_Chassi",
+          "value3": "b71bb7e47e6c1844ab5cf6e9e945d9d6"
+        },
+        "pf_armoredcar_staghound_cargo_chassi": {
+          "kind": "num",
+          "value": "931a000000000000941a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Cargo_Chassi",
+          "value3": "95a194e4341a6b48a817a90ffa28ebe6"
+        },
+        "pf_armoredcar_staghound_sandbags_chassi": {
+          "kind": "num",
+          "value": "570b000000000000580b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Sandbags_Chassi",
+          "value3": "dc9525025545084f845a68452f0b325c"
+        },
+        "pf_armoredcar_staghound_supplies_chassi": {
+          "kind": "num",
+          "value": "16020000000000001702000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Supplies_Chassi",
+          "value3": "9e1b8821210128429f63f5a541211729"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_staghound": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Staghound",
+          "value3": ""
+        },
+        "pf_armoredcar_staghound_default_turret": {
+          "kind": "guid",
+          "value": "6f0171e2450ba74d92e6218db8556cc9",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Default_Turret",
+          "value3": "6f0171e2450ba74d92e6218db8556cc9"
+        },
+        "pf_armoredcar_staghound_rookie_turret": {
+          "kind": "num",
+          "value": "920b000000000000930b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Rookie_Turret",
+          "value3": "7831bc4cf9e73346b713513db88c8e8b"
+        },
+        "pf_armoredcar_staghound_cargo_turret": {
+          "kind": "num",
+          "value": "d11a000000000000d21a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Cargo_Turret",
+          "value3": "f699ec26cd6c404a9bd63438902c9830"
+        },
+        "pf_armoredcar_staghound_sandbags_turret": {
+          "kind": "num",
+          "value": "bc04000000000000bd04000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Sandbags_Turret",
+          "value3": "f3f21f73d977d04fa57c1bc73c5d7acb"
+        },
+        "pf_armoredcar_staghound_supplies_turret": {
+          "kind": "num",
+          "value": "39230000000000003a23000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Staghound/DressingPrefabs/PF_ArmoredCar_Staghound_Supplies_Turret",
+          "value3": "3fcd9b23f808064fb02a1dc1a58ffed3"
+        }
+      }
+    },
+    "valentine": {
+      "variants": {
+        "veh_valentine_customization_asset": "1cca"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "c59b3d7226b8a14c8bcf5a5ccf8da890",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_Common",
+          "value3": "c59b3d7226b8a14c8bcf5a5ccf8da890"
+        },
+        "snow": {
+          "kind": "num",
+          "value": "3d230000000000003e23000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Snow",
+          "value3": "6f203d246bc6154f9847a43116002f97"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "e55c0144817441428929c5b97e0bc399",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_Uncommon",
+          "value3": "e55c0144817441428929c5b97e0bc399"
+        },
+        "mouse": {
+          "kind": "guid",
+          "value": "92c9c0d37e59034b9283b133bda29bba",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_Mouse",
+          "value3": "92c9c0d37e59034b9283b133bda29bba"
+        },
+        "vulcan": {
+          "kind": "num",
+          "value": "60150000000000006115000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Vulcan",
+          "value3": "276c1f88e7596e4ba5e44b52cc8b2fb9"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "8aa6d4ba71541d4d958b34ac7e239db9",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_Rare",
+          "value3": "8aa6d4ba71541d4d958b34ac7e239db9"
+        },
+        "epic": {
+          "kind": "guid",
+          "value": "41c4e1ab0ddcd940a3d2e9f6b39e05e2",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_Epic",
+          "value3": "41c4e1ab0ddcd940a3d2e9f6b39e05e2"
+        },
+        "dragoon": {
+          "kind": "num",
+          "value": "a906000000000000aa06000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Dragoon",
+          "value3": "2ad4b4c9f317144f9880651b5ee34557"
+        },
+        "whitewash": {
+          "kind": "num",
+          "value": "a31b000000000000a41b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Whitewash",
+          "value3": "83410c7d9a93974abdce6603c525fafe"
+        },
+        "crusader": {
+          "kind": "guid",
+          "value": "57b3863cdfbb4347a2364b014af8389c",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_Crusader",
+          "value3": "57b3863cdfbb4347a2364b014af8389c"
+        },
+        "desertstripe": {
+          "kind": "num",
+          "value": "d71b000000000000d81b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_DesertStripe",
+          "value3": "2d1a7d2e3fa1c7448247ec350dc7b144"
+        },
+        "aberdeen": {
+          "kind": "num",
+          "value": "d216000000000000d316000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Aberdeen",
+          "value3": "5cbf2cdd9101324f89e862e06efcb2fa"
+        },
+        "brick": {
+          "kind": "num",
+          "value": "3b020000000000003c02000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Brick",
+          "value3": "4ebae83f5426024eba06f8248023ce4a"
+        },
+        "warzonereaper": {
+          "kind": "guid",
+          "value": "fd722b54424d7d2c653cf896e1ab6264",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_WarzoneReaper",
+          "value3": "fd722b54424d7d2c653cf896e1ab6264"
+        },
+        "scarletsentinel": {
+          "kind": "guid",
+          "value": "8dddc23c0b5eab9f62e012532ba29ed1",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/Valentine/U_VEH_Tank_Valentine_OV_ScarletSentinel",
+          "value3": "8dddc23c0b5eab9f62e012532ba29ed1"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_valentine": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Valentine",
+          "value3": ""
+        },
+        "pf_tank_valentine_default_chassi": {
+          "kind": "guid",
+          "value": "6d7f6e8d08871e46952d9b37ae17bbfc",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Default_Chassi",
+          "value3": "6d7f6e8d08871e46952d9b37ae17bbfc"
+        },
+        "pf_tank_valentine_rookie_chassi": {
+          "kind": "num",
+          "value": "7c1b0000000000007d1b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Rookie_Chassi",
+          "value3": "35681316209c8949bbe717436e8c1a18"
+        },
+        "pf_tank_valentine_cargo_chassi": {
+          "kind": "num",
+          "value": "b216000000000000b316000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Cargo_Chassi",
+          "value3": "173b4fa7eb91334c944a31decc017da9"
+        },
+        "pf_tank_valentine_sandbags_chassi": {
+          "kind": "num",
+          "value": "10200000000000001120000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Sandbags_Chassi",
+          "value3": "d3e731fca0ca974ea6d03a0f92a6edad"
+        },
+        "pf_tank_valentine_camonet_chassi": {
+          "kind": "num",
+          "value": "58060000000000005906000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_CamoNet_Chassi",
+          "value3": "dacab9da5d2ecd429bf2d171713f5e36"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_valentine": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Valentine",
+          "value3": ""
+        },
+        "pf_tank_valentine_default_turret": {
+          "kind": "guid",
+          "value": "928792868fc450419016a4af2bb0d020",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Default_Turret",
+          "value3": "928792868fc450419016a4af2bb0d020"
+        },
+        "pf_tank_valentine_rookie_turret": {
+          "kind": "num",
+          "value": "47120000000000004812000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Rookie_Turret",
+          "value3": "4d371b1d1a1f1c4ca7d496847f31ab51"
+        },
+        "pf_tank_valentine_cargo_turret": {
+          "kind": "num",
+          "value": "c617000000000000c717000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Cargo_Turret",
+          "value3": "f4988eb4458bdd4aaac8fe5246c76523"
+        },
+        "pf_tank_valentine_sandbags_turret": {
+          "kind": "num",
+          "value": "4e1d0000000000004f1d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_Sandbags_Turret",
+          "value3": "2d8e80ecb5c90b489a4fb895a97025a2"
+        },
+        "pf_tank_valentine_camonet_turret": {
+          "kind": "num",
+          "value": "52030000000000005303000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/DressingPrefabs/PF_Tank_Valentine_CamoNet_Turret",
+          "value3": "12487016b0aed343b3fde7b5cb070dd0"
+        }
+      }
+    },
+    "valentineaa": {
+      "variants": {
+        "veh_valentineaa_customization_asset": "11b0"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "2dbd1d9e7f5f3f4590b8182d0d343be7",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ValentineAA/U_VEH_Tank_ValentineAA_OV_Common",
+          "value3": "2dbd1d9e7f5f3f4590b8182d0d343be7"
+        },
+        "snow": {
+          "kind": "num",
+          "value": "58080000000000005908000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Snow_ValentineAA",
+          "value3": "704eed8f90060875a48f581afd594e6f"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "1ac051467b154e4982bc9ed936e0c19c",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ValentineAA/U_VEH_Tank_ValentineAA_OV_Uncommon",
+          "value3": "1ac051467b154e4982bc9ed936e0c19c"
+        },
+        "homeguard": {
+          "kind": "num",
+          "value": "85240000000000008624000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Archer_Homeguard_ValentineAA",
+          "value3": "693e4f84db1822b937af61ffb69b6694"
+        },
+        "mouse": {
+          "kind": "guid",
+          "value": "bc5bb4dbbebc8144beb9b99e80bd8d56",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ValentineAA/U_VEH_Tank_ValentineAA_OV_Mouse",
+          "value3": "bc5bb4dbbebc8144beb9b99e80bd8d56"
+        },
+        "opcrusader": {
+          "kind": "guid",
+          "value": "14ed6ca2081fcd48bb17f656cd892eee",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ValentineAA/U_VEH_Tank_ValentineAA_OV_OpCrusader",
+          "value3": "14ed6ca2081fcd48bb17f656cd892eee"
+        },
+        "maltese": {
+          "kind": "num",
+          "value": "8b040000000000008c04000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Maltese_ValentineAA",
+          "value3": "eb6b290f6d58296aad0313d1c19c6f27"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "c180de5a1270964e9573db4e258d1e94",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ValentineAA/U_VEH_Tank_ValentineAA_OV_Rare",
+          "value3": "c180de5a1270964e9573db4e258d1e94"
+        },
+        "crusader": {
+          "kind": "guid",
+          "value": "0fee8b72d202af4081185e3a3ad4cf98",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ValentineAA/U_VEH_Tank_ValentineAA_OV_Crusader",
+          "value3": "0fee8b72d202af4081185e3a3ad4cf98"
+        },
+        "desertstripe": {
+          "kind": "num",
+          "value": "67200000000000006820000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_DesertStripe_ValentineAA",
+          "value3": "36f57907a74fadd7c059b1569a471854"
+        },
+        "aberdeen": {
+          "kind": "num",
+          "value": "47110000000000004811000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Aberdeen_ValentineAA",
+          "value3": "29c6f6af2e9f96cba63b93c1cd418739"
+        },
+        "brick": {
+          "kind": "num",
+          "value": "94110000000000009511000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Valentine/Variations/VEH_Tank_Valentine_Brick_ValentineAA",
+          "value3": "7bbe07afa202781ec0dd8dae86ba50a4"
+        },
+        "epic": {
+          "kind": "guid",
+          "value": "7b08fac0e0f73c4dad95fe73ce36b3bd",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GBR/Tank/ValentineAA/U_VEH_Tank_ValentineAA_OV_Epic",
+          "value3": "7b08fac0e0f73c4dad95fe73ce36b3bd"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_valentineaa": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_ValentineAA",
+          "value3": ""
+        },
+        "pf_tank_valentineaa_default_chassi": {
+          "kind": "guid",
+          "value": "d3d0d653ddc97446ae601d9acf8defda",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Default_Chassi",
+          "value3": "d3d0d653ddc97446ae601d9acf8defda"
+        },
+        "pf_tank_valentineaa_rookie_chassi": {
+          "kind": "num",
+          "value": "06010000000000000701000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Rookie_Chassi",
+          "value3": "6b5fc73a32cf1744bbfbc0dfb9b85527"
+        },
+        "pf_tank_valentineaa_cargo_chassi": {
+          "kind": "num",
+          "value": "af0f000000000000b00f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Cargo_Chassi",
+          "value3": "b39b3b616faf874fafc1ebe7f3c0884e"
+        },
+        "pf_tank_valentineaa_sandbags_chassi": {
+          "kind": "num",
+          "value": "140a000000000000150a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Sandbags_Chassi",
+          "value3": "4335d5714fb0f040aa3754bb6baa54fd"
+        },
+        "pf_tank_valentineaa_camonet_chassi": {
+          "kind": "num",
+          "value": "7c110000000000007d11000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_CamoNet_Chassi",
+          "value3": "64833a6da7f9e9429f92e20e507aba5d"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_valentineaa": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_ValentineAA",
+          "value3": ""
+        },
+        "pf_tank_valentineaa_default_turret": {
+          "kind": "guid",
+          "value": "00baf8d54473f84a808ce50e74f7c806",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Default_Turret",
+          "value3": "00baf8d54473f84a808ce50e74f7c806"
+        },
+        "pf_tank_valentineaa_rookie_turret": {
+          "kind": "num",
+          "value": "c40b000000000000c50b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Rookie_Turret",
+          "value3": "c45fc740ab83c64eab6641db2f5bb3b2"
+        },
+        "pf_tank_valentineaa_cargo_turret": {
+          "kind": "num",
+          "value": "d60b000000000000d70b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Cargo_Turret",
+          "value3": "ce9d10c30b4b204a9be57f060268eaed"
+        },
+        "pf_tank_valentineaa_sandbags_turret": {
+          "kind": "num",
+          "value": "7b220000000000007c22000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_Sandbags_Turret",
+          "value3": "86653339c67f7949a3c98ecd230589c5"
+        },
+        "pf_tank_valentineaa_camonet_turret": {
+          "kind": "num",
+          "value": "c205000000000000c305000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_ValentineAA/DressingPrefabs/PF_Tank_ValentineAA_CamoNet_Turret",
+          "value3": "caeca298991d2c49949572457a6571fd"
+        }
+      }
+    },
+    "bf109": {
+      "variants": {
+        "veh_bf109_g6_customization_asset": "1fe7"
+      },
+      "skins": {
+        "g2_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "g2_common": {
+          "kind": "num",
+          "value": "c00e000000000000c10e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_COMMON",
+          "value3": "73b8c6d6f8064340b56d7c6b2a3f308d"
+        },
+        "g2_uncommon": {
+          "kind": "num",
+          "value": "d303000000000000d403000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_UNCOMMON",
+          "value3": "d3fafb238d05414490d02fa0d93bf282"
+        },
+        "g2_finland": {
+          "kind": "num",
+          "value": "71140000000000007214000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_Finland",
+          "value3": "cc4ac51d38eecf49a449d7cdd71b109d"
+        },
+        "g2_rare": {
+          "kind": "num",
+          "value": "32200000000000003320000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_RARE",
+          "value3": "8f879fd33aa9bc4a95fd6a028f9b233d"
+        },
+        "g2_epic": {
+          "kind": "num",
+          "value": "3e0f0000000000003f0f000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_EPIC",
+          "value3": "b0aecaebaf9ef242abaf1422f2f1be29"
+        },
+        "g2_vonwerras": {
+          "kind": "num",
+          "value": "b721000000000000b821000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_vonWerras",
+          "value3": "4de9cae8c6ba114fab4bdaf548269fc1"
+        },
+        "g2_yellow12": {
+          "kind": "num",
+          "value": "28260000000000002926000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_Yellow12",
+          "value3": "f9ccde0dfeb2d2459b1400a59eef8196"
+        },
+        "g2_russland": {
+          "kind": "num",
+          "value": "10210000000000001121000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_Russland",
+          "value3": "9f249e8f10571d46a70309c3b5c1796f"
+        },
+        "g2_ta152": {
+          "kind": "num",
+          "value": "ba1c000000000000bb1c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_Ta152",
+          "value3": "63422f5644e5a842a499f674704ed374"
+        },
+        "g2_taifun": {
+          "kind": "num",
+          "value": "8d220000000000008e22000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_Taifun",
+          "value3": "7d9edfbf4f2ffc42b83bfa00233207ff"
+        },
+        "g2_silverarrow": {
+          "kind": "num",
+          "value": "16110000000000001711000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_SilverArrow",
+          "value3": "56fa9828cffa3e4fa8e919fc834f907a"
+        },
+        "g2_lozengepink": {
+          "kind": "num",
+          "value": "db02000000000000dc02000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_LozengePink",
+          "value3": "f126a8a4c344ba45a260aad7212de3c2"
+        },
+        "g2_fuzzy": {
+          "kind": "num",
+          "value": "b81c000000000000b91c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_Fuzzy",
+          "value3": "dad4097179325d43a9328e7eff866e38"
+        },
+        "g6_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "g6_common": {
+          "kind": "num",
+          "value": "90010000000000009101000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_COMMON",
+          "value3": "1a76a3935fa28347ac093bcaaeab2cf1"
+        },
+        "g6_uncommon": {
+          "kind": "num",
+          "value": "2f260000000000003026000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_UNCOMMON",
+          "value3": "dc1e2b5a9faa534e82aea52c4eb35a6f"
+        },
+        "g6_rare": {
+          "kind": "num",
+          "value": "771a000000000000781a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_RARE",
+          "value3": "fcc840340ce14d47a423dad400a968c5"
+        },
+        "g6_epic": {
+          "kind": "num",
+          "value": "bc18000000000000bd18000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_EPIC",
+          "value3": "d1bf13b6f81c474d892dd19c0187818b"
+        },
+        "g6_battleforengland": {
+          "kind": "num",
+          "value": "03070000000000000407000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_BattleForEngland",
+          "value3": "931fc7c5c1cb6647865d37d831b68f1a"
+        },
+        "g6_white12": {
+          "kind": "num",
+          "value": "7f080000000000008008000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_White12",
+          "value3": "37156280957b5e4b9953ccd2edc302c9"
+        },
+        "g6_checkers": {
+          "kind": "num",
+          "value": "35200000000000003620000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_Checkers",
+          "value3": "0872814b9374c743925bd23d2c379b72"
+        },
+        "g6_wildesau": {
+          "kind": "num",
+          "value": "45010000000000004601000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_WildeSau",
+          "value3": "35d8783e2460fd4c82008a6214565e97"
+        },
+        "g2_redbelly": {
+          "kind": "num",
+          "value": "3b0e0000000000003c0e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G2_RedBelly",
+          "value3": "e71b4a88c6e9f44ba806d9b1a69a8085"
+        },
+        "g6_lozengeblue": {
+          "kind": "num",
+          "value": "78210000000000007921000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_LozengeBlue",
+          "value3": "c741120a1918c44eaf4bc912a03b0c2f"
+        },
+        "g6_night": {
+          "kind": "num",
+          "value": "d720000000000000d820000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_Night",
+          "value3": "08d36af81098f74ab78f179bbf4baece"
+        },
+        "g6_ww1": {
+          "kind": "num",
+          "value": "bb15000000000000bc15000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_WW1",
+          "value3": "15ab694f34d20c40b04609a22ba47620"
+        },
+        "g6_chrome": {
+          "kind": "num",
+          "value": "881c000000000000891c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/BF109/U_VEH_Plane_BF109_OV_G6_Chrome",
+          "value3": "443793a8b4c1b24abca8d468bd664d8d"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "ju88": {
+      "variants": {
+        "veh_ju88_a_customization_asset": "231f",
+        "veh_ju88_c_customization_asset": "1d47"
+      },
+      "skins": {
+        "a_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "a_common": {
+          "kind": "num",
+          "value": "dc07000000000000dd07000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_COMMON",
+          "value3": "5be088194698cf48b259008627158862"
+        },
+        "a_condor": {
+          "kind": "num",
+          "value": "f71e000000000000f81e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_Condor",
+          "value3": "58cfc33c6fbfd642afacaba44c367ef7"
+        },
+        "a_uncommon": {
+          "kind": "num",
+          "value": "bb06000000000000bc06000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_UNCOMMON",
+          "value3": "72cb1a0ba5116a43854e265b7faeb3bf"
+        },
+        "a_rare": {
+          "kind": "num",
+          "value": "02040000000000000304000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_RARE",
+          "value3": "3509380bbca6ee498700f2363191c575"
+        },
+        "a_epic": {
+          "kind": "num",
+          "value": "d409000000000000d509000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_EPIC",
+          "value3": "1ae2cadae7379149a443f396f5695683"
+        },
+        "a_folgore": {
+          "kind": "num",
+          "value": "b91d000000000000ba1d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_Folgore",
+          "value3": "5eeca2be2856344987af674aa01eba61"
+        },
+        "a_italy": {
+          "kind": "num",
+          "value": "dc1f000000000000dd1f000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_Italy",
+          "value3": "8f6acab581c8494f8b043ba51ffde8f2"
+        },
+        "a_night": {
+          "kind": "num",
+          "value": "f608000000000000f708000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_Night",
+          "value3": "e8fa742afc04094da38f3cfaace77bff"
+        },
+        "c_sicily": {
+          "kind": "num",
+          "value": "81090000000000008209000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_Sicily",
+          "value3": "eac49b2926c3ba4ca55f01c286bff0b7"
+        },
+        "a_chrome": {
+          "kind": "num",
+          "value": "c608000000000000c708000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_Chrome",
+          "value3": "d7c9f4ffd206c74091aee979c5a56883"
+        },
+        "c_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "c_common": {
+          "kind": "num",
+          "value": "c920000000000000ca20000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_COMMON",
+          "value3": "eec4d9a35ebda14f8a2b590f90b3bf5f"
+        },
+        "c_uncommon": {
+          "kind": "num",
+          "value": "370c000000000000380c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_UNCOMMON",
+          "value3": "ec3383d7232b534d84f94777448a68e9"
+        },
+        "c_rare": {
+          "kind": "num",
+          "value": "a220000000000000a320000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_RARE",
+          "value3": "a0e6fce77c088a429c092681de40821e"
+        },
+        "c_epic": {
+          "kind": "num",
+          "value": "ad0d000000000000ae0d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_EPIC",
+          "value3": "c108d1052b5a944ea16fcefe9553b70c"
+        },
+        "c_wormwinter": {
+          "kind": "num",
+          "value": "c719000000000000c819000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_WormWinter",
+          "value3": "1305d4d36a41cb42ae1281b25473203f"
+        },
+        "c_desertnight": {
+          "kind": "num",
+          "value": "ea00000000000000eb00000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_DesertNight",
+          "value3": "a5642bbd2ba6924384d4dff0e93e9072"
+        },
+        "c_white": {
+          "kind": "num",
+          "value": "b61e000000000000b71e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_White",
+          "value3": "ffa68ac70532fb43b55ebdc6f2443ef3"
+        },
+        "a_nacht": {
+          "kind": "num",
+          "value": "6c150000000000006d15000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_A_Nacht",
+          "value3": "5c120dfc0dc78a4789949fa3ad6858ca"
+        },
+        "c_tug": {
+          "kind": "num",
+          "value": "13000000000000001400000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/JU88/U_VEH_Plane_JU88_OV_C_Tug",
+          "value3": "74ffd958d4ed934d9acc585217a74904"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "stuka": {
+      "variants": {
+        "veh_stuka_ju87b1_customization_asset": "2189",
+        "veh_stuka_ju87b2_customization_asset": "1c1"
+      },
+      "skins": {
+        "b2_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "b2_common": {
+          "kind": "num",
+          "value": "d210000000000000d310000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B2_Common",
+          "value3": "81d4b48482b99242bb5ec2a15edc7da3"
+        },
+        "b2_uncommon": {
+          "kind": "num",
+          "value": "d00e000000000000d10e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B2_Uncommon",
+          "value3": "f9d0cd9bb7874a49ae5ddd96aa042a94"
+        },
+        "b2_rare": {
+          "kind": "num",
+          "value": "e607000000000000e707000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B2_Rare",
+          "value3": "a6ab930641e1f3478836fe7684999a2a"
+        },
+        "b2_epic": {
+          "kind": "num",
+          "value": "13130000000000001413000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B2_Epic",
+          "value3": "6f2dd3b6fa5a1b4c9c131efab28ba62c"
+        },
+        "krigsmarine": {
+          "kind": "num",
+          "value": "a802000000000000a902000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_Krigsmarine",
+          "value3": "147594b429233d44b7d25f77ed87dbca"
+        },
+        "kubinka": {
+          "kind": "num",
+          "value": "d200000000000000d300000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_Kubinka",
+          "value3": "fa2b32c023c74142b0f090b9f0061410"
+        },
+        "immelmann": {
+          "kind": "num",
+          "value": "e21d000000000000e31d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_Immelmann",
+          "value3": "6df26e70592a504c99930cbf7a9bb453"
+        },
+        "condor": {
+          "kind": "num",
+          "value": "f904000000000000fa04000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_Condor",
+          "value3": "cf047b934b1b7b4a87e4f8485063819c"
+        },
+        "b1_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "b1_common": {
+          "kind": "num",
+          "value": "18080000000000001908000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B1_Common",
+          "value3": "ca01d45ffcb4a44a976b12b083d0f309"
+        },
+        "b1_uncommon": {
+          "kind": "num",
+          "value": "17010000000000001801000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B1_Uncommon",
+          "value3": "7d77d7bd93d03d47a4fc4b6e875e28ba"
+        },
+        "b1_rare": {
+          "kind": "num",
+          "value": "351a000000000000361a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B1_Rare",
+          "value3": "762c0f4e7f3e204cb4cb2cb56fe439e3"
+        },
+        "b1_epic": {
+          "kind": "num",
+          "value": "01070000000000000207000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_B1_Epic",
+          "value3": "69e236e6854b404f8fab1b5af5448aa6"
+        },
+        "battleofbritain": {
+          "kind": "num",
+          "value": "be17000000000000bf17000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_BattleOfBritain",
+          "value3": "e2af2c135d924e4d89fff5e7399bfe58"
+        },
+        "black": {
+          "kind": "num",
+          "value": "bf1f000000000000c01f000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_Black",
+          "value3": "55d0796a8a15774289368944632ab500"
+        },
+        "panzerjaeger": {
+          "kind": "num",
+          "value": "2c180000000000002d18000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_PanzerJaeger",
+          "value3": "e9c5c0c8997f224688e28adb9352d5f6"
+        },
+        "chrome": {
+          "kind": "num",
+          "value": "74160000000000007516000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Aircraft/Stuka/U_VEH_Plane_Stuka_OV_Chrome",
+          "value3": "9a8ff24f9e48d643ad417804da1280b3"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "grille": {
+      "variants": {
+        "veh_grille_customization_asset": "25e2"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "12c57bc784c50049aeadc8a68afd1921",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Grille/U_VEH_Tank_Grille_OV_Common",
+          "value3": "12c57bc784c50049aeadc8a68afd1921"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "97a5a17f2bff0b479d26f267c35baf07",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Grille/U_VEH_Tank_Grille_OV_Uncommon",
+          "value3": "97a5a17f2bff0b479d26f267c35baf07"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "e81f908e58b08e4fa3d981337343a821",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Grille/U_VEH_Tank_Grille_OV_Rare",
+          "value3": "e81f908e58b08e4fa3d981337343a821"
+        },
+        "epic": {
+          "kind": "guid",
+          "value": "8d98df4416cfe941b1497b09cd132671",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Grille/U_VEH_Tank_Grille_OV_Epic",
+          "value3": "8d98df4416cfe941b1497b09cd132671"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "hummel": {
+      "variants": {
+        "veh_hummel_customization_asset": "13a9"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "4990b746f693a44c88f3d9acf0b7340c",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Hummel/U_VEH_Tank_Hummel_OV_Common",
+          "value3": "4990b746f693a44c88f3d9acf0b7340c"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "b55a49dc3db3fb4da1499e15cbaef51d",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Hummel/U_VEH_Tank_Hummel_OV_Uncommon",
+          "value3": "b55a49dc3db3fb4da1499e15cbaef51d"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "472396580255c746b4d5addf494d2a27",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Hummel/U_VEH_Tank_Hummel_OV_Rare",
+          "value3": "472396580255c746b4d5addf494d2a27"
+        },
+        "epic": {
+          "kind": "guid",
+          "value": "ee49a152672f7d4885392771946a7d9b",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Hummel/U_VEH_Tank_Hummel_OV_Epic",
+          "value3": "ee49a152672f7d4885392771946a7d9b"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "panzer38t": {
+      "variants": {
+        "veh_panzer38t_customization_asset": "ddb"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "89f123ef314ed84b935a7d956c096c16",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Panzer38t/U_VEH_Tank_Panzer38t_OV_Common",
+          "value3": "89f123ef314ed84b935a7d956c096c16"
+        },
+        "epic": {
+          "kind": "num",
+          "value": "3a0a0000000000003b0a000000000000",
+          "valueName": "Gameplay/vehicles/VEH_Tank_38t/Variations/VEH_Tank_38t_Epic1",
+          "value3": "4dba86a834a95e43abb899d37b906d90"
+        },
+        "fall_gelb": {
+          "kind": "num",
+          "value": "6c180000000000006d18000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_Fall_Gelb_Rare",
+          "value3": "8240c73baea0704fb4bde3cb63ff5091"
+        },
+        "gelbbraun": {
+          "kind": "num",
+          "value": "2c260000000000002d26000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_Gelbbraun_Common",
+          "value3": "3e86b4a21d3bee4b8a583a73137d77ae"
+        },
+        "getuncht": {
+          "kind": "num",
+          "value": "04070000000000000507000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_Getuncht_Common",
+          "value3": "6416ba7566e8ab4c9d60907269af8950"
+        },
+        "hinterhalt-tarnung": {
+          "kind": "guid",
+          "value": "7eaafed9096fd44090b8d17d6a4825a1",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Panzer38t/U_VEH_Tank_Panzer38t_OV_Hinterhalt-Tarnung",
+          "value3": "7eaafed9096fd44090b8d17d6a4825a1"
+        },
+        "jager": {
+          "kind": "num",
+          "value": "2a050000000000002b05000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_Jager_Rare",
+          "value3": "af540fc1bcbc1b45bc17d0c0aac7d132"
+        },
+        "luttich": {
+          "kind": "num",
+          "value": "17080000000000001808000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_Luttich_Uncommon",
+          "value3": "60e8729ef0d4f948b5dbcbdff7fa3d98"
+        },
+        "rare": {
+          "kind": "guid",
+          "value": "ca28228883a10442b7459ebc2cecba66",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Panzer38t/U_VEH_Tank_Panzer38t_OV_Rare",
+          "value3": "ca28228883a10442b7459ebc2cecba66"
+        },
+        "uncommon": {
+          "kind": "guid",
+          "value": "b8fabf7f4b5a1c4aa95bc900449184d5",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Panzer38t/U_VEH_Tank_Panzer38t_OV_Uncommon",
+          "value3": "b8fabf7f4b5a1c4aa95bc900449184d5"
+        },
+        "wellenmuster": {
+          "kind": "num",
+          "value": "ed02000000000000ee02000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_Wellenmuster_Rare",
+          "value3": "d22839fbd27f6c4884b0494c13e9e567"
+        },
+        "wurmmuster": {
+          "kind": "num",
+          "value": "af18000000000000b018000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_Wurmmuster_Uncommon",
+          "value3": "1245192cb941e04fb5e4ef16698d4a97"
+        },
+        "dice": {
+          "kind": "num",
+          "value": "26110000000000002711000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/Variations/VEH_Tank_38t_DICE",
+          "value3": "f0438ed5a859934e98cacc63d64952e3"
+        },
+        "veh_tank_38t_default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_38t": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_38t",
+          "value3": ""
+        },
+        "pf_tank_38t_default_chassi": {
+          "kind": "guid",
+          "value": "a7e6e4367b3d144fbe093b6c1a9ef524",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Default_Chassi",
+          "value3": "a7e6e4367b3d144fbe093b6c1a9ef524"
+        },
+        "pf_tank_38t_rookie_chassi": {
+          "kind": "num",
+          "value": "31090000000000003209000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Rookie_Chassi",
+          "value3": "a2f1f991ed32ac478b0a34d69c520974"
+        },
+        "pf_tank_38t_cargo_chassi": {
+          "kind": "num",
+          "value": "4b0e0000000000004c0e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Cargo_Chassi",
+          "value3": "67879e4891b6f142864d5acc5174d3c1"
+        },
+        "pf_tank_38t_sandbags_chassi": {
+          "kind": "num",
+          "value": "610a000000000000620a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Sandbags_Chassi",
+          "value3": "2204bfae388e5241b9dee8a4ce1ed07c"
+        },
+        "pf_tank_38t_flag_chassi": {
+          "kind": "num",
+          "value": "14000000000000001500000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Flag_Chassi",
+          "value3": "992f4f4d5ad4e14d956131d4a05d3add"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_38t": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_38t",
+          "value3": ""
+        },
+        "pf_tank_38t_default_turret": {
+          "kind": "guid",
+          "value": "434bb9df8a618b4eaee1e3300fb7ff3e",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Default_Turret",
+          "value3": "434bb9df8a618b4eaee1e3300fb7ff3e"
+        },
+        "pf_tank_38t_rookie_turret": {
+          "kind": "num",
+          "value": "fd16000000000000fe16000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Rookie_Turret",
+          "value3": "357f14ec6904f041b649eddc52b7b6bd"
+        },
+        "pf_tank_38t_cargo_turret": {
+          "kind": "num",
+          "value": "3c060000000000003d06000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Cargo_Turret",
+          "value3": "63edf3815413284da6f00b57ab73ddcf"
+        },
+        "pf_tank_38t_sandbags_turret": {
+          "kind": "num",
+          "value": "90050000000000009105000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Sandbags_Turret",
+          "value3": "42223cad8dfd4c43acff9e605b3af69a"
+        },
+        "pf_tank_38t_flag_turret": {
+          "kind": "num",
+          "value": "ba25000000000000bb25000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_38t/DressingPreFab/PF_Tank_38t_Flag_Turret",
+          "value3": "3ce275d3a633244b95bb87741a8cf612"
+        }
+      }
+    },
+    "panzeriv": {
+      "variants": {
+        "veh_panzeriv_customization_asset": "aac"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common1": {
+          "kind": "num",
+          "value": "85230000000000008623000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Common1",
+          "value3": "52543f5c9bfdbd418764fc260654eb1c"
+        },
+        "zitadelle": {
+          "kind": "num",
+          "value": "f200000000000000f300000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Zitadelle",
+          "value3": "2020a2c633c7c846a3a9a6c335a65e3d"
+        },
+        "whitewash": {
+          "kind": "guid",
+          "value": "8e21304e8ae6b34eba1d9558d355470b",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/PanzerIV/U_VEH_Tank_PanzerIV_OV_WhiteWash",
+          "value3": "8e21304e8ae6b34eba1d9558d355470b"
+        },
+        "lehrgang": {
+          "kind": "num",
+          "value": "db1d000000000000dc1d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Lehrgang",
+          "value3": "fe2696edcb93e042941a05c12f66549e"
+        },
+        "skorpion": {
+          "kind": "num",
+          "value": "f612000000000000f712000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Skorpion",
+          "value3": "dc841315055cd04f9bce29358d184fb4"
+        },
+        "wachtamrhein": {
+          "kind": "num",
+          "value": "9c060000000000009d06000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_WachtamRhein",
+          "value3": "b13870d0b1daf14b9478b2c971d37ba2"
+        },
+        "ambushyellow": {
+          "kind": "num",
+          "value": "d825000000000000d925000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_AmbushYellow",
+          "value3": "2a88656ff9cee441bed93081689ebad8"
+        },
+        "stripegreen": {
+          "kind": "num",
+          "value": "c511000000000000c611000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Stripegreen",
+          "value3": "11d6adc7758f364b8157fc60d2cf6d93"
+        },
+        "ambush": {
+          "kind": "num",
+          "value": "0a1a0000000000000b1a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Ambush",
+          "value3": "709cea5a9a97f048afa37851894aaba6"
+        },
+        "atlanticgrey": {
+          "kind": "num",
+          "value": "960a000000000000970a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_AtlanticGrey",
+          "value3": "463b5b66882b8747822de6cc3af27439"
+        },
+        "worm": {
+          "kind": "num",
+          "value": "321b000000000000331b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Worm",
+          "value3": "a26e848d0ddc014daace77bd1561e359"
+        },
+        "hadlow": {
+          "kind": "num",
+          "value": "6d1d0000000000006e1d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Hadlow",
+          "value3": "5bed4cdcbf7b1b4699e837f080b27d7a"
+        },
+        "rhinelandprowler": {
+          "kind": "guid",
+          "value": "220c5652d8170e7ea8df6a6f6588abc6",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/PanzerIV/U_VEH_Tank_PanzerIV_OV_RhinelandProwler",
+          "value3": "220c5652d8170e7ea8df6a6f6588abc6"
+        },
+        "deadofnight": {
+          "kind": "guid",
+          "value": "14a3dff0e568ff0f770a29ccda21f961",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/PanzerIV/U_VEH_Tank_PanzerIV_OV_DeadOfNight",
+          "value3": "14a3dff0e568ff0f770a29ccda21f961"
+        },
+        "halloween_01": {
+          "kind": "num",
+          "value": "c802000000000000c902000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_SKIN_Tank_PanzerIV_Halloween_01",
+          "value3": "8d1c474e14e5094a9e64f58683dcefe5"
+        },
+        "halloween_02": {
+          "kind": "num",
+          "value": "41240000000000004224000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_SKIN_Tank_PanzerIV_Halloween_02",
+          "value3": "c7636f64562ef6478c57cecec28f5fe1"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_panzeriv": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_PanzerIV",
+          "value3": ""
+        },
+        "pf_tank_panzeriv_defualt_chassi": {
+          "kind": "guid",
+          "value": "fa49c1b547a625419940d25ef6be9e83",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Defualt_Chassi",
+          "value3": "fa49c1b547a625419940d25ef6be9e83"
+        },
+        "pf_tank_panzeriv_tools_chassi": {
+          "kind": "num",
+          "value": "5c0d0000000000005d0d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Tools_Chassi",
+          "value3": "b9ac65f699a2e14b85a06d25e129c7ba"
+        },
+        "pf_tank_panzeriv_rookie_chassi": {
+          "kind": "num",
+          "value": "2e1e0000000000002f1e000000000000",
+          "valueName": "Gameplay/vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Rookie_Chassi",
+          "value3": "d3acd8cd481e0c41ab172627390f3829"
+        },
+        "pf_tank_panzeriv_utility_chassi": {
+          "kind": "num",
+          "value": "ea1f000000000000eb1f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Utility_Chassi",
+          "value3": "651488a0f1146746aceb250621d62973"
+        },
+        "pf_tank_panzeriv_sandbags_chassi": {
+          "kind": "num",
+          "value": "3c120000000000003d12000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Sandbags_Chassi",
+          "value3": "6ede418e49572040a693632496d44ed7"
+        },
+        "pf_tank_panzeriv_cargo_chassi": {
+          "kind": "num",
+          "value": "290c0000000000002a0c000000000000",
+          "valueName": "Gameplay/vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Cargo_Chassi",
+          "value3": "bdb1ef4a7a366f479e23cf544b5c3b0d"
+        },
+        "pf_tank_panzeriv_wooden_chassi": {
+          "kind": "num",
+          "value": "c61c000000000000c71c000000000000",
+          "valueName": "Gameplay/vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Wooden_Chassi",
+          "value3": "60bf297d7db50c4fb91421e2b4f2150f"
+        },
+        "pf_tank_panzeriv_tracked_chassi": {
+          "kind": "num",
+          "value": "a60b000000000000a70b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Tracked_Chassi",
+          "value3": "4a12b6c7bea3cb46a0b5460c17bafd80"
+        },
+        "pf_tank_panzeriv_vegetation_chassi": {
+          "kind": "num",
+          "value": "fd1c000000000000fe1c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Vegetation_Chassi",
+          "value3": "e58efad735635f4bb85bde478e5c2c29"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_panzeriv": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_PanzerIV",
+          "value3": ""
+        },
+        "pf_tank_panzeriv_defualt_turret": {
+          "kind": "guid",
+          "value": "80fa730211948f48b69756db7a61b7f5",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Defualt_Turret",
+          "value3": "80fa730211948f48b69756db7a61b7f5"
+        },
+        "pf_tank_panzeriv_tools_turret": {
+          "kind": "num",
+          "value": "2f1c000000000000301c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Tools_Turret",
+          "value3": "a2e2d4a69e3c994d8dedee23b41e9817"
+        },
+        "pf_tank_panzeriv_rookie_turret": {
+          "kind": "num",
+          "value": "8a050000000000008b05000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Rookie_Turret",
+          "value3": "202d6f207b936e44b75ad9bdb793e039"
+        },
+        "pf_tank_panzeriv_utility_turret": {
+          "kind": "num",
+          "value": "a11c000000000000a21c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Utility_Turret",
+          "value3": "62527fc6a0933642b4a8f3e0f71ed296"
+        },
+        "pf_tank_panzeriv_sandbags_turret": {
+          "kind": "num",
+          "value": "02020000000000000302000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Sandbags_Turret",
+          "value3": "ab5a2c549e01274bb2c2f635eb88699d"
+        },
+        "pf_tank_panzeriv_cargo_turret": {
+          "kind": "num",
+          "value": "0f230000000000001023000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Cargo_Turret",
+          "value3": "64625cbe588b5544b5809344526ae664"
+        },
+        "pf_tank_panzeriv_wooden_turret": {
+          "kind": "num",
+          "value": "f321000000000000f421000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Wooden_Turret",
+          "value3": "f240c2af6d04a04e8c9e34b50aef9780"
+        },
+        "pf_tank_panzeriv_tracked_turret": {
+          "kind": "num",
+          "value": "411e000000000000421e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Tracked_Turret",
+          "value3": "080601093b9bf846b0ff9b8d8691d146"
+        },
+        "pf_tank_panzeriv_vegetation_turret": {
+          "kind": "num",
+          "value": "86220000000000008722000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/DressingPreFab/PF_Tank_PanzerIV_Vegetation_Turret",
+          "value3": "254859bbc4abed45a5fa5e0fd3e76fe3"
+        }
+      }
+    },
+    "puma": {
+      "variants": {
+        "veh_puma_customization_asset": "2287"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "olivedrab": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "tinian": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "coastal": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "junglecat": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "woodland": {
+          "kind": "num",
+          "value": "72220000000000007322000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/Variations/VEH_ArmoredCar_Puma_Woodland",
+          "value3": "66c7f4a12ab87d4b98a97dfc0bd39cc3"
+        },
+        "urbandirt": {
+          "kind": "num",
+          "value": "a714000000000000a814000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/Variations/VEH_ArmoredCar_Puma_UrbanDirt",
+          "value3": "9ec0f21d43e31140a40db842992f8f65"
+        },
+        "forest": {
+          "kind": "num",
+          "value": "b606000000000000b706000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/Variations/VEH_ArmoredCar_Puma_Forest",
+          "value3": "1bb958ce9cdf5544a7a433beace0374c"
+        },
+        "quadcolour": {
+          "kind": "num",
+          "value": "f40a000000000000f50a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/Variations/VEH_ArmoredCar_Puma_QuadColour",
+          "value3": "e3cec1fda0dfd14383f4ef9c1e7f26c2"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_puma": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Puma",
+          "value3": ""
+        },
+        "pf_armoredcar_puma_default_body": {
+          "kind": "guid",
+          "value": "4a2666f361567947b16c054bf969db23",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/DressingPrefab/PF_ArmoredCar_Puma_Default_Body",
+          "value3": "4a2666f361567947b16c054bf969db23"
+        },
+        "pf_armoredcar_puma_rare_body": {
+          "kind": "num",
+          "value": "21100000000000002210000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/DressingPrefab/PF_ArmoredCar_Puma_Rare_Body",
+          "value3": "d133720b60e4824c92e6c8b4a59894ae"
+        },
+        "pf_armoredcar_puma_epic_body": {
+          "kind": "num",
+          "value": "bf09000000000000c009000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/DressingPrefab/PF_ArmoredCar_Puma_Epic_Body",
+          "value3": "ab6ca4b56e388f4c9c90c2941195fd3f"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_puma": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Puma",
+          "value3": ""
+        },
+        "pf_armoredcar_puma_default_turret": {
+          "kind": "guid",
+          "value": "53bf4f280218ee4dbc13871a9e7029b0",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/DressingPrefab/PF_ArmoredCar_Puma_Default_Turret",
+          "value3": "53bf4f280218ee4dbc13871a9e7029b0"
+        },
+        "pf_armoredcar_puma_rare_turret": {
+          "kind": "num",
+          "value": "e41f000000000000e51f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/DressingPrefab/PF_ArmoredCar_Puma_Rare_Turret",
+          "value3": "7ca73c4bf0000048be470b69890c345f"
+        },
+        "pf_armoredcar_puma_epic_turret": {
+          "kind": "num",
+          "value": "d814000000000000d914000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Puma/DressingPrefab/PF_ArmoredCar_Puma_Epic_Turret",
+          "value3": "4629b3690bafdb4bb41d11bd4155daf7"
+        }
+      }
+    },
+    "sturmgeschutziv": {
+      "variants": {
+        "veh_sturmgeschutziv_customization_asset": "f67"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "guid",
+          "value": "400074290d6a9d41b77d7ccc945b87c1",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/SturmgeschutzIV/U_VEH_Tank_SturmgeschutzIV_OV_Common",
+          "value3": "400074290d6a9d41b77d7ccc945b87c1"
+        },
+        "zitadelle": {
+          "kind": "num",
+          "value": "52230000000000005323000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Zitadelle_StugIV",
+          "value3": "a8c6098d361a3ad35c5b4b0dd252272b"
+        },
+        "whitewash": {
+          "kind": "guid",
+          "value": "9557c7f9638cd4488cb51dba4cc366f8",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/SturmgeschutzIV/U_VEH_Tank_SturmgeschutzIV_OV_WhiteWash",
+          "value3": "9557c7f9638cd4488cb51dba4cc366f8"
+        },
+        "lehrgang": {
+          "kind": "num",
+          "value": "4b1e0000000000004c1e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Lehrgang_StugIV",
+          "value3": "fc35ce44bacfdbb6ce1d9ae9168bb529"
+        },
+        "skorpion": {
+          "kind": "num",
+          "value": "d623000000000000d723000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Skorpion_StugIV",
+          "value3": "c118c7bb217eed9d52d9de9f74229dc6"
+        },
+        "wachtamrhein": {
+          "kind": "num",
+          "value": "f21f000000000000f31f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_WachtamRhein_StugIV",
+          "value3": "4692471b2786e72d1fd2c2c800c9e70e"
+        },
+        "ambushyellow": {
+          "kind": "num",
+          "value": "f11d000000000000f21d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_AmbushYellow_StugIV",
+          "value3": "b037fd0365d81f0ef6afaedc500a59eb"
+        },
+        "greenstripe": {
+          "kind": "guid",
+          "value": "fd14002b0ef91b4e8c34dd6a9ff16142",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/SturmgeschutzIV/U_VEH_Tank_SturmgeschutzIV_OV_GreenStripe",
+          "value3": "fd14002b0ef91b4e8c34dd6a9ff16142"
+        },
+        "atlanticgrey": {
+          "kind": "num",
+          "value": "91010000000000009201000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_AtlanticGrey_StugIV",
+          "value3": "f844c1aff9d494f94d06c89d29ee2817"
+        },
+        "worm": {
+          "kind": "num",
+          "value": "22090000000000002309000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Worm_StugIV",
+          "value3": "6f1088cb513eda9ceb586b94853fbd2d"
+        },
+        "hadlow": {
+          "kind": "num",
+          "value": "3f180000000000004018000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Hadlow_StugIV",
+          "value3": "2d3eea2b6f45018e37b218fc46b625a4"
+        },
+        "ambush": {
+          "kind": "num",
+          "value": "7a070000000000007b07000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Ambush_StugIV",
+          "value3": "a0b1dc7a8f688f1432505a1a5074d414"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_stugiv": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_StugIV",
+          "value3": ""
+        },
+        "pf_tank_stugiv_default_chassi": {
+          "kind": "guid",
+          "value": "36a98abbfebde596c01f2bb899f907b5",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Default_Chassi",
+          "value3": "36a98abbfebde596c01f2bb899f907b5"
+        },
+        "pf_tank_stugiv_wheels_chassi": {
+          "kind": "num",
+          "value": "d701000000000000d801000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Wheels_Chassi",
+          "value3": "e5b7ab29200c434c9c128d043230333e"
+        },
+        "pf_tank_stugiv_cargo_chassi": {
+          "kind": "num",
+          "value": "5c140000000000005d14000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Cargo_Chassi",
+          "value3": "5d3d84b015761a46b230a684d09d3ccd"
+        },
+        "pf_tank_stugiv_tracks_chassi": {
+          "kind": "num",
+          "value": "43130000000000004413000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Tracks_Chassi",
+          "value3": "dfb2e6d9093759409093579b368603d8"
+        },
+        "pf_tank_stugiv_foliage_chassi": {
+          "kind": "num",
+          "value": "e706000000000000e806000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Foliage_Chassi",
+          "value3": "03c7f4d3e37be4448c685282b36c743a"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_stugiv": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_StugIV",
+          "value3": ""
+        },
+        "pf_tank_stugiv_default_turret": {
+          "kind": "guid",
+          "value": "9910c814689c014dbcf6d07f968b6626",
+          "valueName": "Gameplay/vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Default_Turret",
+          "value3": "9910c814689c014dbcf6d07f968b6626"
+        },
+        "pf_tank_stugiv_wheels_turret": {
+          "kind": "num",
+          "value": "d207000000000000d307000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Wheels_Turret",
+          "value3": "e32249c42390ed429306b9b5fa8b1995"
+        },
+        "pf_tank_stugiv_cargo_turret": {
+          "kind": "num",
+          "value": "d90e000000000000da0e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Cargo_Turret",
+          "value3": "432a59083044514cb539472e5d121242"
+        },
+        "pf_tank_stugiv_tracks_turret": {
+          "kind": "num",
+          "value": "631a000000000000641a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Tracks_Turret",
+          "value3": "9d7383acbcc4c34e9e85687fa3684d65"
+        },
+        "pf_tank_stugiv_foliage_turret": {
+          "kind": "num",
+          "value": "28130000000000002913000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_StugIV/DressingPreFab/PF_Tank_StugIV_Foliage_Turret",
+          "value3": "b857177872af6e4e8c879332f160c2ba"
+        }
+      }
+    },
+    "sturmtiger": {
+      "variants": {},
+      "skins": {},
+      "chassis": {},
+      "turret": {}
+    },
+    "tigeri": {
+      "variants": {
+        "veh_tigeri_customization_asset": "3d6"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common1": {
+          "kind": "guid",
+          "value": "c7758227299b6c46b332b6b927f9a3d5",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/TigerI/U_VEH_Tank_TigerI_OV_Common1",
+          "value3": "c7758227299b6c46b332b6b927f9a3d5"
+        },
+        "uncommon1": {
+          "kind": "guid",
+          "value": "99ff6772990d5941bfa668106fe87c90",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/TigerI/U_VEH_Tank_TigerI_OV_Uncommon1",
+          "value3": "99ff6772990d5941bfa668106fe87c90"
+        },
+        "desertstripe": {
+          "kind": "num",
+          "value": "d01b000000000000d11b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_DesertStripe",
+          "value3": "6e6112012ac83e49b24b9411aa607509"
+        },
+        "desertmottled": {
+          "kind": "num",
+          "value": "ad25000000000000ae25000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_DesertMottled",
+          "value3": "d5686b939064ba4c8d6261a86d3119cd"
+        },
+        "wintermottled": {
+          "kind": "num",
+          "value": "c703000000000000c803000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_WinterMottled",
+          "value3": "752a73a3cb30dc42ab86bfc75c695638"
+        },
+        "rare1": {
+          "kind": "guid",
+          "value": "0e439fac23e40c4c8148cfcd532d94e1",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/TigerI/U_VEH_Tank_TigerI_OV_Rare1",
+          "value3": "0e439fac23e40c4c8148cfcd532d94e1"
+        },
+        "epic1": {
+          "kind": "guid",
+          "value": "2cda93b367b649448f278a87fdcbc1fc",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/TigerI/U_VEH_Tank_TigerI_OV_Epic1",
+          "value3": "2cda93b367b649448f278a87fdcbc1fc"
+        },
+        "anzio": {
+          "kind": "num",
+          "value": "32070000000000003307000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_Anzio",
+          "value3": "f03daef6fd06a54d86c3676239da0148"
+        },
+        "chevron": {
+          "kind": "guid",
+          "value": "2409e74e4b68f649a4d35cf18250f88f",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/TigerI/U_VEH_Tank_TigerI_OV_Chevron",
+          "value3": "2409e74e4b68f649a4d35cf18250f88f"
+        },
+        "deserttwotone": {
+          "kind": "num",
+          "value": "0e0a0000000000000f0a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_DesertTwoTone",
+          "value3": "a1b6403a814f7d45a714b80eca0f4a32"
+        },
+        "earlymodel": {
+          "kind": "num",
+          "value": "f807000000000000f907000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_EarlyModel",
+          "value3": "6d222c90555df242be1a68afd84b8703"
+        },
+        "grenadier": {
+          "kind": "num",
+          "value": "9a0e0000000000009b0e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_Grenadier",
+          "value3": "01189faeaebf5a4a912e5fbc7606c956"
+        },
+        "captain_hadlow": {
+          "kind": "guid",
+          "value": "93679729293a9c449fafed45fde75cdb",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/TigerI/U_VEH_Tank_TigerI_OV_Captain_Hadlow",
+          "value3": "93679729293a9c449fafed45fde75cdb"
+        },
+        "chevron2": {
+          "kind": "num",
+          "value": "7a1f0000000000007b1f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_Chevron2",
+          "value3": "3c1b95531606ad49814088c1429b166c"
+        },
+        "stripes": {
+          "kind": "num",
+          "value": "650e000000000000660e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/Variations/VEH_Tank_Tiger_I_RenderMesh_Stripes",
+          "value3": "f29a96566e37584d98d64bd44705687d"
+        },
+        "tlt": {
+          "kind": "guid",
+          "value": "ca73b0749cc9224291b7a2d57f916eed",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/TigerI/U_VEH_Tank_TigerI_OV_TLT",
+          "value3": "ca73b0749cc9224291b7a2d57f916eed"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_tigeri": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_TigerI",
+          "value3": ""
+        },
+        "pf_tank_tiger_i_defualt_chassi": {
+          "kind": "guid",
+          "value": "87f8d2c07bb0e140901d823db08e984f",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Defualt_Chassi",
+          "value3": "87f8d2c07bb0e140901d823db08e984f"
+        },
+        "pf_tank_tiger_i_rookie_chassi": {
+          "kind": "num",
+          "value": "76020000000000007702000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Rookie_Chassi",
+          "value3": "ab95199657405b48980486247eade104"
+        },
+        "pf_tank_tiger_i_cargo_chassi": {
+          "kind": "num",
+          "value": "84040000000000008504000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Cargo_Chassi",
+          "value3": "1d04e0e2d967f94597a9dc8f1f188763"
+        },
+        "pf_tank_tiger_i_helmets_chassi": {
+          "kind": "num",
+          "value": "67030000000000006803000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Helmets_Chassi",
+          "value3": "e7d99213c3a237489776aa9bfe689804"
+        },
+        "pf_tank_tiger_i_lasttiger_chassi": {
+          "kind": "num",
+          "value": "39010000000000003a01000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_LastTiger_Chassi",
+          "value3": "82b00f4be21d7b43b84515d2add2e796"
+        },
+        "pf_tank_tiger_i_foliage_chassi": {
+          "kind": "num",
+          "value": "80120000000000008112000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Foliage_Chassi",
+          "value3": "ffa9f3af1f13ca4ab62e16c69b98864f"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_tigeri": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_TigerI",
+          "value3": ""
+        },
+        "pf_tank_tiger_i_defualt_turret": {
+          "kind": "guid",
+          "value": "42a447fd5e83774bbefd5849844386eb",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Defualt_Turret",
+          "value3": "42a447fd5e83774bbefd5849844386eb"
+        },
+        "pf_tank_tiger_i_rookie_turret": {
+          "kind": "num",
+          "value": "a104000000000000a204000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Rookie_Turret",
+          "value3": "b5fd76610247574e81f571fc79bdf602"
+        },
+        "pf_tank_tiger_i_cargo_turret": {
+          "kind": "num",
+          "value": "31200000000000003220000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Cargo_Turret",
+          "value3": "7316ebce7c47f146be8349d96116d09a"
+        },
+        "pf_tank_tiger_i_helmets_turret": {
+          "kind": "num",
+          "value": "65100000000000006610000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Helmets_Turret",
+          "value3": "b776cae1fbadec42b3f8ec0b654819f8"
+        },
+        "pf_tank_tiger_i_lasttiger_turret": {
+          "kind": "num",
+          "value": "89240000000000008a24000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_LastTiger_Turret",
+          "value3": "72d6eafa19cda140ba0abf439aa3d5e9"
+        },
+        "pf_tank_tiger_i_foliage_turret": {
+          "kind": "num",
+          "value": "34050000000000003505000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Tiger_I/DressingPreFab/PF_Tank_Tiger_I_Foliage_Turret",
+          "value3": "3e59f93feb75ed4abc0fd9d82037d9fa"
+        }
+      }
+    },
+    "wirbelwind": {
+      "variants": {
+        "veh_wirbelwind_customization_asset": "22f7"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "common": {
+          "kind": "num",
+          "value": "060b000000000000070b000000000000",
+          "valueName": "Gameplay/vehicles/VEH_Tank_Wirbelwind/Variations/VEH_Tank_Wirbelwind_Common1",
+          "value3": "5e2f8eda84c1504290c8e43b119290ea"
+        },
+        "zitadelle": {
+          "kind": "num",
+          "value": "3b180000000000003c18000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Zitadelle_Wirbelwind",
+          "value3": "dd4cce18d0eacfb9160ae8eaa476db79"
+        },
+        "whitewash": {
+          "kind": "guid",
+          "value": "55da7521a967f74594dbe3578e0c819e",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Wirbelwind/U_VEH_Tank_Wirbelwind_OV_WhiteWash",
+          "value3": "55da7521a967f74594dbe3578e0c819e"
+        },
+        "lehrgang": {
+          "kind": "num",
+          "value": "170d000000000000180d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Lehrgang_Wirbelwind",
+          "value3": "5360f22c2f40ee4e45e771b46d8a66fe"
+        },
+        "skorpion": {
+          "kind": "num",
+          "value": "c108000000000000c208000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Skorpion_Wirbelwind",
+          "value3": "c30b7026cc7c881dfba42a2c8ec29ece"
+        },
+        "wachtamrhein": {
+          "kind": "num",
+          "value": "b919000000000000ba19000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_WachtamRhein_Wirbelwind",
+          "value3": "b12071833f2d8de57900df936f39cf7c"
+        },
+        "ambushyellow": {
+          "kind": "num",
+          "value": "1a070000000000001b07000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_AmbushYellow_Wirbelwind",
+          "value3": "133f325a3886a914373d4ca862924edd"
+        },
+        "greenstripe": {
+          "kind": "guid",
+          "value": "259c5917780c074ab7cd8618f2a5542b",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/GER/Tank/Wirbelwind/U_VEH_Tank_Wirbelwind_OV_GreenStripe",
+          "value3": "259c5917780c074ab7cd8618f2a5542b"
+        },
+        "ambush": {
+          "kind": "num",
+          "value": "13020000000000001402000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Ambush_Wirbelwind",
+          "value3": "88a4a69f7614cf07f2cc011b641fa8f9"
+        },
+        "atlanticgrey": {
+          "kind": "num",
+          "value": "31170000000000003217000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_AtlanticGrey_Wirbelwind",
+          "value3": "2baca3aefa2ee14382e346c28b267f78"
+        },
+        "worm": {
+          "kind": "num",
+          "value": "00090000000000000109000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_Worm_Wirbelwind",
+          "value3": "d81006557830388952c21ecafb9e4a96"
+        },
+        "hadlow": {
+          "kind": "num",
+          "value": "a911000000000000aa11000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_PanzerIV/Variations/VEH_Tank_PanzerIV_object_Hadlow_Wirbelwind",
+          "value3": "6e1135fe85b87b080d7cc8c2c03c844f"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_wirbelwind": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Wirbelwind",
+          "value3": ""
+        },
+        "pf_tank_wirbelwind_default_chassi": {
+          "kind": "guid",
+          "value": "ee038e16e42a0946a71d29623a56bcba",
+          "valueName": "Gameplay/vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Default_Chassi",
+          "value3": "ee038e16e42a0946a71d29623a56bcba"
+        },
+        "pf_tank_wirbelwind_rookie_chassi": {
+          "kind": "num",
+          "value": "8a160000000000008b16000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Rookie_Chassi",
+          "value3": "a41eaa58435d5143a14dfcfffb5a403e"
+        },
+        "pf_tank_wirbelwind_supplies_chassi": {
+          "kind": "num",
+          "value": "3e140000000000003f14000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Supplies_Chassi",
+          "value3": "be583759f292c945b1f2e38409a3ac2f"
+        },
+        "pf_tank_wirbelwind_wooden_chassi": {
+          "kind": "num",
+          "value": "5f0f000000000000600f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Wooden_Chassi",
+          "value3": "fc2ac9beef6a624e838683e384129bf7"
+        },
+        "pf_tank_wirbelwind_flag_chassi": {
+          "kind": "num",
+          "value": "9f13000000000000a013000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Flag_Chassi",
+          "value3": "d128352bc4c5534a8c80fc7c02c82a98"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_wirbelwind": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Wirbelwind",
+          "value3": ""
+        },
+        "pf_tank_wirbelwind_default_turret": {
+          "kind": "guid",
+          "value": "ea09cd0a4d1a4547a8eab2ff2051f697",
+          "valueName": "Gameplay/vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Default_Turret",
+          "value3": "ea09cd0a4d1a4547a8eab2ff2051f697"
+        },
+        "pf_tank_wirbelwind_rookie_turret": {
+          "kind": "num",
+          "value": "c712000000000000c812000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Rookie_Turret",
+          "value3": "60dd0daf30b4f14199f715bbb5bbc46d"
+        },
+        "pf_tank_wirbelwind_supplies_turret": {
+          "kind": "num",
+          "value": "fe13000000000000ff13000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Supplies_Turret",
+          "value3": "53a6be2b8624ef4298178d08111c93f1"
+        },
+        "pf_tank_wirbelwind_wooden_turret": {
+          "kind": "num",
+          "value": "331e000000000000341e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Wooden_Turret",
+          "value3": "476c95ebc1b0674a9cda6cce4ee13fe7"
+        },
+        "pf_tank_wirbelwind_flag_turret": {
+          "kind": "num",
+          "value": "8c040000000000008d04000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Wirbelwind/DressingPreFab/PF_Tank_Wirbelwind_Flag_Turret",
+          "value3": "af78b539ca28dc40a4b31a66337e853a"
+        }
+      }
+    },
+    "zero": {
+      "variants": {
+        "veh_zero_a6m5_customization_asset": "1b45"
+      },
+      "skins": {
+        "v1_army": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Airplane_Zero/Variations/VEH_SKIN_Airplane_Zero_V1_Army",
+          "value3": ""
+        },
+        "v1_trainer": {
+          "kind": "num",
+          "value": "b614000000000000b714000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Trainer",
+          "value3": "cdc3340cda97724fa935683f60838723"
+        },
+        "v1_stratus": {
+          "kind": "num",
+          "value": "ae20000000000000af20000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Stratus",
+          "value3": "e80127b9098d1d4ab00bb9b9bb571a2e"
+        },
+        "v1_reppu": {
+          "kind": "num",
+          "value": "32050000000000003305000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Reppu",
+          "value3": "a636eeda08c524438aff039fd0c7f451"
+        },
+        "v1_violetlightning": {
+          "kind": "num",
+          "value": "961f000000000000971f000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_VioletLightning",
+          "value3": "2ff30b536bd0d449b03a0ebf1faaf383"
+        },
+        "v1_heintony": {
+          "kind": "num",
+          "value": "41220000000000004222000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_HeinTony",
+          "value3": "c74e2483c519d948ae695ec3acb2ec77"
+        },
+        "v1_mottley": {
+          "kind": "num",
+          "value": "8a040000000000008b04000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Mottley",
+          "value3": "0cbfb7698e2bcc4aab8ebc8c3119b981"
+        },
+        "v1_rabaul": {
+          "kind": "num",
+          "value": "3a100000000000003b10000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Rabaul",
+          "value3": "9c048a4d9937674b866156f83c938d20"
+        },
+        "v1_saipan": {
+          "kind": "num",
+          "value": "08200000000000000920000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Saipan",
+          "value3": "d80d2a7387bc8b4a811f972746fb91e7"
+        },
+        "v1_atlas": {
+          "kind": "num",
+          "value": "101c000000000000111c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Atlas",
+          "value3": "a6de3d1e95d26e419549eebb9a3bdb0a"
+        },
+        "v1_faded": {
+          "kind": "num",
+          "value": "3e1f0000000000003f1f000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Faded",
+          "value3": "ab15ae4769e9484a813cf2d24e5d67fa"
+        },
+        "v1_higurashi": {
+          "kind": "num",
+          "value": "87250000000000008825000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Higurashi",
+          "value3": "2191d47702b1c546be96f28fcbae8303"
+        },
+        "v1_worn": {
+          "kind": "num",
+          "value": "d000000000000000d100000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Worn",
+          "value3": "3dac21557c932e46a8bb39256112dfc0"
+        },
+        "v1_pacifictiger": {
+          "kind": "num",
+          "value": "a118000000000000a218000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_PacificTiger",
+          "value3": "0936d01a04f0cc4f92935a8860ee036c"
+        },
+        "v1_mottledwhite": {
+          "kind": "num",
+          "value": "0f180000000000001018000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_MottledWhite",
+          "value3": "0dee664aa7b3d442a65069b7a65b7dbc"
+        },
+        "v1_scarred": {
+          "kind": "num",
+          "value": "13100000000000001410000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V1_Scarred",
+          "value3": "d45e929318a9bd4ca4dd8615cbd43fea"
+        },
+        "v2_offshore": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Airplane_Zero/Variations/VEH_SKIN_Airplane_Zero_V2_Offshore",
+          "value3": ""
+        },
+        "v2_hayatefrank": {
+          "kind": "num",
+          "value": "48010000000000004901000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_HayateFrank",
+          "value3": "e1d78b18a2bf4f4d962529e73377bca8"
+        },
+        "v2_kara": {
+          "kind": "num",
+          "value": "03090000000000000409000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Kara",
+          "value3": "9d1bb37671d34f4284f84e49ba52283d"
+        },
+        "v2_clouded": {
+          "kind": "num",
+          "value": "d613000000000000d713000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Clouded",
+          "value3": "437a278c282e064b8b0b4f24d3ed6e91"
+        },
+        "v2_marianasaipan": {
+          "kind": "num",
+          "value": "491b0000000000004a1b000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_MarianaSaipan",
+          "value3": "f7155e909fbf854885078b68730563cf"
+        },
+        "v2_primal": {
+          "kind": "num",
+          "value": "0c220000000000000d22000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Primal",
+          "value3": "d224315b7b47cc43a825d68debed57d8"
+        },
+        "v2_tokage": {
+          "kind": "num",
+          "value": "71180000000000007218000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Tokage",
+          "value3": "84068d3c2c2b9b408145f3c4a4764f50"
+        },
+        "v2_dako": {
+          "kind": "num",
+          "value": "cd05000000000000ce05000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Dako",
+          "value3": "d49212c4ada7f64f9988f853d613787a"
+        },
+        "v2_greencrackle": {
+          "kind": "num",
+          "value": "2e0a0000000000002f0a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_GreenCrackle",
+          "value3": "22cc7ceda98a594c90e9250f806b9eb4"
+        },
+        "v2_kokusentai": {
+          "kind": "num",
+          "value": "e325000000000000e425000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_KokuSentai",
+          "value3": "d8fa28d0244dd046bb30d57dc64cc001"
+        },
+        "v2_mottledgreen": {
+          "kind": "num",
+          "value": "2b150000000000002c15000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_MottledGreen",
+          "value3": "e1d6950317736b498f9e518407a5cd21"
+        },
+        "v2_teisatsu": {
+          "kind": "num",
+          "value": "1d1d0000000000001e1d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Teisatsu",
+          "value3": "e3ef6d1c1ffc5e4bb72a3d35bfad16c5"
+        },
+        "v2_traced": {
+          "kind": "num",
+          "value": "e10a000000000000e20a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Traced",
+          "value3": "bb924d6f76c28a41832737d7db23427f"
+        },
+        "v2_wildanimal": {
+          "kind": "num",
+          "value": "141a000000000000151a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_WildAnimal",
+          "value3": "f708c58e446f5f4f96667e374c35eb3f"
+        },
+        "v2_yokoyama": {
+          "kind": "num",
+          "value": "0d150000000000000e15000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Yokoyama",
+          "value3": "3c0f49bd5102114da7576ac68264b415"
+        },
+        "v2_experimental": {
+          "kind": "num",
+          "value": "fc16000000000000fd16000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/JPN/Aircraft/Zero/U_VEH_Airplane_Zero_OV_V2_Experimental",
+          "value3": "a8a7da392ed2454284719fa5f7b7038e"
+        },
+        "noselection": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "chi-ha_hachi": {
+      "variants": {},
+      "skins": {
+        "noselection": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "chi-nu": {
+      "variants": {},
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "khaki-iro": {
+          "kind": "num",
+          "value": "4a040000000000004b04000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Khaki-iro",
+          "value3": "eeae45a6a90533439809723678cc2c72"
+        },
+        "stratified": {
+          "kind": "num",
+          "value": "f622000000000000f722000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Stratified",
+          "value3": "c1b85241e93b224b8372737bd2c56b5d"
+        },
+        "splinter": {
+          "kind": "num",
+          "value": "7a1d0000000000007b1d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Splinter",
+          "value3": "694453fb19037f4ab98a61ec0202e266"
+        },
+        "regulation": {
+          "kind": "num",
+          "value": "f30f000000000000f40f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Regulation",
+          "value3": "09be0ded3efab548873d2c3e3b49dd7f"
+        },
+        "gunship": {
+          "kind": "num",
+          "value": "2e080000000000002f08000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Gunship",
+          "value3": "3a993b3f30ddf545a883ab8c7bd28112"
+        },
+        "disruptgreen": {
+          "kind": "num",
+          "value": "8b240000000000008c24000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_DisruptGreen",
+          "value3": "6e6a6af5a7630147a42e3286b4eb5d68"
+        },
+        "jungle": {
+          "kind": "num",
+          "value": "1c060000000000001d06000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Jungle",
+          "value3": "9bb770cb7bfafe4887006d6109a2d1e0"
+        },
+        "ambush": {
+          "kind": "num",
+          "value": "8a0f0000000000008b0f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Ambush",
+          "value3": "01ead6d8dc9ba746a64bd183c4cd66fd"
+        },
+        "disruptgray": {
+          "kind": "num",
+          "value": "140c000000000000150c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_DisruptGray",
+          "value3": "614d39d743f45e41aebac7ee75ff7cdc"
+        },
+        "entangled": {
+          "kind": "num",
+          "value": "27030000000000002803000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Entangled",
+          "value3": "ce4072b7963d4d4b97c1578b897dde33"
+        },
+        "grassland": {
+          "kind": "num",
+          "value": "a525000000000000a625000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Grassland",
+          "value3": "c15f30804b267245b9e6e9186e6f967a"
+        },
+        "kobe": {
+          "kind": "num",
+          "value": "821e000000000000831e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Kobe",
+          "value3": "1f798d8bc50a444eb7cb13fb68c6cb76"
+        },
+        "raw": {
+          "kind": "num",
+          "value": "de07000000000000df07000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Raw",
+          "value3": "08c03a25578d6242bdab20dfe6b905cb"
+        },
+        "tokyo": {
+          "kind": "num",
+          "value": "cb10000000000000cc10000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Tokyo",
+          "value3": "849ffff8e91fc045b3917b5d9cc0a6be"
+        },
+        "hitachi": {
+          "kind": "num",
+          "value": "850f000000000000860f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/Variations/VEH_SKIN_Tank_Type97_Hitachi",
+          "value3": "311e58059ea72e4fbc6a8856d90f2df4"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_type97": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Type97",
+          "value3": ""
+        },
+        "pf_tank_type97_default_chassi": {
+          "kind": "guid",
+          "value": "c79fa8039b60ad4fb9bf233a8b35e8fa",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/DressingPrefabs/PF_Tank_Type97_Default_Chassi",
+          "value3": "c79fa8039b60ad4fb9bf233a8b35e8fa"
+        },
+        "pf_tank_type97_sandbag_chassi": {
+          "kind": "num",
+          "value": "74070000000000007507000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/DressingPrefabs/PF_Tank_Type97_Sandbag_Chassi",
+          "value3": "b5619d8185fce0479d83d74e7513c4f2"
+        },
+        "pf_tank_type97_net_chassi": {
+          "kind": "num",
+          "value": "4d040000000000004e04000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/DressingPrefabs/PF_Tank_Type97_Net_Chassi",
+          "value3": "bcc3737dac705f4495ec2ac9c8f6a38c"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_type97": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Type97",
+          "value3": ""
+        },
+        "pf_tank_type97_default_turret": {
+          "kind": "guid",
+          "value": "f8a5eebbbb95d24ab23b483a7436e309",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/DressingPrefabs/PF_Tank_Type97_Default_Turret",
+          "value3": "f8a5eebbbb95d24ab23b483a7436e309"
+        },
+        "pf_tank_type97_sandbag_turret": {
+          "kind": "num",
+          "value": "b81a000000000000b91a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/DressingPrefabs/PF_Tank_Type97_Sandbag_Turret",
+          "value3": "0761e8d17f93714c8002bd8a1836665c"
+        },
+        "pf_tank_type97_net_turret": {
+          "kind": "num",
+          "value": "bb17000000000000bc17000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Chi-Nu/DressingPrefabs/PF_Tank_Type97_Net_Turret",
+          "value3": "4e30573ef995ff4fb66be653b60d0827"
+        }
+      }
+    },
+    "ka-mi": {
+      "variants": {
+        "veh_ka-mi_customization_asset": "65f"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "gunship": {
+          "kind": "num",
+          "value": "2f1d000000000000301d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Gunship",
+          "value3": "9c328e66300a2e42be2dbf5d56a6f824"
+        },
+        "disruptgray": {
+          "kind": "num",
+          "value": "6a130000000000006b13000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_DisruptGray",
+          "value3": "8543e8740e995a498127b2ff1c2067b7"
+        },
+        "ambush": {
+          "kind": "num",
+          "value": "60220000000000006122000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Ambush",
+          "value3": "d4c3986b3bb01e459d771b6bd5f5f4f2"
+        },
+        "tarawa": {
+          "kind": "num",
+          "value": "f510000000000000f610000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Tarawa",
+          "value3": "4d17e0894f2715418437feee08ac7f1a"
+        },
+        "regulation": {
+          "kind": "num",
+          "value": "15090000000000001609000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Regulation",
+          "value3": "31cee49b9368314e9905417c4b9c3d21"
+        },
+        "khaki-iro": {
+          "kind": "num",
+          "value": "bc17000000000000bd17000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Khaki-iro",
+          "value3": "658da444434a7141a9c4dc51391a3f75"
+        },
+        "kusa-iro": {
+          "kind": "num",
+          "value": "90240000000000009124000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Kusa-iro",
+          "value3": "3abd614069b69b41ae9b7d0885ae8cbc"
+        },
+        "corregidor": {
+          "kind": "num",
+          "value": "16030000000000001703000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Corregidor",
+          "value3": "1cd9011cded5ff4084ad43b8e3bb42cd"
+        },
+        "homeland": {
+          "kind": "num",
+          "value": "9d0e0000000000009e0e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Homeland",
+          "value3": "55bc3387c9c9df46bff779f86a371562"
+        },
+        "leyte": {
+          "kind": "num",
+          "value": "620a000000000000630a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Leyte",
+          "value3": "12b8a93fb30c62428e5fa0620c5a7b52"
+        },
+        "mariana": {
+          "kind": "num",
+          "value": "cf23000000000000d023000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Mariana",
+          "value3": "7c71c6a878109c458a5a5559b83bad5d"
+        },
+        "okinawa": {
+          "kind": "num",
+          "value": "001c000000000000011c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Okinawa",
+          "value3": "397b4176092d4347aadb6ad002100b8d"
+        },
+        "raw": {
+          "kind": "num",
+          "value": "031f000000000000041f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Raw",
+          "value3": "5fd48342d1ec734f9944ae5b4e175d08"
+        },
+        "shumshu": {
+          "kind": "num",
+          "value": "1f0d000000000000200d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Shumshu",
+          "value3": "c05fcbed63486240b446b52925c3100b"
+        },
+        "tropical": {
+          "kind": "num",
+          "value": "28140000000000002914000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Tropical",
+          "value3": "893faa0f177e4d43917e59198e561d65"
+        },
+        "hitachi": {
+          "kind": "num",
+          "value": "000a000000000000010a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/Variations/VEH_SKIN_Tank_Ka-Mi_Hitachi",
+          "value3": "6874234d1170b54482c4c3eeea8b7a7d"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_turret_none_ka-mi": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Ka-mi",
+          "value3": ""
+        },
+        "pf_tank_ka-mi_default_body": {
+          "kind": "guid",
+          "value": "f9c092712dec2146a617b71742e005e3",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/DressingPreFab/PF_Tank_Ka-Mi_Default_Body",
+          "value3": "f9c092712dec2146a617b71742e005e3"
+        },
+        "pf_tank_ka-mi_sandbags_body": {
+          "kind": "num",
+          "value": "6c220000000000006d22000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/DressingPreFab/PF_Tank_Ka-Mi_Sandbags_Body",
+          "value3": "0c158af9d5780b4194e32b2a1fe77ad2"
+        },
+        "pf_tank_ka-mi_net_body": {
+          "kind": "num",
+          "value": "0a020000000000000b02000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/DressingPreFab/PF_Tank_Ka-Mi_Net_Body",
+          "value3": "2e17e36c6fc02a4cac54a954b6769c0d"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_chassis_none_ka-mi": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Ka-mi",
+          "value3": ""
+        },
+        "pf_tank_ka-mi_default_turret": {
+          "kind": "guid",
+          "value": "a3f51ce0a4cb624fb55ad7fa7fb4f2d1",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/DressingPreFab/PF_Tank_Ka-Mi_Default_Turret",
+          "value3": "a3f51ce0a4cb624fb55ad7fa7fb4f2d1"
+        },
+        "pf_tank_ka-mi_sandbags_turret": {
+          "kind": "num",
+          "value": "e005000000000000e105000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/DressingPreFab/PF_Tank_Ka-Mi_Sandbags_Turret",
+          "value3": "09a37649eebeb74faea8ec37ced888c6"
+        },
+        "pf_tank_ka-mi_net_turret": {
+          "kind": "num",
+          "value": "7b0d0000000000007c0d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Ka-Mi/DressingPreFab/PF_Tank_Ka-Mi_Net_Turret",
+          "value3": "6f15ac33179d474c93fcd13e30d0f4a2"
+        }
+      }
+    },
+    "a20": {
+      "variants": {
+        "veh_a20_havoc_customization_asset": "1e34",
+        "veh_a20_nighthawk_customization_asset": "60c"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "command": {
+          "kind": "num",
+          "value": "d506000000000000d606000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/A20/U_VEH_Airplane_A20_OV_Command",
+          "value3": "75b4b4ad0cc8da4ca3bfed85a0551fc9"
+        },
+        "stripe": {
+          "kind": "num",
+          "value": "830a000000000000840a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/A20/U_VEH_Airplane_A20_OV_Stripe",
+          "value3": "a45631c1c9c3514da625f735b5369aa0"
+        },
+        "disc": {
+          "kind": "num",
+          "value": "021d000000000000031d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/A20/U_VEH_Airplane_A20_OV_Disc",
+          "value3": "18eeed24c25edb4ab0d4694b30bd8a20"
+        },
+        "dice": {
+          "kind": "num",
+          "value": "410c000000000000420c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/A20/U_VEH_Airplane_A20_OV_Dice",
+          "value3": "ab25b139a15a504388136084d1422bf8"
+        },
+        "nighthawk": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Airplane_A20_Havoc/Variations/VEH_Airplane_A20_Havoc_Nighthawk",
+          "value3": ""
+        },
+        "corsica": {
+          "kind": "num",
+          "value": "57250000000000005825000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/A20/U_VEH_Airplane_A20_OV_Corsica",
+          "value3": "d6d3de60d58c0f49b73814a15d5fe402"
+        },
+        "orange": {
+          "kind": "num",
+          "value": "bf13000000000000c013000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/A20/U_VEH_Airplane_A20_OV_Orange",
+          "value3": "f5ab3cfe6949f548ac4ed7b2012f8426"
+        },
+        "shadow": {
+          "kind": "num",
+          "value": "240d000000000000250d000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/A20/U_VEH_Airplane_A20_OV_Shadow",
+          "value3": "0fbf66f90d065541a3f908a9322207ad"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "corsair": {
+      "variants": {
+        "veh_corsair_f4u1a_customization_asset": "369"
+      },
+      "skins": {
+        "noselection": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "v1_navy": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Airplane_Corsair/Variations/VEH_SKIN_Airplane_Corsair_V1_Navy",
+          "value3": ""
+        },
+        "v1_essex": {
+          "kind": "num",
+          "value": "63000000000000006400000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Essex",
+          "value3": "4bef58065bbee64cb6a1f4e6b888ee61"
+        },
+        "v1_warhawk": {
+          "kind": "num",
+          "value": "9c200000000000009d20000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Warhawk",
+          "value3": "9c69dcd3aaabb94a933faf1ea554df3f"
+        },
+        "v1_royalnavy": {
+          "kind": "num",
+          "value": "21140000000000002214000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_RoyalNavy",
+          "value3": "df6ed67ec1195f438663394aa48ca51f"
+        },
+        "v1_assembly": {
+          "kind": "num",
+          "value": "4b0f0000000000004c0f000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Assembly",
+          "value3": "a691305ca58f9e46892fe91b842ce7c4"
+        },
+        "v1_bikiniatoll": {
+          "kind": "num",
+          "value": "41050000000000004205000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_BikiniAtoll",
+          "value3": "7df2bafc4c720a47a665c8c7b1468e16"
+        },
+        "v1_elsalvador": {
+          "kind": "num",
+          "value": "e41a000000000000e51a000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_ElSalvador",
+          "value3": "0e957b1c33be5c4e83c56c928dcd55e5"
+        },
+        "v1_newzealand": {
+          "kind": "num",
+          "value": "be04000000000000bf04000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_NewZealand",
+          "value3": "c59c7fc754642d4d941a492588ffb6c7"
+        },
+        "v1_okinawa": {
+          "kind": "num",
+          "value": "9e130000000000009f13000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Okinawa",
+          "value3": "f08caaa0afbc314483b22d8f2c4b6b70"
+        },
+        "v1_carnival": {
+          "kind": "num",
+          "value": "1e0e0000000000001f0e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Carnival",
+          "value3": "a6de88f3583fc643a817de8c164dd536"
+        },
+        "v1_nightfighter": {
+          "kind": "num",
+          "value": "2b080000000000002c08000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_NightFighter",
+          "value3": "c1292f35d02e3b42806791a90e5575ca"
+        },
+        "v1_quantico": {
+          "kind": "num",
+          "value": "2b190000000000002c19000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Quantico",
+          "value3": "7cc88b5622413145b16ee901939ac4bb"
+        },
+        "v1_zigzag": {
+          "kind": "num",
+          "value": "b714000000000000b814000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Zigzag",
+          "value3": "d99673008642174585c06a37cd9ef886"
+        },
+        "v1_patriotic": {
+          "kind": "num",
+          "value": "5a080000000000005b08000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V1_Patriotic",
+          "value3": "22a48092f2095140a83a63a0367fa5e3"
+        },
+        "v2_ivory": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Airplane_Corsair/Variations/VEH_SKIN_Airplane_Corsair_V2_Ivory",
+          "value3": ""
+        },
+        "v2_kiwi": {
+          "kind": "num",
+          "value": "ca02000000000000cb02000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Kiwi",
+          "value3": "0fccb5083070bb42a4730cfe9da9a62a"
+        },
+        "v2_africa": {
+          "kind": "num",
+          "value": "f10e000000000000f20e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Africa",
+          "value3": "a269308f18e54e4bb8dfa58fc1e9a6fb"
+        },
+        "v2_islandhopping": {
+          "kind": "num",
+          "value": "1f040000000000002004000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_IslandHopping",
+          "value3": "1af2d2b157e6e545b73b87a780af94a6"
+        },
+        "v2_navalreserve": {
+          "kind": "num",
+          "value": "1e080000000000001f08000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_NavalReserve",
+          "value3": "dc55e553a1768247b94cf337b3530c51"
+        },
+        "v2_bushcraft": {
+          "kind": "num",
+          "value": "00020000000000000102000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Bushcraft",
+          "value3": "9c8995cfad0c1d46a3389f864af93a59"
+        },
+        "v2_spectacle": {
+          "kind": "num",
+          "value": "dc1e000000000000dd1e000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Spectacle",
+          "value3": "3fcd3b1403d9de4b9f99d9c72f8073c2"
+        },
+        "v2_serpentine": {
+          "kind": "num",
+          "value": "97200000000000009820000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Serpentine",
+          "value3": "fc47150765295c43a461a7f58a001998"
+        },
+        "v2_suez": {
+          "kind": "num",
+          "value": "81200000000000008220000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Suez",
+          "value3": "b316e6bc6235d3478f9b68dc937f91db"
+        },
+        "v2_drone": {
+          "kind": "num",
+          "value": "f31c000000000000f41c000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Drone",
+          "value3": "397c562bffa49241a8053851c80057c6"
+        },
+        "v2_peppermint": {
+          "kind": "num",
+          "value": "97000000000000009800000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Peppermint",
+          "value3": "4f7760f90c9f0a4ea491e04484cb6621"
+        },
+        "v2_dazzle": {
+          "kind": "num",
+          "value": "bf18000000000000c018000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Dazzle",
+          "value3": "b0a885e98313e74da4a6928f6800aae7"
+        },
+        "v2_hellcat": {
+          "kind": "num",
+          "value": "2b210000000000002c21000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Hellcat",
+          "value3": "8288b3dfdfa9204386ca2336b653dde2"
+        },
+        "v2_prototype": {
+          "kind": "num",
+          "value": "6e0b0000000000006f0b000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Corsair/U_VEH_Airplane_Corsair_OV_V2_Prototype",
+          "value3": "776fd6e82dac8648a9140e3cc1d3ef2e"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "mustang": {
+      "variants": {
+        "veh_mustang_p51d_customization_asset": "1591",
+        "veh_mustang_p51k_customization_asset": "10a3"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "checkers": {
+          "kind": "num",
+          "value": "0d030000000000000e03000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_Checkers",
+          "value3": "47ebaec2d5729b4ea90590f58e5e3d4e"
+        },
+        "judge": {
+          "kind": "num",
+          "value": "b715000000000000b815000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_Judge",
+          "value3": "505f569083180f488c96c7d1b1b67772"
+        },
+        "checnose": {
+          "kind": "num",
+          "value": "fc01000000000000fd01000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_ChecNose",
+          "value3": "be763f8eb482754da1068f7351958c3d"
+        },
+        "checkersyellow": {
+          "kind": "num",
+          "value": "a514000000000000a614000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_CheckersYellow",
+          "value3": "faabe906f9d9c247a2f046d878e404a1"
+        },
+        "warweary": {
+          "kind": "num",
+          "value": "53180000000000005418000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_WarWeary",
+          "value3": "e66e8d9354945d46913e1da371f7e492"
+        },
+        "dice": {
+          "kind": "num",
+          "value": "ef05000000000000f005000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_Dice",
+          "value3": "913a00f54293bf49a930edf11faedaca"
+        },
+        "p51k": {
+          "kind": "guid",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/VEH_Airplane_Mustang/Variations/VEH_Airplane_Mustang_RenderMesh_P51K",
+          "value3": ""
+        },
+        "nile": {
+          "kind": "num",
+          "value": "040b000000000000050b000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_Nile",
+          "value3": "177ac5a1006b7c4b98f1aa38d47277ac"
+        },
+        "pukeko": {
+          "kind": "num",
+          "value": "03040000000000000404000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_Pukeko",
+          "value3": "0e38074bb27ae7488b1fdd2d06e0370f"
+        },
+        "bluenose": {
+          "kind": "num",
+          "value": "ea18000000000000eb18000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_BlueNose",
+          "value3": "0b22770649cc7a4ba1b51ff3faa17a58"
+        },
+        "red": {
+          "kind": "num",
+          "value": "fd02000000000000fe02000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_Red",
+          "value3": "625c21724365d749b65aa9d4db9b0d0d"
+        },
+        "racer": {
+          "kind": "num",
+          "value": "97120000000000009812000000000000",
+          "valueName": "Gameplay/Vehicles/common/Unlocks/US/Aircraft/Mustang/U_VEH_Airplane_Mustang_OV_Racer",
+          "value3": "b71af649eb044e4a8dc90c355741f2ef"
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    },
+    "greyhound": {
+      "variants": {
+        "veh_greyhound_customization_asset": "f88"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "olivedrab": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "tinian": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "coastal": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "junglecat": {
+          "kind": "unsupported",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "commando": {
+          "kind": "num",
+          "value": "6e180000000000006f18000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/Variations/VEH_SKIN_ArmoredCar_Greyhound_Commando",
+          "value3": "dce49d7c9ab3f04db187a9cdf35df6d9"
+        },
+        "desert": {
+          "kind": "num",
+          "value": "42200000000000004320000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/Variations/VEH_SKIN_ArmoredCar_Greyhound_Desert",
+          "value3": "9c583caadafbe142bfc654c109d625a3"
+        },
+        "woodland": {
+          "kind": "num",
+          "value": "b806000000000000b906000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/Variations/VEH_SKIN_ArmoredCar_Greyhound_Woodland",
+          "value3": "9d85cfab5539b74ebb91fce4d74b9efc"
+        },
+        "orange": {
+          "kind": "num",
+          "value": "400d000000000000410d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/Variations/VEH_SKIN_ArmoredCar_Greyhound_Orange",
+          "value3": "5a23bac29ba6ec4aa21e189ec3157b46"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_greyhound": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Greyhound",
+          "value3": ""
+        },
+        "pf_armoredcar_greyhound_default_body": {
+          "kind": "guid",
+          "value": "5e70169f24522c4687817963012bffde",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/DressingPrefab/PF_ArmoredCar_Greyhound_Default_Body",
+          "value3": "5e70169f24522c4687817963012bffde"
+        },
+        "pf_armoredcar_greyhound_rare_body": {
+          "kind": "num",
+          "value": "9c080000000000009d08000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/DressingPrefab/PF_ArmoredCar_Greyhound_Rare_Body",
+          "value3": "67d12f4e8ea29743a9d2aea9e39aa2fd"
+        },
+        "pf_armoredcar_greyhound_epic_body": {
+          "kind": "num",
+          "value": "4f210000000000005021000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/DressingPrefab/PF_ArmoredCar_Greyhound_Epic_Body",
+          "value3": "73f4685054ef7d499972baabf509bde4"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_greyhound": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Greyhound",
+          "value3": ""
+        },
+        "pf_armoredcar_greyhound_default_turret": {
+          "kind": "guid",
+          "value": "f126d1c04e94fb29677641cb085632ac",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/DressingPrefab/PF_ArmoredCar_Greyhound_Default_Turret",
+          "value3": "f126d1c04e94fb29677641cb085632ac"
+        },
+        "pf_armoredcar_greyhound_rare_turret": {
+          "kind": "num",
+          "value": "e121000000000000e221000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/DressingPrefab/PF_ArmoredCar_Greyhound_Rare_Turret",
+          "value3": "c405599638eeb641a87736a97368033c"
+        },
+        "pf_armoredcar_greyhound_epic_turret": {
+          "kind": "num",
+          "value": "370d000000000000380d000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_ArmoredCar_Greyhound/DressingPrefab/PF_ArmoredCar_Greyhound_Epic_Turret",
+          "value3": "4f78a370cad335438e95887a41e4b1b0"
+        }
+      }
+    },
+    "lvt": {
+      "variants": {},
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "olivedrab": {
+          "kind": "num",
+          "value": "9f15000000000000a015000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_OliveDrab",
+          "value3": "dc05767faf077e4590f0b4ebe1763c0c"
+        },
+        "tinian": {
+          "kind": "num",
+          "value": "b61c000000000000b71c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Tinian",
+          "value3": "afe202cafd3b7f44bd011b34d37d2cd2"
+        },
+        "coastal": {
+          "kind": "num",
+          "value": "4b030000000000004c03000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Coastal",
+          "value3": "d5b86affd8f75f488251ff6bdfe2dc40"
+        },
+        "junglecat": {
+          "kind": "num",
+          "value": "26070000000000002707000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_JungleCat",
+          "value3": "f6d400342353574e80c6941c1ea4528d"
+        },
+        "husky": {
+          "kind": "num",
+          "value": "a505000000000000a605000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Husky",
+          "value3": "a54b1a12e8855f47b60d93bd5128d5ba"
+        },
+        "brindle": {
+          "kind": "num",
+          "value": "a918000000000000aa18000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Brindle",
+          "value3": "200dd448027bfb48ac506337d64f69c6"
+        },
+        "carnivore": {
+          "kind": "num",
+          "value": "110a000000000000120a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Carnivore",
+          "value3": "af86e0e60fe67b409dceec5b34474587"
+        },
+        "greendazzle": {
+          "kind": "num",
+          "value": "ac01000000000000ad01000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_GreenDazzle",
+          "value3": "de84023229265a418790745435f681ed"
+        },
+        "improvisedgreen": {
+          "kind": "num",
+          "value": "630f000000000000640f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_ImprovisedGreen",
+          "value3": "39a17b91d358a94db245f5c6e26ede2e"
+        },
+        "rhine": {
+          "kind": "num",
+          "value": "63200000000000006420000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Rhine",
+          "value3": "9751e4be81037249a865a59ba738fe11"
+        },
+        "alligator": {
+          "kind": "num",
+          "value": "511e000000000000521e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Alligator",
+          "value3": "0ef672af075b474a8e50c9d48734e575"
+        },
+        "drowned": {
+          "kind": "num",
+          "value": "e415000000000000e515000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Drowned",
+          "value3": "b701eaf80071a24da92e4da57839e391"
+        },
+        "iwojima": {
+          "kind": "num",
+          "value": "40040000000000004104000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_IwoJima",
+          "value3": "4916177b4894614db6d1b6e0a28cf31c"
+        },
+        "marshland": {
+          "kind": "num",
+          "value": "b611000000000000b711000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Marshland",
+          "value3": "d36963e0d163dc49a9a78558502dfe06"
+        },
+        "riverside": {
+          "kind": "num",
+          "value": "b20a000000000000b30a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/Variations/VEH_SKIN_Tank_LVT_Riverside",
+          "value3": "db7fa984692a2b4e860e0c4a81197da6"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_lvt": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_LVT",
+          "value3": ""
+        },
+        "pf_tank_lvt_default_chassi": {
+          "kind": "guid",
+          "value": "9041f77cd37d964d8be3929417ac1351",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/DressingPrefabs/PF_Tank_LVT_Default_Chassi",
+          "value3": "9041f77cd37d964d8be3929417ac1351"
+        },
+        "pf_tank_lvt_sandbags_chassi": {
+          "kind": "num",
+          "value": "b823000000000000b923000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/DressingPrefabs/PF_Tank_LVT_Sandbags_Chassi",
+          "value3": "19ae9bd1f544f1428ca858f17cd90bce"
+        },
+        "pf_tank_lvt_camonet_chassi": {
+          "kind": "num",
+          "value": "5f1b000000000000601b000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/DressingPrefabs/PF_Tank_LVT_CamoNet_Chassi",
+          "value3": "3f8040f2995c4f4d8b4cebad72e3cc24"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_lvt": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_LVT",
+          "value3": ""
+        },
+        "pf_tank_lvt_default_turret": {
+          "kind": "guid",
+          "value": "7dd6a77805f85c4394be55918e31cb20",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/DressingPrefabs/PF_Tank_LVT_Default_Turret",
+          "value3": "7dd6a77805f85c4394be55918e31cb20"
+        },
+        "pf_tank_lvt_sandbags_turret": {
+          "kind": "num",
+          "value": "0e150000000000000f15000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/DressingPrefabs/PF_Tank_LVT_Sandbags_Turret",
+          "value3": "432b418835e07449bd1348c65f0e7a73"
+        },
+        "pf_tank_lvt_camonet_turret": {
+          "kind": "num",
+          "value": "68200000000000006920000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_LVT/DressingPrefabs/PF_Tank_LVT_CamoNet_Turret",
+          "value3": "f1ccc8883209e74ea1ebd66d47b11977"
+        }
+      }
+    },
+    "sherman": {
+      "variants": {
+        "veh_sherman_customization_asset": "125f"
+      },
+      "skins": {
+        "default": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        },
+        "husky": {
+          "kind": "num",
+          "value": "8f230000000000009023000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Husky",
+          "value3": "74f9d9215d457449adee61d05c5db0d7"
+        },
+        "elalamein": {
+          "kind": "num",
+          "value": "c711000000000000c811000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_ElAlamein",
+          "value3": "8464f6a5f072a7428f7b411c099bc196"
+        },
+        "iwojima": {
+          "kind": "num",
+          "value": "58210000000000005921000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_IwoJima",
+          "value3": "ee82b8cfd038fc46909b859409fd79f5"
+        },
+        "tigerfront": {
+          "kind": "num",
+          "value": "97250000000000009825000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_TigerFront",
+          "value3": "d8f85ebe04fb8a44b5eb4e0507c85ee1"
+        },
+        "holiday": {
+          "kind": "num",
+          "value": "8c140000000000008d14000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Holiday",
+          "value3": "ddd9bd999071d945b7b2a6b7c5558329"
+        },
+        "tempest": {
+          "kind": "num",
+          "value": "5a1c0000000000005b1c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Tempest",
+          "value3": "8e2ad2028d828b4ea98a237a90d89927"
+        },
+        "greendazzle": {
+          "kind": "num",
+          "value": "b702000000000000b802000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_GreenDazzle",
+          "value3": "4093f0beb4ff2b4b9ee68af32670cf6e"
+        },
+        "improvisedwhite": {
+          "kind": "num",
+          "value": "09020000000000000a02000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_ImprovisedWhite",
+          "value3": "06f236bdb0afd5419e014cc60d75b1f1"
+        },
+        "nightfall": {
+          "kind": "num",
+          "value": "b515000000000000b615000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Nightfall",
+          "value3": "da8d7d78dfd9f646ad92e5e2d4f50cbf"
+        },
+        "tinian": {
+          "kind": "num",
+          "value": "46080000000000004708000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Tinian",
+          "value3": "5f06888e79edfe4a82b999a5d8f9a8eb"
+        },
+        "verdant": {
+          "kind": "num",
+          "value": "5d1e0000000000005e1e000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Verdant",
+          "value3": "5cc15e66a2e9854c84a717f953016080"
+        },
+        "ardennes": {
+          "kind": "num",
+          "value": "da08000000000000db08000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Ardennes",
+          "value3": "f0182c4731e493478ae7838466c49107"
+        },
+        "mainland": {
+          "kind": "num",
+          "value": "b81f000000000000b91f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Mainland",
+          "value3": "0ce9baef6fc72a40b52abb7f292008e6"
+        },
+        "woodland": {
+          "kind": "num",
+          "value": "931f000000000000941f000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Woodland",
+          "value3": "d9c5bfa800f16940b3b2af0555ad1af5"
+        },
+        "sheik": {
+          "kind": "num",
+          "value": "d619000000000000d719000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/Variations/VEH_SKIN_Tank_Sherman_Sheik",
+          "value3": "7acaeab7ce068844a28e5a40023d7f10"
+        }
+      },
+      "chassis": {
+        "pf_tank_dressing_chassis_none_sherman": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Chassis_None_Sherman",
+          "value3": ""
+        },
+        "pf_tank_sherman_default_body": {
+          "kind": "guid",
+          "value": "5395807730e75e47aa8d044da9c46f7d",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Default_Body",
+          "value3": "5395807730e75e47aa8d044da9c46f7d"
+        },
+        "pf_tank_sherman_bags_body": {
+          "kind": "num",
+          "value": "970c000000000000980c000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Bags_Body",
+          "value3": "d96f340b0bda5444a150d5d78321c873"
+        },
+        "pf_tank_sherman_cargo_body": {
+          "kind": "num",
+          "value": "cc14000000000000cd14000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Cargo_Body",
+          "value3": "2c64abb2b14dca4d8a1403efbf12cbd3"
+        },
+        "pf_tank_sherman_sandbags_body": {
+          "kind": "num",
+          "value": "96210000000000009721000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Sandbags_Body",
+          "value3": "b4b7fe39fe3ceb439c324cb4b585ee91"
+        },
+        "pf_tank_sherman_flag_body": {
+          "kind": "num",
+          "value": "a61a000000000000a71a000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Flag_Body",
+          "value3": "844a8a0cc65825448c98d5c23881d674"
+        }
+      },
+      "turret": {
+        "pf_tank_dressing_turret_none_sherman": {
+          "kind": "default",
+          "value": "",
+          "valueName": "Gameplay/Vehicles/Customization/PF_Tank_Dressing_Turret_None_Sherman",
+          "value3": ""
+        },
+        "pf_tank_sherman_default_turret": {
+          "kind": "guid",
+          "value": "2251df4e43ed9f498c7a9a5a366cc4b5",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Default_Turret",
+          "value3": "2251df4e43ed9f498c7a9a5a366cc4b5"
+        },
+        "pf_tank_sherman_bags_turret": {
+          "kind": "num",
+          "value": "a415000000000000a515000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Bags_Turret",
+          "value3": "dada2b69c9951844a86123a2640cc020"
+        },
+        "pf_tank_sherman_cargo_turret": {
+          "kind": "num",
+          "value": "29200000000000002a20000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Cargo_Turret",
+          "value3": "8c2be9602c9a26479287926755393e28"
+        },
+        "pf_tank_sherman_sandbags_turret": {
+          "kind": "num",
+          "value": "16100000000000001710000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Sandbags_Turret",
+          "value3": "7f510fed52546f48ae5c033a112196d4"
+        },
+        "pf_tank_sherman_flag_turret": {
+          "kind": "num",
+          "value": "dd09000000000000de09000000000000",
+          "valueName": "Gameplay/Vehicles/VEH_Tank_Sherman/DressingPreFab/PF_Tank_Sherman_Flag_Turret",
+          "value3": "cd5c8c6c2b43cb47928e9e5f6ce9050a"
+        }
+      }
+    },
+    "sherman_calliope": {
+      "variants": {},
+      "skins": {
+        "noselection": {
+          "kind": "default",
+          "value": "",
+          "valueName": "",
+          "value3": ""
+        }
+      },
+      "chassis": {},
+      "turret": {}
+    }
+  }
+}

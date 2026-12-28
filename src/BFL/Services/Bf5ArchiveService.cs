@@ -461,17 +461,6 @@ public static class Bf5ArchiveService
         return new Bf5KitInfo(player, kitKey, faction, className, role, skin, bucket.CombatRoleNumber, slots);
     }
 
-    /// <summary>载具按游戏内类型分类。</summary>
-    public static string VehicleCategory(string rawKey)
-    {
-        if (rawKey.Contains("Airplane", StringComparison.OrdinalIgnoreCase)) return "战机";
-        if (rawKey.Contains("Tank", StringComparison.OrdinalIgnoreCase) ||
-            rawKey.Contains("Halftrack", StringComparison.OrdinalIgnoreCase)) return "装甲车辆";
-        if (rawKey.Contains("Stationary", StringComparison.OrdinalIgnoreCase)) return "固定武备";
-        if (rawKey.Contains("Towable", StringComparison.OrdinalIgnoreCase)) return "拖曳火炮";
-        return "其他载具";
-    }
-
     /// <summary>从 company_catalog.json 只读统计可用载具数量（按阵营编号）。</summary>
     public static IReadOnlyDictionary<string, int> LoadVehicleCatalogCounts(string? dataDirectory)
     {
@@ -624,13 +613,6 @@ public static class Bf5ArchiveService
             // 译名文件不可读时退回原始键名
         }
         return new NameTables(itemNames, faction, cls, slot, skin, combatRole);
-    }
-
-    /// <summary>BFL 自身的离线连队资料目录（不再是外部工作台 app 目录）。</summary>
-    public static string? ResolveOfflineCompanyCatalogDir(string? dataDirectory = null, string? baseDirectory = null)
-    {
-        var names = ResolveNamesPath(dataDirectory ?? ResolveDataDirectory(new GameProfile { Family = GameFamily.BF5 }) ?? string.Empty, baseDirectory);
-        return string.IsNullOrWhiteSpace(names) ? null : Path.GetDirectoryName(names);
     }
 
     internal static string? ResolveNamesPath(string dataDirectory, string? baseDirectory)

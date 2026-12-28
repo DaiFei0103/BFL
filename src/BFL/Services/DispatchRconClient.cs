@@ -102,10 +102,6 @@ public sealed class DispatchRconClient : IDisposable
 
     public Task RestartRoundAsync() => SendRawAsync("{\"command\":\"restartround\"}");
 
-    /// <summary>请求指定玩家换到另一方阵营（TONGA 原生 switchteam，在队伍 1 与队伍 2 之间互换）。</summary>
-    public Task SendSwitchTeamAsync(string playerName) =>
-        SendRawAsync(JsonSerializer.Serialize(new { command = "switchteam", m_Player = playerName ?? string.Empty }));
-
     /// <summary>下发 server 消息：主菜单时=开局，对局中=热换图/改服务器参数。</summary>
     public Task SendServerAsync(Bf5ServerConfig config)
     {

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -346,35 +346,4 @@ public static class Bf1ArchiveService
     /// <summary>最近对局按时间倒序取前 N 场。</summary>
     public static IReadOnlyList<Bf1Round> RecentRounds(Bf1ArchiveSnapshot snap, int count = 12) =>
         snap.Rounds.Take(count).ToList();
-
-    /// <summary>按地图汇总真实对局数据。</summary>
-    public static IReadOnlyList<Bf1GroupStat> GroupByMap(Bf1ArchiveSnapshot snap) => Group(snap, r => Bf1ArchiveSnapshot.FormatMap(r.Level));
-
-    /// <summary>按模式汇总真实对局数据。</summary>
-    public static IReadOnlyList<Bf1GroupStat> GroupByMode(Bf1ArchiveSnapshot snap) => Group(snap, r => string.IsNullOrWhiteSpace(r.Mode) ? "未知模式" : r.Mode);
-
-    private static IReadOnlyList<Bf1GroupStat> Group(Bf1ArchiveSnapshot snap, Func<Bf1Round, string> keyOf)
-    {
-        return snap.Rounds
-            .GroupBy(keyOf)
-            .Select(g => new Bf1GroupStat(
-                g.Key,
-                g.Count(),
-                g.Sum(r => r.Kills),
-                g.Sum(r => r.Deaths),
-                g.Sum(r => r.Score),
-                g.Sum(r => r.Seconds)))
-            .OrderByDescending(x => x.Rounds)
-            .ThenByDescending(x => x.Kills)
-            .ToList();
-    }
 }
-
-/// <summary>按地图或模式汇总的真实对局组。</summary>
-public sealed record Bf1GroupStat(
-    string Name,
-    int Rounds,
-    int Kills,
-    int Deaths,
-    int Score,
-    double Seconds);

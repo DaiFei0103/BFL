@@ -4,7 +4,7 @@ namespace BFL.Models;
 
 /// <summary>
 /// BFL 自有「战地 5 离线连队」目录状态的只读快照模型。
-/// 由 BFL 内置引擎从本机游戏资料与插件数据直接组装；写入由 LoadoutPresetService 直接原子写 preset.txt 等文本完成。
+/// 由 BFL 内置引擎从本机游戏资料与插件数据直接组装；配装写入统一由 GameLoadoutWriter 写 loadouts.json 完成。
 /// </summary>
 public sealed class OfflineCompanyState
 {

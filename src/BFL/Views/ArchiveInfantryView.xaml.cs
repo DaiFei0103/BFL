@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
 using BFL.Models;
 using BFL.Services;
 
@@ -25,15 +24,11 @@ public sealed partial class ArchiveInfantryView : UserControl
     private string _faction = "";
     private string _class = "";
     private bool _role2;
-    private bool _syncDualRole = true;
     private string _sightFilter = "all";
     private bool _specExpanded;
-    private bool _mirrorAllKits;
     private bool _initialized;
-    private string _fileSnapshot = "";
     private string _displaySnapshot = "";
     private GameKitOverlayInfo? _gameOverlay;
-    private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
     // 本次 BFL 运行期间的内存草稿（不落盘）：切阵营/兵种再切回来仍保留改动；退出 BFL 未保存即作废。
     private static readonly Dictionary<string, OfflineKitPreset> SessionDrafts = new(StringComparer.Ordinal);
     private string SessionKey(string kitKey) => _playerName + "|" + kitKey;
@@ -54,9 +49,6 @@ public sealed partial class ArchiveInfantryView : UserControl
         InitializeComponent();
         ArchiveUi.AttachScrollToTop(PageScroll, ToTopButton);
         _initialized = true;
-        _watchTimer.Tick += (_, _) => CheckExternalChange();
-        Loaded += (_, _) => _watchTimer.Start();
-        Unloaded += (_, _) => _watchTimer.Stop();
     }
 
     public void Bind(GameProfile profile, string playerName, Bf5ArchiveSnapshot? snapshot)
@@ -90,20 +82,6 @@ public sealed partial class ArchiveInfantryView : UserControl
 
     private bool IsDirty => string.Equals(LoadoutPresetService.SerializePreset(_draft), _displaySnapshot, StringComparison.Ordinal) == false;
 
-    private static string ReadKitSnapshot(string dataDir, string player, string kitKey)
-    {
-        if (string.IsNullOrWhiteSpace(dataDir) || string.IsNullOrWhiteSpace(player) || string.IsNullOrWhiteSpace(kitKey))
-            return "";
-        var (kits, _) = LoadoutPresetService.Read(dataDir);
-        var saved = kits.GetValueOrDefault(player)?.GetValueOrDefault(kitKey);
-        return saved is null ? "" : LoadoutPresetService.SerializePreset(saved);
-    }
-
-    private void CheckExternalChange()
-    {
-        // preset.txt 热注入已停用，配装只认游戏存档 loadouts.json，无需按插件预设做冲突检测。
-    }
-
     private OfflineKitInfo? CurrentKit =>
         _state?.Kits.FirstOrDefault(k => k.Key == _kitKey);
 
@@ -123,7 +101,6 @@ public sealed partial class ArchiveInfantryView : UserControl
     private void LoadDraft()
     {
         _draft = new OfflineKitPreset();
-        _fileSnapshot = "";
         _displaySnapshot = "";
         _gameOverlay = null;
         _clearedSlots.Clear();
@@ -133,10 +110,9 @@ public sealed partial class ArchiveInfantryView : UserControl
         if (saved is not null)
         {
             _draft = saved.Clone();
-            _fileSnapshot = LoadoutPresetService.SerializePreset(saved);
         }
 
-        // 2.1：游戏内保存的配装优先显示（loadouts.json）；游戏未记录的字段沿用 preset.txt / 默认。
+        // 游戏内保存的配装（loadouts.json）优先显示；未记录的字段沿用初值。
         var kit = CurrentKit;
         if (_state is not null && kit is not null)
         {
@@ -244,32 +220,6 @@ public sealed partial class ArchiveInfantryView : UserControl
             vertical: VerticalAlignment.Center, margin: new Thickness(0, 0, 8, 0)));
         row2.Children.Add(LoadoutUi.Seg("轻步兵", !_role2, () => { _role2 = false; SelectKit(); }));
         row2.Children.Add(LoadoutUi.Seg("第二战斗角色", _role2, () => { _role2 = true; SelectKit(); }));
-
-        var sync = new CheckBox
-        {
-            Content = "同步双战斗角色（局内切分支不重配）",
-            IsChecked = _syncDualRole,
-            Margin = new Thickness(18, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            FontSize = 11.5,
-        };
-        sync.SetResourceReference(ForegroundProperty, "TextPrimary");
-        sync.Checked += (_, _) => _syncDualRole = true;
-        sync.Unchecked += (_, _) => _syncDualRole = false;
-        row2.Children.Add(sync);
-
-        var mirror = new CheckBox
-        {
-            Content = "同步全部兵种/阵营（按可用武器自动匹配）",
-            IsChecked = _mirrorAllKits,
-            Margin = new Thickness(18, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            FontSize = 11.5,
-        };
-        mirror.SetResourceReference(ForegroundProperty, "TextPrimary");
-        mirror.Checked += (_, _) => _mirrorAllKits = true;
-        mirror.Unchecked += (_, _) => _mirrorAllKits = false;
-        row2.Children.Add(mirror);
 
         stack.Children.Add(row2);
         bar.Child = stack;
@@ -905,17 +855,6 @@ public sealed partial class ArchiveInfantryView : UserControl
                 _kitKey, draftToSave, CurrentKit, SelectedPrimary, clearedSlotKeys: _clearedSlots);
             // 已写盘的槽位移除内存草稿标记；下次切换时读到的就是刚保存的内容。
             SessionDrafts.Remove(SessionKey(_kitKey));
-            if (_mirrorAllKits)
-            {
-                foreach (var k in SessionDrafts.Keys.Where(k => k.StartsWith(_playerName + "|", StringComparison.Ordinal)).ToList())
-                    SessionDrafts.Remove(k);
-            }
-            else if (_syncDualRole && _state is not null)
-            {
-                foreach (var other in _state.Kits.Where(k => k.Key != _kitKey
-                             && k.Meta.Faction == CurrentKit?.Meta.Faction && k.Meta.Class == CurrentKit?.Meta.Class))
-                    SessionDrafts.Remove(SessionKey(other.Key));
-            }
             LoadDraft();
             RenderAll();
             var message = "";

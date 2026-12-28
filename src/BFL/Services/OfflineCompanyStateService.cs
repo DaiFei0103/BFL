@@ -437,14 +437,4 @@ public static class OfflineCompanyStateService
         return eff;
     }
 
-    public static string FindDualRolePartner(string kitKey, IEnumerable<string> allKitKeys)
-    {
-        var partner = kitKey.Contains("_CombatRole2", StringComparison.Ordinal)
-            ? kitKey.Replace("_CombatRole2", "", StringComparison.Ordinal)
-            : kitKey.Replace("_Base", "_Base_CombatRole2", StringComparison.Ordinal);
-        return partner != kitKey && allKitKeys.Contains(partner, StringComparer.Ordinal) ? partner : string.Empty;
-    }
-
-    public static string FormatStats(OfflineWeaponStats s) =>
-        $"伤害 {s.Damage:0.#} · 精准 {s.Accuracy:0.#} · 腰射 {s.HipFire:0.#} · 控制 {s.Control:0.#} · {s.Rpm:0} RPM · {s.AmmoMag:0} / {s.AmmoTotal:0}";
 }

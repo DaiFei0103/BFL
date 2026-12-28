@@ -117,13 +117,6 @@ public static class Bf5Session
         await client.RestartRoundAsync().ConfigureAwait(false);
     }
 
-    /// <summary>请求指定玩家换到另一方阵营（TONGA 原生 switchteam）。</summary>
-    public static async Task SendSwitchTeamAsync(string playerName)
-    {
-        var client = await EnsureConnectedAsync().ConfigureAwait(false);
-        await client.SendSwitchTeamAsync(playerName).ConfigureAwait(false);
-    }
-
     /// <summary>把版本设置里的 BF5 规则（开关 + 倍率）逐条写入服务器，即时生效。</summary>
     public static async Task<(int Sent, int Failed)> ApplyRulesAsync(Bf5RulesState rules, Action<string>? progress = null)
     {

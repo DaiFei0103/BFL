@@ -1,12 +1,23 @@
+# .NET 构建产物
 bin/
 obj/
 artifacts/
+out/
 .vs/
+.idea/
+.vscode/
 *.user
 *.suo
 *.nupkg
-# 离线连队由本机游戏提取/生成的资料与图片，不随 BFL 仓库分发
+
+# 自验临时目录
+.selftest_bin/
+
+# 运行时生成的本地资料与日志（不入库；内置提取脚本与对照种子表负责在新机器生成/释放）
 /OfflineCompany/
 /Logs/
-# 根目录单文件 exe 为本地构建产物，不随源码分发
+__pycache__/
+*.pyc
+
+# 根目录本地构建出的单文件 exe，不随源码分发
 /BFL.exe

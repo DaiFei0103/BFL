@@ -190,24 +190,6 @@ public static class Bf5OfficialCatalogService
         return catalog.Weapons.TryGetValue(norm, out var exact) ? exact : null;
     }
 
-    public static OfficialWeaponInfo? FindByDisplayName(this OfficialCatalog? catalog, string? displayName)
-    {
-        if (catalog is null || string.IsNullOrWhiteSpace(displayName)) return null;
-        return catalog.Weapons.Values.FirstOrDefault(w =>
-            !string.IsNullOrWhiteSpace(w.DisplayName)
-            && (string.Equals(w.DisplayName, displayName, StringComparison.OrdinalIgnoreCase)
-                || w.DisplayName.Contains(displayName, StringComparison.OrdinalIgnoreCase)
-                || displayName.Contains(w.DisplayName, StringComparison.OrdinalIgnoreCase)));
-    }
-
-    public static OfficialVehicleInfo? FindVehicle(this OfficialCatalog? catalog, string? rawKey)
-    {
-        if (catalog is null || string.IsNullOrWhiteSpace(rawKey)) return null;
-        var norm = Normalize(rawKey.StartsWith("VEH_", StringComparison.OrdinalIgnoreCase) ? rawKey[4..] : rawKey);
-        if (catalog.Vehicles is IndexedVehicles indexed) return indexed.Find(norm);
-        return catalog.Vehicles.TryGetValue(norm, out var exact) ? exact : null;
-    }
-
     /// <summary>按选中的专精 Guid 计算数值实时预览，公式与工作台官方一致（只读，不写回）。</summary>
     public static OfficialEffectiveStats? PreviewStats(OfficialWeaponInfo? weapon,
         IReadOnlyCollection<string>? selectedGuids = null)

@@ -76,7 +76,7 @@
                                 </ComboBox>
                                 <Button x:Name="SwitchTeamNowButton" Grid.Column="1" Content="对局中换到另一方"
                                         Style="{StaticResource SubtleButton}" Height="32" Margin="8,0,0,0" Padding="12,0"
-                                        FontSize="12.5" ToolTip="不重新开局，立刻通过 TONGA 原生换队把本机玩家切到另一方阵营"
+                                        FontSize="12.5" ToolTip="不重新开局，通过 Tonga-Loadout 插件调用游戏原生 SetTeam 把本机玩家切到另一方阵营"
                                         Click="SwitchTeamNow_Click" />
                             </Grid>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">

@@ -294,12 +294,6 @@ public sealed partial class ArchiveVehicleView : UserControl
         }
     }
 
-    private void RenderListOnly()
-    {
-        var host = FindVisualChild<Panel>(Root, "VehicleListHost");
-        if (host is not null) FillVehicleList(host, FilteredVehicles());
-    }
-
     private void SelectVehicle(string vid)
     {
         if (!string.Equals(_vehId, vid, StringComparison.Ordinal)) _vehSpecExpanded = false;
@@ -348,26 +342,6 @@ public sealed partial class ArchiveVehicleView : UserControl
             foreach (var n in vr.SpecTree.Nodes)
                 if (active.Contains(n.Token.ToLowerInvariant())) _specIdx.Add(n.Index);
         }
-    }
-
-    private List<string> BuildTokens()
-    {
-        var v = CurrentVehicle;
-        if (v is null) return [];
-        var outList = new List<string>();
-        var vr = CurrentVariant;
-        if (vr is not null)
-            foreach (var sl in vr.Slots)
-                if (!string.IsNullOrWhiteSpace(_slotSelections.GetValueOrDefault(sl.Slot)))
-                    outList.Add(_slotSelections[sl.Slot]!);
-        if (!string.IsNullOrWhiteSpace(_skin)) outList.Add(_skin);
-        if (!string.IsNullOrWhiteSpace(_chassisDressing)
-            && v.ChassisDressings.FirstOrDefault(x => x.Token == _chassisDressing) is { IsDefault: false })
-            outList.Add(_chassisDressing);
-        if (!string.IsNullOrWhiteSpace(_turretDressing)
-            && v.TurretDressings.FirstOrDefault(x => x.Token == _turretDressing) is { IsDefault: false })
-            outList.Add(_turretDressing);
-        return outList.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private Border BuildEditorPanel()

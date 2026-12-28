@@ -27,7 +27,7 @@ public sealed class Bf5ServerConfig
     public bool RotationEnabled { get; set; }
     /// <summary>进入阵营偏好：default=跟随地图默认（不自动换队）；team1=进攻方（队伍 1）；team2=防守方（队伍 2）。只换队不改地图。</summary>
     public string FactionPreference { get; set; } = "default";
-    /// <summary>本机玩家名（用于 switchteam 换队；留空时从 TONGA 日志自动识别）。</summary>
+    /// <summary>本机玩家名（用于插件换队偏好文件匹配；留空时从 TONGA 日志自动识别）。</summary>
     public string PlayerName { get; set; } = string.Empty;
 
     public Bf5ServerConfig Clone()

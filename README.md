@@ -1,36 +1,77 @@
 # BFL
 
-面向《战地 1》《战地 5》的通用桌面启动器，当前版本 **0.1**，clean-room 从零重构，GPL-3.0-or-later。
-只沿用旧 BFL 的 A/B/C 排版，不替代 BF1BOT / Tonga / 游戏本体，不热注入，不做 `.fbmod` 解析与 Frosty 编译，不下载分发第三方组件。
+面向《战地 1》《战地 5》的通用桌面启动器与离线配装工具，当前版本 **0.3**，clean-room 自研实现，GPL-3.0-or-later。
 
-## 功能现状
+BFL 不替代 BF1BOT / TONGA / 游戏本体，不做热注入底座，不解析编译 `.fbmod`，不分发游戏本体或第三方组件二进制。
+BF5 配装的唯一真相源是 TONGA 的 LocalLoadouts 存档 `%LOCALAPPDATA%\Dispatch\TONGA\loadouts.json`（**不再**使用 `preset.txt` 热注入）。
 
-- **A/B/C 交互与主题**：B 区全宽顶栏 52px（`启动 / 修改器 / 联机 / 下载 / 设置`），A 区按一级页签联动切换默认主界面或二级标签，C 区承载页面内容；Win11 原生圆角、毛玻璃与三套预设主题（默认蓝 / 黑白金 / 暗夜），支持自定义取色与滴管。
-- **版本管理与启动**：注册表 + 常见目录只读扫描游戏与底座、PE MZ 校验、底座指纹识别；支持正版 / 离线切换、启动参数与工作目录、独立日志 `launch-*.log`。
-  - **BF5 离线底座**：只读探测底座与候选启动程序（含自动检测、候选列表、启动参数、联动启动游戏），C 区首页状态卡支持启动 / 停止 / 打开日志 `bf5bot-*.log`；按路径防重复启动，`.bat/.cmd` 无法按路径追踪运行态时会提示登记 exe。
-- **Mod 管理**：Frosty v5 模组方案、筛选排序、冲突预览、备份回滚与诊断；仅登记路径，不解析编译 `.fbmod`。
-- **用户信息（固定五分区：玩家信息 / 步兵档案 / 载具档案 / 武器精通 / 功勋成绩）**，按「版本选择」当前版本分流，绝不串用数据：
-  - **BF5**：只读解析 Tonga-Loadout 的 `preset.txt` / `mastery.txt` / `status.txt` 与离线连队工作台数据；步兵配装编辑 + 原生涂装图标 + 4 层专长树、载具四列选择 + 三路线贝塞尔专长树、武器官方六维、基于真实字段的功勋派生统计。
-    - Tonga 机制：**热重载 + 双向互通 + 冲突保护，不热注入**。`preset.txt` 为唯一真相源（载具出击另写 `veh_deploy.txt`），BFL 只原子写该文件，不写 `sync_trigger.txt`；Tonga 1.25s 轮询生效，BFL 1.2s 反向读取游戏内 `!gun` 改动；有草稿弹冲突确认，保存前做基线校验。
-  - **BF1**：以 `mode=ro` 只读打开 BF1BOT 的 `bf1stats_v2.bin`（SQLite），优先选取游戏目录及一层子目录中数据最完整的库（如 `BF1BOT_Alpha_Solo`）；五分区分别呈现真实账户与回合汇总、四兵种与武器类别得分、载具得分 / 击杀 / 摧毁、原生武器代码击杀与爆头榜、8 项真实维度成绩与 `awards` 嘉奖记录。原生代码不做臆造翻译，说明与来源统一挂 ToolTip。
-  - **头像**：按「版本 + 活体玩家 ID」分别保存，仅记录图片路径，不复制游戏文件。
-- **BF4**：仅展示占位，不做业务。
+## 主要功能（0.3）
 
-## 存档边界
+- **A/B/C 交互与主题**：B 区全宽顶栏（`启动 / 修改器 / 联机 / 下载 / 设置`），A 区联动一级页签或二级标签，C 区内容区；Win11 圆角毛玻璃、三套预设主题、自定义取色与滴管。
+- **版本管理与 BF5 离线启动**：注册表 + 常见目录只读扫描游戏与离线底座，支持正版/离线切换、启动参数、独立日志；轮询 `bfv` 进程状态并自动连接 TONGA 控制通道（`127.0.0.1:11790`），支持 `server` 开局/换图、地图轮换与 BF5 规则下发。
+- **BF5 进入阵营与对局中换队（0.3 实机验收通过）**：
+  - 下拉框随当前地图显示精确的攻防阵营名称（如硫磺岛：进攻方 - 美军 / 防守方 - 日军，共 30 张地图）。
+  - 没进图即可预选阵营，点「开局 / 换图」前自动把偏好写入插件桥接文件，进图后由 `Tonga-Loadout` Lua 插件调用 `ServerPlayer:SetTeam` 自动分队并锁定，选「默认」即恢复游戏原生换边规则。
+  - 只负责换队，绝不擅自修改地图；对局中也可点「对局中换到另一方」立即换队。原理见 [docs/team-switch-bridge.md](docs/team-switch-bridge.md)。
+- **BF5 步兵与载具档案（读写 `loadouts.json`）**：
+  - 步兵：主武器换枪、整枪/分部位皮肤、瞄具与准星、副武器/配备 1/配备 2/手雷/近战、士兵角色与精英英雄写回 `loadouts.json` 并回读显示。
+  - 步兵武器专长：4 层专长树真实回显游戏存档与保存写回（`talents` = `slot: Tier(0..3)` + `UnlockGuid` 的 bytes_le hex，已实机验证百式 4/4 生效）。
+  - 载具：涂装 / 车体装饰 / 炮塔装饰（`appearance` slot 0/1/2）与 6 层载具专长（`slot: Tier(0..5)` + `U_VEH_*`/`MU_VEH_*` 实例 GUID bytes_le）读写；多子型号按各自 `*_Customization_Asset` 条目处理。
+  - 安全保护：游戏运行中拒写、写前自动备份到 `%LOCALAPPDATA%\BFL\LoadoutBackups`、`JsonNode` 原地修改保留未知字段、临时文件原子替换。
+  - 格式细节见 [docs/loadouts-json.md](docs/loadouts-json.md)。
+- **用户信息五分区**：`玩家信息 / 步兵档案 / 载具档案 / 武器精通 / 功勋成绩`，按「版本选择」分流，BF1 与 BF5 数据绝不混用。
+  - BF1：以 `mode=ro` 只读打开 BF1BOT 的 `bf1stats_v2.bin`（SQLite）展示真实战绩，绝不写文件。
+  - BF4：仅占位展示，不做业务。
+- **Mod 管理**：Frosty v5 模组方案登记、筛选、冲突预览与备份回滚（仅登记路径与备份，不编译 `.fbmod`）。
 
-- 仓库只含自研源码与文档，不含任何游戏本体、bot 底座、第三方 DLL / 语言包 / 修改器载荷或内嵌二进制；工作台、游戏与存档数据一律运行时只读探测（BF5 配装保存与 BF1 统计读取除外，BF1 严格只读）。
-- 持久化配置位于 `%LOCALAPPDATA%\BFL\`：`theme.json`、`profiles.json`、`mods.json`、`avatar.json`、`base-identity.json`、`background.png`、`LoadoutBackups\`、`SkinIcons\`、`Logs\launch-*.log`、`Logs\bf5bot-*.log`。
+## 环境要求
 
-## 构建与运行
+- Windows 10/11，.NET 9 SDK（含「.NET 桌面开发」工作负载），运行时依赖框架依赖（`Microsoft.WindowsDesktop.App 9`）。
+- BF5 使用 TONGA 离线底座时：需要 Dispatch / TONGA **1.0.3+**（`loadouts.json` `version: 3`）。
+- 「离线连队」官方资料与图标：首次由 BFL 内置脚本从玩家本机正版 BF5 只读提取，需 Frosty SDK（缺失时 BFL 自动下载官方开源 FrostyModManager 并建立 `bfv.cache`）与 Python 3.10+（缺失时自动下载官方嵌入式 Python 到本地 `OfflineCompany/runtime/`）。所有第三方组件均由 BFL 按官方 URL 下载到本地运行目录，仓库内不分发第三方二进制。
 
-需要 .NET 9 SDK 与 Windows 桌面工作负载：
+## 构建、运行与发布
+
+仓库根目录提供解决方案文件 `BFL.sln`：
 
 ```bash
-dotnet build src/BFL/BFL.csproj -c Release
-dotnet run --project src/BFL/BFL.csproj -c Release --no-build
+dotnet build BFL.sln -c Release
+dotnet run --project src/BFL/BFL.csproj -c Release
 ```
 
-版本号在 `src/BFL/BFL.csproj` 的 `<Version>` 中统一维护，「设置 → 关于」自动读取。
+发布给用户日常使用的单文件（**必须用框架依赖 `--self-contained false`，不要改成 `true`**）：
+
+```bash
+dotnet publish src/BFL/BFL.csproj -c Release -r win-x64 --self-contained false \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o <输出目录>
+```
+
+产物约几 MB（若得到约 174 MB 说明误用了 `--self-contained true`）。覆盖正在运行的 `BFL.exe` 前请先结束 `BFL.exe` 进程。
+
+- 版本号统一维护在 `src/BFL/BFL.csproj` 的 `<Version>`（0.3 对应 `0.3.0`），「设置 → 关于」自动读取并显示 `主版本.次版本`。
+
+## 目录结构与分发说明
+
+| 路径 | 说明 | 是否入库 |
+|---|---|---|
+| `BFL.sln`、`src/BFL/BFL.csproj` | 解决方案与 WPF 项目文件 | 是 |
+| `src/BFL/Services`、`Models`、`Views` | 全部自研 C# / XAML 源码 | 是 |
+| `src/BFL/Resources/OfflineCompany/` | 内置 `Tonga-Loadout` 插件脚本（`plugin.json`、`init.lua`、`Catalog.lua`）、首次提取脚本（PowerShell / Python）与种子对照表 | 是（随程序集内嵌） |
+| `OfflineCompany/`（仓库根或 `BFL.exe` 同级） | 运行时目录：从玩家本机 BF5 提取的官方资料/图标、`state_cache.json`，以及从内置资源释放的对照表 | 否（`.gitignore`） |
+| `Logs/` | 运行日志（`launch-*.log`、`bf5bot-*.log`、`bf5-team-switch.log` 等；非仓库运行态退回 `%LOCALAPPDATA%\BFL\Logs`） | 否 |
+| `BFL.exe`（仓库根） | 本地发布出的单文件可执行程序 | 否 |
+| `%LOCALAPPDATA%\BFL\` | 用户配置、主题、兵种编号学习缓存（`game_loadout_map.json`）、皮肤通用外观缓存、存档备份（`LoadoutBackups\`） | 用户本机数据 |
+
+### 新克隆仓库为什么不会缺文件
+
+1. **配装对照表**：`loadout_guid_index.txt`、`loadout_map_final.json`、`loadout_sight_values.json`、`loadout_weapon_catalog.json`、`vehicle_appearance_catalog.json`、`weapon_sight_catalog.json` 这 6 张表是**纯资产路径 ↔ GUID/编号的文本元数据**（不含游戏代码、模型、贴图），明文保存在 `src/BFL/Resources/OfflineCompany/LoadoutTables/` 并内嵌进 BFL。运行时 `LoadoutTableResources.EnsureAvailable()` 检查 `OfflineCompany/`：**只在文件缺失时释放，绝不覆盖本地已有文件**。因此任何人从 GitHub 克隆源码或直接拿走发布的 `BFL.exe`，都能开箱获得完整的 GUID 读写能力。
+2. **兵种/武器/载具目录与图标**：`state_cache.json`（含 `specTree` 专长树 `unlockGuid`）与 `official_db.json`、`assets/` 由内置提取脚本从本机正版游戏自动生成（`OfflineCompanySetupService`），或回退读取 `state_cache.lastgood.json` 缓存。
+3. **载具专长 token → hex**：`vehicle_talent_guids.json`（470 条映射）与 `Tonga-Loadout` 插件三个文件均已内嵌进 BFL 程序集，不依赖外部目录。
+
+## 开发与协作规范
+
+- 详细交接状态与踩坑记录见根目录 [HANDOFF.md](HANDOFF.md)。
+- 协作原则：一次完成一块明确的功能并发布给用户做**游戏内实机验收**；不猜资产格式、不编造 GUID 或编号；任何写回逻辑在自验时一律用 `loadoutsPathOverride` 指向临时副本，绝不拿玩家真实 `loadouts.json` 试错。
 
 ## 许可
 

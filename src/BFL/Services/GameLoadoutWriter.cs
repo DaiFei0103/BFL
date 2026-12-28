@@ -19,8 +19,8 @@ public sealed class GameLoadoutWriteResult
 }
 
 /// <summary>
-/// 2.2：把步兵配装（主武器、枪皮与瞄具、副武器/配备/手雷/近战、士兵角色与精英英雄）写回 Tonga 客户端存档 loadouts.json。
-/// 主武器专长 talents 按 preset.Specs 写回；不动衣物外观、载具与未知字段；绝不写 preset.txt / sync_trigger.txt。
+/// 把步兵配装（主武器、枪皮与瞄具、副武器/配备/手雷/近战、士兵角色与精英英雄、主武器专长）
+/// 以及载具外观与载具专长写回 TONGA 客户端存档 loadouts.json；保留未编辑记录与未知字段，绝不写 preset.txt / sync_trigger.txt。
 /// 槽号映射：TONGA slot 是 UISoldierWeaponSlot（0主/1副/2配1/3配2/4雷/5近战），BFL kit.Weapons key 是 CustomizationSlotType（0/1/2/3/5/6/7）。
 /// 安全规则：游戏运行中拒绝写；写前备份到 %LOCALAPPDATA%\BFL\LoadoutBackups；JsonNode 原地修改保留未知字段；原子替换。
 /// </summary>
@@ -104,7 +104,7 @@ public static class GameLoadoutWriter
 
             if (IsGameRunning())
             {
-                result.SkippedReasons.Add("检测到游戏正在运行。游戏退出时会用内存里的旧配装覆盖存档，请先关闭游戏再点一次保存（本次插件预设已照常保存）。");
+                result.SkippedReasons.Add("检测到游戏正在运行。游戏退出时会用内存里的旧配装覆盖存档，请先关闭游戏再点一次保存。");
                 return result;
             }
 
@@ -533,7 +533,7 @@ public static class GameLoadoutWriter
         catch (Exception ex)
         {
             result.Written = false;
-            result.SkippedReasons.Add("写入游戏配装存档时出错（原插件预设不受影响）：" + ex.Message);
+            result.SkippedReasons.Add("写入游戏配装存档时出错：" + ex.Message);
             return result;
         }
     }
@@ -561,6 +561,7 @@ public static class GameLoadoutWriter
         _vehCatalogTried = true;
         try
         {
+            LoadoutTableResources.EnsureAvailable();
             var path = Path.Combine(OfflineCompanyPaths.RootDir, "vehicle_appearance_catalog.json");
             using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
             var root = doc.RootElement;
@@ -1032,29 +1033,23 @@ public static class GameLoadoutWriter
         }
     }
 
-    /// <summary>判断某个瞄具（默认或涂装变体）是否能解析出 loadouts.json sights 槽需要的 value（GUID 或编号对）。</summary>
-    public static bool CanResolveSightValue(string folder, string relSightPath)
-    {
-        if (string.IsNullOrWhiteSpace(relSightPath)) return false;
-        lock (Sync)
-        {
-            EnsureTables();
-            if (_assetToNum is null || _sightValues is null) return false;
-            var full = ((folder ?? "").TrimEnd('/') + "/" + relSightPath.TrimStart('/')).Replace('\\', '/').ToLowerInvariant();
-            return _sightValues.ContainsKey(full) || TryFindPartNumber(full, out _)
-                   || LoadoutHexIndex.GuidHexForPath(full) is not null;
-        }
-    }
-
     private static void EnsureTables()
     {
-        if (_assetToNum is not null && _sightValues is not null && _catalogSkins is not null) return;
-        try
+        lock (Sync)
         {
+            if (_assetToNum is not null && _sightValues is not null && _catalogSkins is not null) return;
+            try { LoadoutTableResources.EnsureAvailable(); } catch { /* 使用已有磁盘表 */ }
             var dir = OfflineCompanyPaths.RootDir;
-            var mapText = File.ReadAllText(Path.Combine(dir, "loadout_map_final.json"), Encoding.UTF8);
-            using (var doc = JsonDocument.Parse(mapText))
+            _assetToNum = new Dictionary<string, ulong>(StringComparer.Ordinal);
+            _sightValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            _catalogSkins = new Dictionary<string, Dictionary<string, Dictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
+            _uniquePartNameToNum = new Dictionary<string, ulong>(StringComparer.OrdinalIgnoreCase);
+
+            // 以下三张表各自独立加载：单张缺失/损坏只影响对应功能（如旧 v2 编号），不再拖垮其余表。
+            try
             {
+                var mapText = File.ReadAllText(Path.Combine(dir, "loadout_map_final.json"), Encoding.UTF8);
+                using var doc = JsonDocument.Parse(mapText);
                 var root = doc.RootElement;
                 var rev = new Dictionary<string, ulong>(StringComparer.Ordinal);
                 if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Object)
@@ -1068,8 +1063,6 @@ public static class GameLoadoutWriter
                     }
                 }
 
-                // numbers.name（内部解锁名 = 文件名去掉 _unlock）作为路径查不到时的兜底：
-                // 与 assets 交叉验证 5020 条零冲突，可补齐 engravedgold 机匣等漏项；一号多名（歧义）不用于兜底。
                 var nameGroups = new Dictionary<string, HashSet<ulong>>(StringComparer.OrdinalIgnoreCase);
                 if (root.TryGetProperty("numbers", out var numbers) && numbers.ValueKind == JsonValueKind.Object)
                 {
@@ -1095,20 +1088,24 @@ public static class GameLoadoutWriter
                 _uniquePartNameToNum = uniqueNameToNum;
                 _assetToNum = rev;
             }
+            catch (Exception ex) { _tablesError = ex.Message; }
 
-            var sights = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            using (var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "loadout_sight_values.json"), Encoding.UTF8)))
+            try
             {
+                var sights = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "loadout_sight_values.json"), Encoding.UTF8));
                 if (doc.RootElement.TryGetProperty("sightValues", out var sv) && sv.ValueKind == JsonValueKind.Object)
                     foreach (var prop in sv.EnumerateObject())
                         if (prop.Value.ValueKind == JsonValueKind.String)
                             sights[prop.Name.ToLowerInvariant()] = prop.Value.GetString()!;
+                _sightValues = sights;
             }
-            _sightValues = sights;
+            catch (Exception ex) { _tablesError ??= ex.Message; }
 
-            var skinsMap = new Dictionary<string, Dictionary<string, Dictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
-            using (var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "loadout_weapon_catalog.json"), Encoding.UTF8)))
+            try
             {
+                var skinsMap = new Dictionary<string, Dictionary<string, Dictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
+                using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "loadout_weapon_catalog.json"), Encoding.UTF8));
                 if (doc.RootElement.TryGetProperty("catalog", out var catalog) && catalog.ValueKind == JsonValueKind.Object)
                 {
                     foreach (var entry in catalog.EnumerateObject())
@@ -1130,16 +1127,10 @@ public static class GameLoadoutWriter
                         skinsMap[entry.Name] = skinDict;
                     }
                 }
+                _catalogSkins = skinsMap;
+                if (_assetToNum.Count > 0) _tablesError = null;
             }
-            _catalogSkins = skinsMap;
-            _tablesError = null;
-        }
-        catch (Exception ex)
-        {
-            _assetToNum = null;
-            _sightValues = null;
-            _catalogSkins = null;
-            _tablesError = ex.Message;
+            catch (Exception ex) { _tablesError ??= ex.Message; }
         }
     }
 

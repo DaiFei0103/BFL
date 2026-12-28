@@ -241,6 +241,7 @@ public static class OfflineCompanySetupService
         Log(pluginMsg);
 
         ReleaseEmbedded();
+        LoadoutTableResources.EnsureAvailable();
         Environment.SetEnvironmentVariable("BFL_OFFLINE_COMPANY_DIR", OfflineCompanyPaths.RootDir);
         Environment.SetEnvironmentVariable("BFV_GAME_DIR", gameDir);
         Environment.SetEnvironmentVariable("BFV_FROSTY_DIR", frostyDir);
