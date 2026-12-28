@@ -339,10 +339,15 @@ public partial class LaunchPage : UserControl
         UpdateFactionHint();
 
         var targetTeam = Bf5TeamService.ResolveTargetTeam(config.FactionPreference);
-        if (targetTeam is 1 or 2 && Bf5Session.IsConnected && Bf5Session.State?.InMatch == true)
+        if (targetTeam is 1 or 2 && Bf5Session.IsConnected)
         {
-            Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, DateTime.Now, msg =>
+            // notBefore 传 null：对局中改选阵营时直接参考最近一次分队/广播记录，不要求 3 秒内的新记录
+            Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, null, msg =>
                 Dispatcher.BeginInvoke(new Action(() => { if (_family == GameFamily.BF5) SetHint(msg); })));
+        }
+        else if (targetTeam == 0)
+        {
+            Bf5TeamService.CancelAutoTeam();
         }
         await Task.CompletedTask;
     }
