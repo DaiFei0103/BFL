@@ -9,6 +9,7 @@ out/
 *.user
 *.suo
 *.nupkg
+*.pdb
 
 # 自验临时目录
 .selftest_bin/

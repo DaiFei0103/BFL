@@ -42,6 +42,7 @@
 
 ## 3. 构建、发布与运行环境
 
+- 发布产物为单文件框架依赖版（约 19 MB，因内嵌 6 张对照种子表）。
 - 仓库根目录现在带 `BFL.sln`，可直接 `dotnet build BFL.sln -c Release` 或用 Visual Studio 2022 打开。
 - 日常用户运行的是**仓库根目录的 `BFL.exe`**（不是 `dotnet run`）。发布前确认 `bfv.exe` 未运行，并先结束旧 `BFL.exe`：
 

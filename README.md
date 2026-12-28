@@ -46,7 +46,7 @@ dotnet publish src/BFL/BFL.csproj -c Release -r win-x64 --self-contained false \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o <输出目录>
 ```
 
-产物约几 MB（若得到约 174 MB 说明误用了 `--self-contained true`）。覆盖正在运行的 `BFL.exe` 前请先结束 `BFL.exe` 进程。
+产物约 19 MB（含内嵌的配装对照种子表；若得到约 174 MB 说明误用了 `--self-contained true`）。覆盖正在运行的 `BFL.exe` 前请先结束 `BFL.exe` 进程。
 
 - 版本号统一维护在 `src/BFL/BFL.csproj` 的 `<Version>`（0.3 对应 `0.3.0`），「设置 → 关于」自动读取并显示 `主版本.次版本`。
 
