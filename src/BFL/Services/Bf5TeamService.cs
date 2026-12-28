@@ -8,7 +8,8 @@ namespace BFL.Services;
 
 /// <summary>
 /// BF5 离线服务器「进入阵营 / 换队」辅助：
-/// - 通过 11790 原生 switchteam 指令（m_Player 为玩家名，在队伍 1 与队伍 2 之间切换）换队；
+/// - 换队通过 BFL 内置 Tonga-Loadout 插件桥接：写入插件 data 下的 bfl_team_pref.txt（持久锁定）或 bfl_team_once.txt（单次），
+///   由插件在服务器 UpdateManager:Update 中调用原生 Luau ServerPlayer:SetTeam(teamId) 完成（原生 RCON switchteam 队列实测不执行，已弃用）；
 /// - 结合 11790 switchteam 广播（m_Name / m_TeamId）与 TONGA 日志（assigned to team #N）确认当前队伍；
 /// - 每张地图的进攻/防守阵营来自游戏官方 EBX（VeniceGameplayLevelDescriptionComponent 的 DefaultTeam1/2Faction）；
 /// - 只负责换队，绝不因选择阵营而更改地图。
@@ -61,6 +62,7 @@ public static class Bf5TeamService
     private static CancellationTokenSource? _autoCts;
     private static readonly object AutoLock = new();
     private static readonly object DiagLock = new();
+    private static volatile string _watchedPlayerName = string.Empty;
 
     /// <summary>换队诊断日志落盘路径（Logs\bf5-team-switch.log），用于实机核对每次发送与回执。</summary>
     public static string DiagLogPath => Path.Combine(LaunchService.LogDir, "bf5-team-switch.log");
@@ -87,7 +89,11 @@ public static class Bf5TeamService
         Bf5Session.PlayerTeamSwitched += (name, teamId) =>
         {
             RuntimeTeams[name] = (teamId, DateTime.Now);
-            WriteDiag($"收到 11790 switchteam 广播：{name} -> 队伍 #{teamId}");
+            if (!string.IsNullOrEmpty(_watchedPlayerName) &&
+                string.Equals(name, _watchedPlayerName, StringComparison.OrdinalIgnoreCase))
+            {
+                WriteDiag($"收到 11790 switchteam 广播（本机玩家）：{name} -> 队伍 #{teamId}");
+            }
         };
         Bf5Session.Log += msg => WriteDiag($"[session] {msg}");
     }
@@ -282,7 +288,128 @@ public static class Bf5TeamService
         }
     }
 
-    /// <summary>在后台把本机玩家确保到目标队伍（targetTeam=1 或 2）。notBefore 用于开局后只认新回合的队伍记录。</summary>
+    private const string TeamPrefFileName = "bfl_team_pref.txt";
+    private const string TeamOnceFileName = "bfl_team_once.txt";
+    private const string PluginMarker = "BFL_TEAM_PREF_FILE";
+
+    private static string? ResolvePluginDataDirSafe()
+    {
+        try
+        {
+            return OfflineCompanyPaths.ResolvePluginDataDir();
+        }
+        catch (Exception ex)
+        {
+            WriteDiag($"定位插件 data 目录异常：{ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>确保内置新版 Tonga-Loadout（含 bfl_team_pref.txt 桥接）已安装到游戏 plugins 目录且 modlist 启用。</summary>
+    public static (bool Ok, string Message) EnsureTeamPluginReady()
+    {
+        var dataDir = ResolvePluginDataDirSafe();
+        if (string.IsNullOrWhiteSpace(dataDir))
+        {
+            return (false, "未找到 BF5 游戏目录，无法部署换队插件。请先确认游戏本体路径可识别。");
+        }
+        try
+        {
+            var pluginDir = Directory.GetParent(dataDir)!.FullName;
+            var pluginsRoot = Directory.GetParent(pluginDir)!.FullName;
+            var serverDir = Path.Combine(pluginDir, "Server");
+            Directory.CreateDirectory(serverDir);
+            Directory.CreateDirectory(dataDir);
+
+            var initPath = Path.Combine(serverDir, "init.lua");
+            var hasBridge = File.Exists(initPath) &&
+                File.ReadAllText(initPath).Contains(PluginMarker, StringComparison.Ordinal);
+            if (!hasBridge)
+            {
+                var asm = typeof(Bf5TeamService).Assembly;
+                using var stream = asm.GetManifestResourceStream("BFL.OfflineCompany.Server.init.lua");
+                if (stream is null)
+                {
+                    return (false, "BFL 内置插件资源缺失（init.lua）。");
+                }
+                using var ms = new MemoryStream();
+                stream.CopyTo(ms);
+                WriteFileAtomicBytes(initPath, ms.ToArray());
+                WriteDiag($"已安装含阵营桥接的插件脚本到 {initPath}（下次地图加载/开局时生效）。");
+            }
+
+            var catalogPath = Path.Combine(serverDir, "Catalog.lua");
+            if (!File.Exists(catalogPath))
+            {
+                using var cs = typeof(Bf5TeamService).Assembly.GetManifestResourceStream("BFL.OfflineCompany.Server.Catalog.lua");
+                if (cs is not null)
+                {
+                    using var ms = new MemoryStream();
+                    cs.CopyTo(ms);
+                    WriteFileAtomicBytes(catalogPath, ms.ToArray());
+                }
+            }
+
+            var modlistPath = Path.Combine(pluginsRoot, "modlist.txt");
+            var lines = File.Exists(modlistPath) ? File.ReadAllLines(modlistPath) : Array.Empty<string>();
+            if (!lines.Any(l => string.Equals(l.Trim(), "Tonga-Loadout", StringComparison.OrdinalIgnoreCase)))
+            {
+                var updated = (lines.Length > 0 ? string.Join("\n", lines).TrimEnd() + "\n" : string.Empty) + "Tonga-Loadout\n";
+                File.WriteAllText(modlistPath, updated, new UTF8Encoding(false));
+                WriteDiag("已把 Tonga-Loadout 加入 plugins/modlist.txt。");
+            }
+            return (true, dataDir);
+        }
+        catch (Exception ex)
+        {
+            WriteDiag($"插件准备失败：{ex}");
+            return (false, $"部署换队插件失败：{ex.Message}");
+        }
+    }
+
+    private static void WriteFileAtomic(string path, string content) =>
+        WriteFileAtomicBytes(path, new UTF8Encoding(false).GetBytes(content));
+
+    private static void WriteFileAtomicBytes(string path, byte[] bytes)
+    {
+        var tmp = path + ".bfltmp";
+        File.WriteAllBytes(tmp, bytes);
+        File.Move(tmp, path, overwrite: true);
+    }
+
+    /// <summary>在点开局/选下拉框时立即把目标阵营写到插件目录；选默认时删除锁定文件，恢复游戏原生分队。</summary>
+    public static void WriteTeamPreferenceFile(string? preference, string? playerName, string? level)
+    {
+        var pref = OfflineCompanyPaths.ResolvePluginDataDir() is { } d ? Path.Combine(d, TeamPrefFileName) : null;
+        var targetTeam = ResolveTargetTeam(preference);
+        if (targetTeam is not (1 or 2))
+        {
+            if (pref is not null && File.Exists(pref))
+            {
+                File.Delete(pref);
+            }
+            CancelAutoTeam();
+            WriteDiag($"阵营偏好=default，已删除 {TeamPrefFileName}（不锁阵营，原生分队/换边）。");
+            return;
+        }
+
+        var (ok, info) = EnsureTeamPluginReady();
+        if (!ok)
+        {
+            throw new InvalidOperationException(info);
+        }
+        var dataDir = info;
+        var cleanName = (playerName ?? string.Empty).Trim().Replace("|", string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+        if (!string.IsNullOrEmpty(cleanName))
+        {
+            _watchedPlayerName = cleanName;
+        }
+        var content = $"1|{targetTeam}|{cleanName}";
+        WriteFileAtomic(Path.Combine(dataDir, TeamPrefFileName), content);
+        WriteDiag($"已写入 {TeamPrefFileName}：{content}（level={level}）");
+    }
+
+    /// <summary>在后台监控并确认本机玩家已到目标队伍；真正的换队由插件读取 bfl_team_pref.txt 执行。</summary>
     public static void StartAutoEnsureTeam(int targetTeam, string? configuredPlayerName, string targetLevel, DateTime? notBeforeLocal, Action<string> report)
     {
         CancelAutoTeam();
@@ -290,27 +417,37 @@ public static class Bf5TeamService
         {
             return;
         }
-        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(150));
+        try
+        {
+            WriteTeamPreferenceFile(targetTeam == 1 ? Team1Preference : Team2Preference, configuredPlayerName, targetLevel);
+        }
+        catch (Exception ex)
+        {
+            WriteDiag($"StartAutoEnsureTeam 写偏好失败：{ex.Message}");
+            report(ex.Message);
+            return;
+        }
+
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(160));
         lock (AutoLock)
         {
             _autoCts = cts;
         }
-        WriteDiag($"启动自动换队：targetTeam={targetTeam}，configuredName={configuredPlayerName ?? ""}，targetLevel={targetLevel}，notBefore={notBeforeLocal:HH:mm:ss.fff}");
+        WriteDiag($"启动阵营确认监控：targetTeam={targetTeam}，configuredName={configuredPlayerName ?? ""}，notBefore={notBeforeLocal:HH:mm:ss.fff}");
         _ = Task.Run(async () =>
         {
             var ct = cts.Token;
             try
             {
-                await EnsureTeamCoreAsync(targetTeam, configuredPlayerName, targetLevel, notBeforeLocal, report, ct).ConfigureAwait(false);
+                await MonitorTeamCoreAsync(targetTeam, configuredPlayerName, targetLevel, notBeforeLocal, report, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
-                WriteDiag("自动换队被取消（新选择或主动取消）。");
+                WriteDiag("阵营确认监控被取消。");
             }
             catch (Exception ex)
             {
-                WriteDiag($"自动换队异常：{ex}");
-                report($"自动换队中断：{ex.Message}");
+                WriteDiag($"阵营确认监控异常：{ex}");
             }
             finally
             {
@@ -326,153 +463,47 @@ public static class Bf5TeamService
         });
     }
 
-    /// <summary>从 TONGA 日志确认该玩家在 notBeforeLocal 之后有进图/分队记录（不依赖 clientstate 的具体状态码）。</summary>
-    private static bool HasPlayerJoinedSince(string playerName, DateTime? notBeforeLocal)
-    {
-        if (string.IsNullOrWhiteSpace(playerName))
-        {
-            return false;
-        }
-        foreach (var entry in ParseTeamAssignments(ReadRecentLogLines()))
-        {
-            if (!string.Equals(entry.Name, playerName, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            if (notBeforeLocal is null || entry.Time >= notBeforeLocal.Value.AddSeconds(-3))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static async Task EnsureTeamCoreAsync(
+    private static async Task MonitorTeamCoreAsync(
         int targetTeam, string? configuredPlayerName, string targetLevel,
         DateTime? notBeforeLocal, Action<string> report, CancellationToken ct)
     {
         var start = DateTime.Now;
-        var lastAttempt = DateTime.MinValue;
-        var lastReconnectTry = DateTime.MinValue;
-        var lastStatusLog = DateTime.MinValue;
-        var attempts = 0;
-        string? lastStateKey = null;
+        var lastLog = DateTime.MinValue;
+        report($"已预设目标阵营「{FactionTeamDesc(targetTeam, targetLevel)}」：地图加载后直接按该阵营分队；若当前已在图内会在 1 秒内切入并保持。");
 
         while (DateTime.Now - start < TimeSpan.FromSeconds(120))
         {
             ct.ThrowIfCancellationRequested();
-
-            if (!Bf5Session.IsConnected)
-            {
-                if (DateTime.Now - lastReconnectTry >= TimeSpan.FromSeconds(4))
-                {
-                    lastReconnectTry = DateTime.Now;
-                    WriteDiag("控制通道未连接，尝试通过 EnsureConnectedAsync 重连…");
-                    try
-                    {
-                        await Bf5Session.EnsureConnectedAsync(timeoutMs: 3000).ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        WriteDiag($"重连失败：{ex.Message}");
-                    }
-                }
-                report("控制通道重连中，连上后将继续自动换队…");
-                await Task.Delay(1500, ct).ConfigureAwait(false);
-                continue;
-            }
-
-            var state = Bf5Session.State;
-            var stateKey = state is null ? "<null>" : $"{state.State}|{state.Level}|{state.Mode}";
-            if (!string.Equals(stateKey, lastStateKey, StringComparison.Ordinal))
-            {
-                lastStateKey = stateKey;
-                WriteDiag($"clientstate 变化：State={state?.State ?? ""}，Level={state?.Level ?? ""}，Mode={state?.Mode ?? ""}，InMatch={state?.InMatch}");
-            }
-
             var playerName = ResolvePlayerName(configuredPlayerName);
-            int? currentTeam = string.IsNullOrEmpty(playerName) ? null : GetCurrentTeam(playerName, notBeforeLocal);
-            var latestTeamAny = string.IsNullOrEmpty(playerName) ? null : GetCurrentTeam(playerName, null);
-            var joinedInWindow = HasPlayerJoinedSince(playerName, notBeforeLocal);
-            var mapMatches = state is { Level.Length: > 0 } &&
-                (string.IsNullOrEmpty(targetLevel) ||
-                 string.Equals(Path.GetFileName(state.Level), Path.GetFileName(targetLevel), StringComparison.OrdinalIgnoreCase));
-            var nonFrontendLevel = state is { Level.Length: > 0 } &&
-                !state.Level.StartsWith("Levels/FrontEnd", StringComparison.OrdinalIgnoreCase);
-
-            // 不再把 clientstate.State=="12" 或精确文件名当作发送硬门槛：
-            // 只要日志确认玩家本轮已进图（或客户端已在非前端关卡且地图匹配/超时兜底），且当前队伍不是目标队伍就发送。
-            var elapsed = DateTime.Now - start;
-            var readyByLog = joinedInWindow;
-            var readyByClient = nonFrontendLevel && (mapMatches || elapsed > TimeSpan.FromSeconds(20));
-            var readyToSwitch = !string.IsNullOrEmpty(playerName) && (readyByLog || readyByClient);
-
-            if (DateTime.Now - lastStatusLog >= TimeSpan.FromSeconds(5))
+            var currentTeam = string.IsNullOrEmpty(playerName) ? null : GetCurrentTeam(playerName, notBeforeLocal);
+            if (currentTeam == targetTeam)
             {
-                lastStatusLog = DateTime.Now;
-                WriteDiag($"轮询：player={playerName}，currentTeam(窗口内)={currentTeam}，latestTeam={latestTeamAny}，joinedInWindow={joinedInWindow}，mapMatches={mapMatches}，nonFrontend={nonFrontendLevel}，ready={readyToSwitch}，attempts={attempts}");
+                WriteDiag($"确认玩家已在目标队伍 #{targetTeam}（player={playerName}）。");
+                report($"已确认目标阵营：{playerName} 当前在队伍 #{targetTeam}（{FactionTeamDesc(targetTeam, targetLevel)}），并持续锁定该阵营。");
+                return;
             }
 
-            if (readyToSwitch)
+            if (DateTime.Now - lastLog >= TimeSpan.FromSeconds(6))
             {
-                var effectiveTeam = currentTeam ?? latestTeamAny;
-                if (effectiveTeam == targetTeam && (notBeforeLocal is null || currentTeam == targetTeam))
-                {
-                    WriteDiag($"确认已达目标队伍 #{targetTeam}，结束自动换队。");
-                    report($"已进入目标阵营：{playerName} 当前在队伍 #{targetTeam}（{FactionTeamDesc(targetTeam, targetLevel)}）。");
-                    return;
-                }
-                if (attempts < 8 && DateTime.Now - lastAttempt >= TimeSpan.FromSeconds(5))
-                {
-                    lastAttempt = DateTime.Now;
-                    attempts++;
-                    try
-                    {
-                        await Bf5Session.SendSwitchTeamAsync(playerName).ConfigureAwait(false);
-                        WriteDiag($"第 {attempts} 次 SendSwitchTeamAsync({playerName}) 已发送（当前读数 currentTeam={effectiveTeam}，目标 #{targetTeam}）。");
-                    }
-                    catch (Exception ex)
-                    {
-                        WriteDiag($"第 {attempts} 次 SendSwitchTeamAsync 发送异常：{ex.Message}");
-                    }
-                    report(attempts <= 3
-                        ? $"正在把 {playerName} 切到队伍 #{targetTeam}（{FactionTeamDesc(targetTeam, targetLevel)}）…"
-                        : $"已第 {attempts} 次请求切到队伍 #{targetTeam}，等待服务器确认…");
-                }
-                else if (attempts >= 8 && DateTime.Now - lastAttempt > TimeSpan.FromSeconds(10))
-                {
-                    WriteDiag($"已尝试 {attempts} 次仍未换到队伍 #{targetTeam}（当前读数 {effectiveTeam}），结束本轮。");
-                    report($"自动换队未获服务器确认（{playerName} 当前读数队伍 #{effectiveTeam}，目标 #{targetTeam}）。可点「对局中换到另一方」重试，或查看 Logs\\bf5-team-switch.log。");
-                    return;
-                }
+                lastLog = DateTime.Now;
+                WriteDiag($"监控中：player={playerName}，窗口内 currentTeam={currentTeam}，任意最新队伍={GetCurrentTeam(playerName, null)}，目标 #{targetTeam}");
             }
-
             await Task.Delay(1200, ct).ConfigureAwait(false);
         }
-        WriteDiag("自动换队到达 120 秒超时退出。");
-        report("自动换队等待超时（未确认换队完成），可在对局中点「对局中换到另一方」手动切换。");
+        WriteDiag("120 秒监控结束，仍未确认玩家进入目标队伍（偏好文件仍在插件侧生效）。");
+        report($"目标阵营「{FactionTeamDesc(targetTeam, targetLevel)}」已在偏好文件中持续锁定，进图时会自动应用（长时间监控已结束，不再刷屏）。");
     }
 
-    /// <summary>立即把玩家换到另一方（手动按钮用）。</summary>
+    /// <summary>立即把玩家换到另一方（手动按钮用）：优先走单次文件指令；若已开启阵营锁定则同步翻转锁定目标。</summary>
     public static async Task<bool> SwitchLocalPlayerNowAsync(string? configuredPlayerName, Action<string> report)
     {
-        if (!Bf5Session.IsConnected)
+        var (ok, info) = EnsureTeamPluginReady();
+        if (!ok)
         {
-            WriteDiag("手动换队：控制通道未连接。");
-            try
-            {
-                await Bf5Session.EnsureConnectedAsync(timeoutMs: 3000).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                WriteDiag($"手动换队重连失败：{ex.Message}");
-            }
-            if (!Bf5Session.IsConnected)
-            {
-                report("控制通道未连接：请先启动游戏并进入主菜单或对局。");
-                return false;
-            }
+            report(info);
+            return false;
         }
+        var dataDir = info;
         var playerName = ResolvePlayerName(configuredPlayerName);
         if (string.IsNullOrWhiteSpace(playerName))
         {
@@ -480,34 +511,48 @@ public static class Bf5TeamService
             report("未能自动识别玩家名，请在「玩家名」框中填入游戏内 ID（TONGA 日志里 Player \"...\" 的名字）。");
             return false;
         }
+        _watchedPlayerName = playerName;
         var before = GetCurrentTeam(playerName);
-        WriteDiag($"手动换队开始：{playerName}，before={before}");
+        var target = before == 2 ? 1 : 2;
+        WriteDiag($"手动换队（插件桥接）：{playerName}，before={before}，target={target}");
+
+        var prefPath = Path.Combine(dataDir, TeamPrefFileName);
+        var prefEnabled = File.Exists(prefPath) &&
+            File.ReadAllText(prefPath).StartsWith("1|", StringComparison.Ordinal);
         try
         {
-            await Bf5Session.SendSwitchTeamAsync(playerName).ConfigureAwait(false);
-            WriteDiag($"手动换队 SendSwitchTeamAsync({playerName}) 发送完成。");
+            if (prefEnabled)
+            {
+                WriteFileAtomic(prefPath, $"1|{target}|{playerName}");
+                WriteDiag($"已更新持久锁定目标为队伍 #{target}。");
+            }
+            else
+            {
+                WriteFileAtomic(Path.Combine(dataDir, TeamOnceFileName), $"{playerName}|{target}");
+                WriteDiag($"已写入 {TeamOnceFileName}：{playerName}|{target}");
+            }
         }
         catch (Exception ex)
         {
-            WriteDiag($"手动换队发送异常：{ex.Message}");
-            report($"换队指令发送失败：{ex.Message}");
+            WriteDiag($"手动换队写文件失败：{ex.Message}");
+            report($"换队请求写入失败：{ex.Message}");
             return false;
         }
-        for (var i = 0; i < 10; i++)
+
+        report($"已下发换队请求（目标队伍 #{target}），等待插件执行…");
+        for (var i = 0; i < 20; i++)
         {
-            await Task.Delay(700).ConfigureAwait(false);
+            await Task.Delay(500).ConfigureAwait(false);
             var after = GetCurrentTeam(playerName);
-            if (after.HasValue && after != before)
+            if (after == target)
             {
-                WriteDiag($"手动换队确认成功：{playerName} -> 队伍 #{after}。");
-                report($"换队成功：{playerName} 现在在队伍 #{after}（{FactionTeamDesc(after.Value, Bf5Session.State?.Level)}）。");
+                WriteDiag($"手动换队确认成功：{playerName} -> 队伍 #{target}（耗时 {(i + 1) * 0.5:0.0}s）。");
+                report($"换队成功：{playerName} 现在在队伍 #{target}（{FactionTeamDesc(target, Bf5Session.State?.Level)}）。");
                 return true;
             }
         }
-        WriteDiag($"手动换队 7 秒内未观察到队伍变化（before={before}，仍为 {GetCurrentTeam(playerName)}）。");
-        report(before.HasValue
-            ? $"已发送换队指令（{playerName} 原在队伍 #{before}），但服务器未确认换队。请查看 Logs\\bf5-team-switch.log 反馈给我。"
-            : $"已发送换队指令给 {playerName}，但未读到队伍回执。请查看 Logs\\bf5-team-switch.log。");
+        WriteDiag($"手动换队 10 秒内未确认队伍变化（before={before}，仍为 {GetCurrentTeam(playerName)}）。");
+        report($"已写入换队请求，但 10 秒内未收到换队回执。若这是本次更新后的首次测试且你还没重新开过图，请先点一次「开局 / 换图」让新插件脚本加载；仍不行请查看 Logs\\bf5-team-switch.log。");
         return false;
     }
 

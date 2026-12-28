@@ -2340,12 +2340,89 @@ end
 
 Events:Subscribe("Player:Chat", onCompanyChat)
 
+-- BFL team control bridge (uses native Luau ServerPlayer:SetTeam -> native team assign + RCON broadcast).
+-- bfl_team_pref.txt: "1|<team 1|2>|<playerName or empty>" persistent lock (deleted by BFL to disable).
+-- bfl_team_once.txt: "<playerName or empty>|<team 1|2>" one-shot request, deleted on consumption.
+local BFL_TEAM_PREF_FILE = "bfl_team_pref.txt"
+local BFL_TEAM_ONCE_FILE = "bfl_team_once.txt"
+local bflTeamTimer = 0.0
+
+local function bflMatchPlayer(pl, playerName)
+    if not pl then return false end
+    if playerName and playerName ~= "" then
+        local name = tostring(safeGet(pl, "name") or "")
+        return name:lower() == playerName:lower()
+    end
+    return isHuman(pl)
+end
+
+local function bflApplyTeam(pl, targetTeam, source)
+    local name = tostring(safeGet(pl, "name") or "")
+    local ok, err = pcall(function()
+        pl:SetTeam(targetTeam)
+    end)
+    if ok then
+        logSync(string.format("bflTeam %s: %s -> team %d", source, name, targetTeam))
+    else
+        logSync(string.format("bflTeam %s: SetTeam failed for %s: %s", source, name, tostring(err)))
+    end
+end
+
+local function tickBflTeamControl(dt)
+    bflTeamTimer = bflTeamTimer + (dt or 0)
+    if bflTeamTimer < 0.4 then
+        return
+    end
+    bflTeamTimer = 0
+    pcall(function()
+        local okOnce, rawOnce = pcall(function()
+            return File:Read(BFL_TEAM_ONCE_FILE)
+        end)
+        if okOnce and rawOnce and rawOnce ~= "" then
+            pcall(function() File:Delete(BFL_TEAM_ONCE_FILE) end)
+            local pname, tstr = rawOnce:match("^([^|\r\n]*)|(%d+)")
+            local tteam = tonumber(tstr)
+            if tteam == 1 or tteam == 2 then
+                local okPl, players = pcall(function() return PlayerManager:GetPlayers() end)
+                for _, pl in ipairs(okPl and players or {}) do
+                    if bflMatchPlayer(pl, pname or "") then
+                        local cur = tonumber(safeGet(pl, "teamId")) or 0
+                        if cur ~= tteam then
+                            bflApplyTeam(pl, tteam, "once")
+                        end
+                    end
+                end
+            end
+        end
+
+        local okPref, rawPref = pcall(function()
+            return File:Read(BFL_TEAM_PREF_FILE)
+        end)
+        if okPref and rawPref and rawPref ~= "" then
+            local en, tstr, pname = rawPref:match("^(%d)|(%d)|([^\r\n]*)")
+            local tteam = tonumber(tstr)
+            if en == "1" and (tteam == 1 or tteam == 2) then
+                local okPl, players = pcall(function() return PlayerManager:GetPlayers() end)
+                for _, pl in ipairs(okPl and players or {}) do
+                    if bflMatchPlayer(pl, pname or "") then
+                        local cur = tonumber(safeGet(pl, "teamId")) or 0
+                        if cur ~= tteam and (cur == 1 or cur == 2) then
+                            bflApplyTeam(pl, tteam, "pref")
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end
+
 Events:Subscribe("UpdateManager:Update", function(deltaTime, pass)
     if pass ~= UpdatePass.UpdatePass_PreSim then
         return
     end
     local dt = deltaTime or 0
     simClock = simClock + dt
+    tickBflTeamControl(dt)
     checkTimer = checkTimer + dt
     pollTimer = pollTimer + dt
     statusTimer = statusTimer + dt

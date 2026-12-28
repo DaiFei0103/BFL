@@ -239,6 +239,15 @@ public partial class LaunchPage : UserControl
         UpdatePreview();
         UpdateFactionHint();
         UpdateCurrentTeamBadge();
+        try
+        {
+            var saved = BuildConfigFromUi();
+            Bf5TeamService.WriteTeamPreferenceFile(saved.FactionPreference, saved.PlayerName, saved.Level);
+        }
+        catch
+        {
+            // 初始加载阶段插件路径未就绪时忽略，后续点选/开局还会再写
+        }
     }
 
     private void SelectFactionPreference(string? preference)
@@ -298,7 +307,7 @@ public partial class LaunchPage : UserControl
         else if (pref == Bf5TeamService.Team1Preference || pref == Bf5TeamService.Team2Preference)
         {
             var t = pref == Bf5TeamService.Team1Preference ? 1 : 2;
-            note = $"已选「{Bf5TeamService.TeamOptionLabel(t, map?.Level)}」（队伍 #{t}）：点「开局 / 换图」进图后自动换队；若当前正在对局中，也会立即换队。";
+            note = $"已选「{Bf5TeamService.TeamOptionLabel(t, map?.Level)}」（队伍 #{t}）：已提前锁定该阵营，点「开局 / 换图」进图即按此阵营分队，也会阻止自动平衡把你换走；选「跟随地图默认」恢复游戏原生分队。";
         }
         else if (!string.IsNullOrEmpty(t1) && t1 != "混战")
         {
@@ -338,16 +347,25 @@ public partial class LaunchPage : UserControl
         PersistConfigFromUi();
         UpdateFactionHint();
 
-        var targetTeam = Bf5TeamService.ResolveTargetTeam(config.FactionPreference);
-        if (targetTeam is 1 or 2 && Bf5Session.IsConnected)
+        try
         {
-            // notBefore 传 null：对局中改选阵营时直接参考最近一次分队/广播记录，不要求 3 秒内的新记录
-            Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, null, msg =>
-                Dispatcher.BeginInvoke(new Action(() => { if (_family == GameFamily.BF5) SetHint(msg); })));
+            var targetTeam = Bf5TeamService.ResolveTargetTeam(config.FactionPreference);
+            // 下拉框一选中立刻写入插件偏好文件：尚未进图就先备好，进图即按该阵营分队
+            Bf5TeamService.WriteTeamPreferenceFile(config.FactionPreference, config.PlayerName, config.Level);
+            if (targetTeam is 1 or 2)
+            {
+                // notBefore 传 null：对局中改选阵营时直接参考最近一次分队/广播记录
+                Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, null, msg =>
+                    Dispatcher.BeginInvoke(new Action(() => { if (_family == GameFamily.BF5) SetHint(msg); })));
+            }
+            else
+            {
+                SetHint("已选择「跟随地图默认」：已取消阵营锁定，分队和回合换边恢复游戏原生规则。");
+            }
         }
-        else if (targetTeam == 0)
+        catch (Exception ex)
         {
-            Bf5TeamService.CancelAutoTeam();
+            SetHint($"阵营偏好写入失败：{ex.Message}");
         }
         await Task.CompletedTask;
     }
@@ -614,18 +632,20 @@ public partial class LaunchPage : UserControl
         SendServerButton.IsEnabled = false;
         try
         {
+            var targetTeam = Bf5TeamService.ResolveTargetTeam(config.FactionPreference);
+            // 关键：先发 server 指令之前就写好阵营偏好文件，确保地图加载与插件启动时已就位
+            Bf5TeamService.WriteTeamPreferenceFile(config.FactionPreference, config.PlayerName, config.Level);
             var startedAt = DateTime.Now;
             await Bf5Session.SendServerAsync(config);
-            var targetTeam = Bf5TeamService.ResolveTargetTeam(config.FactionPreference);
             if (targetTeam is 1 or 2)
             {
                 Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, startedAt, msg =>
                     Dispatcher.BeginInvoke(new Action(() => { if (_family == GameFamily.BF5) SetHint(msg); })));
-                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}；进图后将自动换到「{Bf5TeamService.PreferenceLabel(config.FactionPreference, config.Level)}」。");
+                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}；已预置「{Bf5TeamService.PreferenceLabel(config.FactionPreference, config.Level)}」，进图直接按该阵营分队。");
             }
             else
             {
-                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}");
+                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}（跟随地图默认阵营）");
             }
         }
         catch (Exception ex)
