@@ -20,7 +20,7 @@ public sealed class GameLoadoutWriteResult
 
 /// <summary>
 /// 2.2：把步兵配装（主武器、枪皮与瞄具、副武器/配备/手雷/近战、士兵角色与精英英雄）写回 Tonga 客户端存档 loadouts.json。
-/// 不动专长 talents、衣物外观、载具与未知字段；绝不写 preset.txt / sync_trigger.txt。
+/// 主武器专长 talents 按 preset.Specs 写回；不动衣物外观、载具与未知字段；绝不写 preset.txt / sync_trigger.txt。
 /// 槽号映射：TONGA slot 是 UISoldierWeaponSlot（0主/1副/2配1/3配2/4雷/5近战），BFL kit.Weapons key 是 CustomizationSlotType（0/1/2/3/5/6/7）。
 /// 安全规则：游戏运行中拒绝写；写前备份到 %LOCALAPPDATA%\BFL\LoadoutBackups；JsonNode 原地修改保留未知字段；原子替换。
 /// </summary>
@@ -486,12 +486,38 @@ public static class GameLoadoutWriter
                     }
                 }
 
+                // 2.7) 主武器专长：talent = 节点 UnlockGuid 的 bytes_le hex，slot = 层号 Tier（0..3）。
+                // preset.Specs 与界面当前勾选一致（未改动时由界面从存档回显），因此写回可原样保留或更新。
+                int? talentsWritten = null;
+                if (isV3 && weaponInfo is { SpecTree.Count: > 0 })
+                {
+                    var specTokens = new HashSet<string>(preset.Specs ?? [], StringComparer.OrdinalIgnoreCase);
+                    var specGuids = new HashSet<string>(
+                        (preset.Specs ?? []).Select(t => t.Split('|')[0].Trim()).Where(s => s.Length > 0),
+                        StringComparer.OrdinalIgnoreCase);
+                    var chosen = weaponInfo.SpecTree
+                        .Where(n => specTokens.Contains(n.Token) || specGuids.Contains(n.UnlockGuid))
+                        .OrderBy(n => n.Tier).ThenBy(n => n.Col)
+                        .ToList();
+                    var tArr = new JsonArray();
+                    foreach (var n in chosen)
+                    {
+                        var hex = TalentGuidService.GuidToLeHex(n.UnlockGuid);
+                        if (hex is null) continue;
+                        tArr.Add(new JsonObject { ["slot"] = n.Tier, ["talent"] = hex });
+                    }
+                    weaponEntry["talents"] = tArr;
+                    talentsWritten = tArr.Count;
+                }
+
                 // 3) 备份并原子写入。
                 result.BackupPath = CreateBackup(path);
                 WriteAtomic(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
                 result.Written = true;
                 result.Applied.Add($"主武器「{weaponInfo?.Label ?? weaponAssetPath.Split('/')[^1]}」");
+                if (talentsWritten.HasValue)
+                    result.Applied.Add($"主武器专长 {talentsWritten.Value} 项");
                 if (!string.IsNullOrWhiteSpace(preset.Skin))
                 {
                     var skinLabel = weaponInfo?.Skins.FirstOrDefault(s =>
@@ -606,6 +632,18 @@ public static class GameLoadoutWriter
         var s = (variantAsset ?? "").Replace('\\', '/').TrimEnd('/');
         if (s.Length == 0) return "";
         return s[(s.LastIndexOf('/') + 1)..].ToLowerInvariant();
+    }
+
+    /// <summary>取子型号 customization_asset 的 v3 32 位 GUID key（bytes_le hex），查不到时回退旧编号 key。</summary>
+    public static string? GetCustomizationEntryKey(string? variantAssetShort)
+    {
+        lock (Sync)
+        {
+            var shortName = NormalizeVariantShort(variantAssetShort);
+            if (shortName.Length == 0) return null;
+            var hex = LoadoutHexIndex.CustomizationGuidHexFor(shortName);
+            return string.IsNullOrWhiteSpace(hex) ? null : hex;
+        }
     }
 
     /// <summary>读取载具外观对照表用的回读优先键（32 位 hex）；仅用于在多个同族变体条目中优先选中当前子型号。</summary>
@@ -795,8 +833,8 @@ public static class GameLoadoutWriter
     }
 
     /// <summary>
-    /// 把载具涂装 / 车体装饰 / 炮塔装饰写回 loadouts.json 的 vehicles 外观。
-    /// 只改对应车辆条目的 appearance 中 slot 0/1/2，保留 talents、slots（阵营）与其它未知字段。
+    /// 把载具涂装 / 车体装饰 / 炮塔装饰（以及可选的专长勾选 specSelection）写回 loadouts.json 的 vehicles 条目。
+    /// 只改对应车辆条目的 appearance 中 slot 0/1/2 与（传入时）talents，保留 slots（阵营）与其它未知字段。
     /// </summary>
     public static GameLoadoutWriteResult WriteVehicleAppearance(
         string vehicleId,
@@ -809,7 +847,8 @@ public static class GameLoadoutWriter
         string? skinLabel = null,
         string? chassisLabel = null,
         string? turretLabel = null,
-        string? loadoutsPathOverride = null)
+        string? loadoutsPathOverride = null,
+        IReadOnlyCollection<OfflineVehicleSpecNode>? specSelection = null)
     {
         var result = new GameLoadoutWriteResult();
         var label = vehicleLabel ?? vehicleId;
@@ -940,6 +979,23 @@ public static class GameLoadoutWriter
                 }
                 if (newAppearance.Count > 0) vehEntry["appearance"] = newAppearance;
                 else vehEntry.Remove("appearance");
+
+                if (specSelection is not null && isV3)
+                {
+                    var tArr = new JsonArray();
+                    foreach (var n in specSelection.OrderBy(n => n.Tier).ThenBy(n => n.Col))
+                    {
+                        var hex = TalentGuidService.VehicleTalentHex(n.Token);
+                        if (hex is null)
+                        {
+                            result.SkippedReasons.Add($"载具专长「{n.Label}」缺少官方解锁 GUID 对照，已跳过该项。");
+                            continue;
+                        }
+                        tArr.Add(new JsonObject { ["slot"] = n.Tier, ["talent"] = hex });
+                    }
+                    vehEntry["talents"] = tArr;
+                    result.Applied.Add($"载具专长 {tArr.Count} 项");
+                }
 
                 result.BackupPath = CreateBackup(path);
                 WriteAtomic(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));

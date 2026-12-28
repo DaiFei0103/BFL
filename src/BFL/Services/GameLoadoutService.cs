@@ -11,23 +11,27 @@ public sealed class GameKitOverlayInfo
     public bool HasRecord { get; set; }
     public OfflineKitPreset Overlay { get; set; } = new();
     public int TalentCount { get; set; }
+    public Dictionary<string, List<string>> SpecTokensByWeapon { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int MappedSlotCount { get; set; }
     public List<string> Notes { get; set; } = [];
 }
 
-/// <summary>游戏内保存的载具配装覆盖信息（涂装 / 外观件 token 与专长数量）。</summary>
+/// <summary>游戏内保存的载具配装覆盖信息（涂装 / 外观件 token 与专长条目）。</summary>
 public sealed class GameVehicleOverlayInfo
 {
     public bool HasRecord { get; set; }
     public List<string> Tokens { get; set; } = [];
     public int TalentCount { get; set; }
+    public bool HasTalentsArray { get; set; }
+    public string EntryKey { get; set; } = "";
+    public List<(int Slot, string TalentHex)> TalentEntries { get; } = [];
     public List<string> Notes { get; set; } = [];
 }
 
 /// <summary>
 /// 只读解析 DISPATCH（Tonga LocalLoadouts）保存的游戏内配装文件 loadouts.json，
 /// 把游戏里真实保存的兵种配装 / 载具外观转换成 BFL 目录可识别的字段。
-/// 不修改游戏文件；专长只保存 GUID，无法对应本地专长树，仅返回数量。
+/// 不修改游戏文件；专长 GUID 会与本地专长树的 UnlockGuid（步兵）或官方解锁资产表（载具）对应回节点。
 /// </summary>
 public static class GameLoadoutService
 {
@@ -322,7 +326,17 @@ public static class GameLoadoutService
                 if (winfo is not null)
                 {
                     if (wrec.Value.TryGetProperty("talents", out var tl) && tl.ValueKind == JsonValueKind.Array)
+                    {
                         info.TalentCount = tl.GetArrayLength();
+                        var hexes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var t in tl.EnumerateArray())
+                            if (GetStr(t, "talent") is { Length: 32 } th) hexes.Add(th);
+                        var toks = winfo.SpecTree
+                            .Where(n => TalentGuidService.GuidToLeHex(n.UnlockGuid) is { } h && hexes.Contains(h))
+                            .OrderBy(n => n.Tier).ThenBy(n => n.Col)
+                            .Select(n => n.Token).ToList();
+                        info.SpecTokensByWeapon[winfo.Name] = toks;
+                    }
                     ApplyWeaponSkin(winfo, wrec.Value, overlay, info);
                 }
                 else
@@ -493,7 +507,7 @@ public static class GameLoadoutService
                     if (!propPaths.Any(p => wantPaths.Contains(p, StringComparer.OrdinalIgnoreCase))) continue;
                 }
                 if (!string.Equals(ResolveVehicleId(prop.Name, prop.Value, v), v.Id, StringComparison.OrdinalIgnoreCase)) continue;
-                return BuildVehicleOverlay(prop.Value, v);
+                return BuildVehicleOverlay(prop.Value, v, prop.Name);
             }
         }
 
@@ -501,14 +515,14 @@ public static class GameLoadoutService
         {
             var vid = ResolveVehicleId(prop.Name, prop.Value, v);
             if (!string.Equals(vid, v.Id, StringComparison.OrdinalIgnoreCase)) continue;
-            return BuildVehicleOverlay(prop.Value, v);
+            return BuildVehicleOverlay(prop.Value, v, prop.Name);
         }
         return null;
     }
 
-    private static GameVehicleOverlayInfo BuildVehicleOverlay(JsonElement rec, OfflineVehicleInfo v)
+    private static GameVehicleOverlayInfo BuildVehicleOverlay(JsonElement rec, OfflineVehicleInfo v, string entryKey)
     {
-        var info = new GameVehicleOverlayInfo { HasRecord = true };
+        var info = new GameVehicleOverlayInfo { HasRecord = true, EntryKey = entryKey };
         if (rec.TryGetProperty("appearance", out var arr) && arr.ValueKind == JsonValueKind.Array)
         {
             foreach (var e in arr.EnumerateArray())
@@ -547,7 +561,16 @@ public static class GameLoadoutService
             }
         }
         if (rec.TryGetProperty("talents", out var tl) && tl.ValueKind == JsonValueKind.Array)
+        {
             info.TalentCount = tl.GetArrayLength();
+            info.HasTalentsArray = true;
+            foreach (var t in tl.EnumerateArray())
+            {
+                var hex = GetStr(t, "talent");
+                if (!string.IsNullOrWhiteSpace(hex))
+                    info.TalentEntries.Add((GetInt(t, "slot"), hex.Trim().ToLowerInvariant()));
+            }
+        }
         return info;
     }
 

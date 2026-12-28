@@ -18,6 +18,7 @@
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\plugin.json" LogicalName="BFL.OfflineCompany.plugin.json" />
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\init.lua" LogicalName="BFL.OfflineCompany.Server.init.lua" />
     <EmbeddedResource Include="Resources\OfflineCompany\Tonga-Loadout\Server\Catalog.lua" LogicalName="BFL.OfflineCompany.Server.Catalog.lua" />
+    <EmbeddedResource Include="Resources\OfflineCompany\vehicle_talent_guids.json" LogicalName="BFL.OfflineCompany.vehicle_talent_guids.json" />
     <!-- 离线连队只读提取脚本与中文译名表（从玩家本机正版 BF5 提取，随 BFL 轻量分发） -->
     <EmbeddedResource Include="Resources\OfflineCompany\names_zh.py" LogicalName="BFL.OfflineCompany.names_zh.py" />
     <EmbeddedResource Include="Resources\OfflineCompany\official_resolver.py" LogicalName="BFL.OfflineCompany.official_resolver.py" />

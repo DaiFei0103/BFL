@@ -39,6 +39,8 @@ public sealed partial class ArchiveInfantryView : UserControl
     private string SessionKey(string kitKey) => _playerName + "|" + kitKey;
     // 本次草稿中由玩家显式选「（未装备）」清空的非主武器槽（BFL 槽号），保存时仅清理这些槽的存档覆盖项。
     private readonly HashSet<string> _clearedSlots = new(StringComparer.Ordinal);
+    // 按武器资产路径记忆当前草稿的专长勾选（Token 列表）：切枪不丢、不串枪，优先从游戏存档回显。
+    private readonly Dictionary<string, List<string>> _specsByWeapon = new(StringComparer.OrdinalIgnoreCase);
 
     private void CacheSessionDraft()
     {
@@ -155,12 +157,27 @@ public sealed partial class ArchiveInfantryView : UserControl
         }
         // 磁盘已保存内容作为脏检查基线；若本次运行期间改过该兵种，优先恢复内存草稿。
         _displaySnapshot = LoadoutPresetService.SerializePreset(_draft);
-        if (SessionDrafts.TryGetValue(SessionKey(_kitKey), out var sessionDraft))
+        var hasSession = SessionDrafts.TryGetValue(SessionKey(_kitKey), out var sessionDraft);
+        if (hasSession && sessionDraft is not null)
             _draft = sessionDraft.Clone();
         // 从未保存过的新兵种默认把主武器设为界面当前选中的第一把，避免只改副装备/角色时主武器为空。
         if (string.IsNullOrWhiteSpace(_draft.Weapons.GetValueOrDefault("0"))
             && kit?.Weapons.GetValueOrDefault("0")?.FirstOrDefault() is { } defPrimary)
             _draft.Weapons["0"] = defPrimary.Name;
+
+        // 专长：优先回显游戏存档 weapons[key].talents 对应的树节点；本次会话内存草稿优先。
+        _specsByWeapon.Clear();
+        if (_gameOverlay is { HasRecord: true })
+            foreach (var kv in _gameOverlay.SpecTokensByWeapon)
+                _specsByWeapon[kv.Key] = kv.Value.ToList();
+        var primName = _draft.Weapons.GetValueOrDefault("0");
+        if (!string.IsNullOrWhiteSpace(primName))
+        {
+            if (hasSession || !_specsByWeapon.ContainsKey(primName))
+                _specsByWeapon[primName] = _draft.Specs.ToList();
+            else
+                _draft.Specs = _specsByWeapon[primName].ToList();
+        }
         // 枪械皮肤（含分部位）与瞄具按枪全局通用（含本次未落盘的改动）。
         WeaponAppearanceService.ApplyWithSeed(_draft.Weapons.GetValueOrDefault("0"), _draft);
     }
@@ -311,6 +328,9 @@ public sealed partial class ArchiveInfantryView : UserControl
             if (combo.SelectedItem is ComboBoxItem item && item.Tag is string name)
             {
                 if (_draft.Weapons.GetValueOrDefault("0") == name) return;
+                var oldPrim = _draft.Weapons.GetValueOrDefault("0");
+                if (!string.IsNullOrWhiteSpace(oldPrim))
+                    _specsByWeapon[oldPrim] = _draft.Specs.ToList();
                 _draft.Weapons["0"] = name;
                 combo.Tag = name;
                 // 切到某把枪时立刻套用它的通用外观；没改过的枪才回到默认外观。
@@ -320,7 +340,9 @@ public sealed partial class ArchiveInfantryView : UserControl
                     _draft.Skin = null;
                     _draft.PartSkins.Clear();
                 }
-                _draft.Specs.Clear();
+                _draft.Specs = _specsByWeapon.TryGetValue(name, out var savedSpecs)
+                    ? savedSpecs.ToList()
+                    : [];
                 _specExpanded = false;
                 RenderAll();
             }
@@ -403,12 +425,12 @@ public sealed partial class ArchiveInfantryView : UserControl
             w.SpecTree.Where(n => selectedGuids.Contains(n.UnlockGuid)).Select(n => n.Index));
         var cols = Math.Max(2, w.SpecTree.Max(n => n.Col) + 1);
 
-        // 专长目前读写游戏都不生效：默认折叠成一行标题，不占位置；展开时才创建内部控件。
+        // 专长已支持真读写：默认折叠成一行标题，不占位置；展开后勾选每层的专长。
         var card = ArchiveUi.Card(14, 12);
         card.Margin = new Thickness(0, 0, 0, 12);
         var outer = new StackPanel();
 
-        var head = new Grid { Cursor = Cursors.Hand, ToolTip = "专长读写当前不生效，默认收起。点击可展开查看本地参考树。" };
+        var head = new Grid { Cursor = Cursors.Hand, ToolTip = "点击展开/收起武器专长树。勾选后点「保存」会随主武器一起写入游戏配装存档。" };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -420,9 +442,9 @@ public sealed partial class ArchiveInfantryView : UserControl
         Grid.SetColumn(left, 0);
         head.Children.Add(left);
 
-        string FormatHint() => _gameOverlay is { HasRecord: true, TalentCount: > 0 }
-            ? $"游戏内已存 {_gameOverlay.TalentCount} 项 · 本地参考" + (_specExpanded ? "展开中" : "已收起")
-            : (_specExpanded ? "本地参考树（读写不生效）· 点击收起" : "读写不生效 · 默认收起，点击展开");
+        string FormatHint() => _specExpanded
+            ? $"当前勾选 {_draft.Specs.Count} 项 · 保存后写入游戏 · 点击收起"
+            : $"当前勾选 {_draft.Specs.Count} 项 · 点击展开专长树";
         var right = ArchiveUi.Text(FormatHint(), 11, "TextSecondary", vertical: VerticalAlignment.Center);
         Grid.SetColumn(right, 1);
         head.Children.Add(right);
@@ -458,12 +480,9 @@ public sealed partial class ArchiveInfantryView : UserControl
 
     private void FillSpecTreeBody(StackPanel body, OfflineWeaponInfo w, HashSet<int> selectedIndices, int cols)
     {
-        if (_gameOverlay is { HasRecord: true, TalentCount: > 0 })
-        {
-            body.Children.Add(ArchiveUi.Text(
-                $"游戏内已保存 {_gameOverlay.TalentCount} 项专长（游戏只记录 GUID，本地无法对应到具体专长名称；以下勾选仅供参考）",
-                10.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 0, 0, 6)));
-        }
+        body.Children.Add(ArchiveUi.Text(
+            "每层二选一（会自动带上前置层），点「保存」后随主武器一起写入 loadouts.json；游戏运行时不可保存。",
+            10.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 0, 0, 6)));
 
         // 路线列头：固定列位，保证各层模块上下对齐并横向铺满
         var header = LoadoutUi.SpecTierRow(cols, "层级");
@@ -549,6 +568,7 @@ public sealed partial class ArchiveInfantryView : UserControl
 
         _draft.Specs = w.SpecTree.Where(n => selected.Contains(n.Index))
             .OrderBy(n => n.Tier).Select(n => n.Token).ToList();
+        _specsByWeapon[w.Name] = _draft.Specs.ToList();
         RenderAll();
     }
 
@@ -873,7 +893,12 @@ public sealed partial class ArchiveInfantryView : UserControl
                     "无法保存", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
+            var curPrim = _draft.Weapons.GetValueOrDefault("0");
+            if (!string.IsNullOrWhiteSpace(curPrim))
+                _specsByWeapon[curPrim] = _draft.Specs.ToList();
             var draftToSave = _draft.Clone();
+            if (!string.IsNullOrWhiteSpace(curPrim) && _specsByWeapon.TryGetValue(curPrim, out var primSpecs))
+                draftToSave.Specs = primSpecs.ToList();
             // 先更新这把枪的通用外观，其它国家/兵种再选这把枪时立即显示。
             WeaponAppearanceService.SaveFromDraft(draftToSave.Weapons.GetValueOrDefault("0"), draftToSave);
             var gameWrite = GameLoadoutWriter.WriteKitLoadout(

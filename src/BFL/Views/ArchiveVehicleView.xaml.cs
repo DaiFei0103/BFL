@@ -10,8 +10,8 @@ using BFL.Services;
 namespace BFL.Views;
 
 /// <summary>
-/// 战地 5「载具档案」：浏览与编辑载具外观（涂装 / 车体装饰 / 炮塔装饰）与本地专长参考。
-/// 保存直接写游戏配装存档 loadouts.json 的载具外观（游戏运行中拒绝写、写前自动备份）；专长暂不写入游戏。
+/// 战地 5「载具档案」：浏览与编辑载具外观（涂装 / 车体装饰 / 炮塔装饰）与官方 6 层专长树。
+/// 保存直接写游戏配装存档 loadouts.json 的载具外观与 talents（游戏运行中拒绝写、写前自动备份）。
 /// </summary>
 public sealed partial class ArchiveVehicleView : UserControl
 {
@@ -91,7 +91,8 @@ public sealed partial class ArchiveVehicleView : UserControl
         return tokens;
     }
 
-    private string AppearanceSnapshot() => $"{_skin}|{_chassisDressing}|{_turretDressing}";
+    private string AppearanceSnapshot() =>
+        $"{_skin}|{_chassisDressing}|{_turretDressing}|{string.Join(",", _specIdx.OrderBy(x => x))}";
 
     private bool IsDirty => !string.Equals(AppearanceSnapshot(), _vpSnapshot, StringComparison.OrdinalIgnoreCase);
 
@@ -108,6 +109,33 @@ public sealed partial class ArchiveVehicleView : UserControl
         _turretDressing = v.TurretDressings.FirstOrDefault(x => set.Contains(x.Token.ToLowerInvariant()))?.Token
                           ?? v.TurretDressings.FirstOrDefault(x => x.IsDefault)?.Token;
         _vpSnapshot = AppearanceSnapshot();
+    }
+
+    /// <summary>把 loadouts.json 车辆条目里的 talents（slot=Tier 0..5，talent=资产 GUID bytes_le）回显到当前子型号专长树上。</summary>
+    private void ApplyGameTalentsToSpecIdx(OfflineVehicleVariant? vr)
+    {
+        if (vr?.SpecTree is null) return;
+        if (_gameOverlay is not { HasRecord: true, HasTalentsArray: true }) return;
+        // 防止回退读到了同车其它子型号的条目后串过来
+        var expectedKey = GameLoadoutWriter.GetCustomizationEntryKey(vr.Asset);
+        if (expectedKey is not null && !string.IsNullOrWhiteSpace(_gameOverlay.EntryKey)
+            && !string.Equals(_gameOverlay.EntryKey, expectedKey, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _specIdx.Clear();
+        foreach (var (slot, hex) in _gameOverlay.TalentEntries)
+        {
+            var hit = vr.SpecTree.Nodes.FirstOrDefault(n =>
+                string.Equals(TalentGuidService.VehicleTalentHex(n.Token), hex, StringComparison.OrdinalIgnoreCase));
+            if (hit is not null) _specIdx.Add(hit.Index);
+        }
+        _vpSnapshot = AppearanceSnapshot();
+    }
+
+    private static string? PreferredEntryKey(OfflineVehicleVariant? vr)
+    {
+        if (vr is null) return null;
+        return GameLoadoutWriter.GetCustomizationEntryKey(vr.Asset) ?? "";
     }
 
     private void CheckExternalChange()
@@ -138,6 +166,11 @@ public sealed partial class ArchiveVehicleView : UserControl
         _preferredVehicleKey = GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, CurrentVariant?.Asset) ?? _preferredVehicleKey;
         _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
         ApplySavedAppearanceTokens(v, _gameOverlay?.Tokens);
+        InitVariantFromSaved(CurrentVariant, new HashSet<string>(
+            (_vehiclePresets.GetValueOrDefault(v.Id) ?? []).Select(x => x.ToLowerInvariant()),
+            StringComparer.OrdinalIgnoreCase));
+        ApplyGameTalentsToSpecIdx(CurrentVariant);
+        _vpSnapshot = AppearanceSnapshot();
         _loadoutsWriteTicks = GameLoadoutService.GetLoadoutsLastWriteTicks();
         RenderAll();
     }
@@ -278,13 +311,15 @@ public sealed partial class ArchiveVehicleView : UserControl
         // 子型号优先保留当前选择（同车变体间切换时不重置），否则取第一个。
         var vrSel = v.Variants.FirstOrDefault(x => x.Id == _variantId) ?? v.Variants.FirstOrDefault();
         _variantId = vrSel?.Id ?? "";
-        _preferredVehicleKey = GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, vrSel?.Asset);
+        _preferredVehicleKey = PreferredEntryKey(vrSel) ?? GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, vrSel?.Asset);
         _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
 
         var saved = GetDisplayTokens(vid, v, _gameOverlay);
         var savedLower = new HashSet<string>(saved.Select(x => x.ToLowerInvariant()), StringComparer.OrdinalIgnoreCase);
         InitVariantFromSaved(vrSel, savedLower);
         ApplySavedAppearanceTokens(v, _gameOverlay?.Tokens);
+        ApplyGameTalentsToSpecIdx(vrSel);
+        _vpSnapshot = AppearanceSnapshot();
         RenderAll();
     }
 
@@ -349,10 +384,10 @@ public sealed partial class ArchiveVehicleView : UserControl
         ArchiveUi.SubHeader(stack, $"{v.Label}（{v.FactionZh} · {v.CategoryZh}）",
             ArchiveUi.Text("载具专长与涂装", 11, "TextSecondary"));
 
-        if (_gameOverlay is { HasRecord: true, TalentCount: > 0 })
+        if (_gameOverlay is { HasRecord: true, HasTalentsArray: true })
         {
             stack.Children.Add(ArchiveUi.Text(
-                $"游戏内已保存 {_gameOverlay.TalentCount} 项载具专长（游戏只记录 GUID，本地无法对应专长树节点；下方专长勾选来自 BFL 预设/默认）",
+                "专长树已与游戏配装存档同步（每层选一项）。点「保存」会把 6 层专长与涂装一起写入游戏，存档里失效的旧专长 ID 也会一并修正。",
                 10.5, "TextSecondary", wrap: TextWrapping.Wrap, margin: new Thickness(0, 0, 0, 8)));
         }
 
@@ -384,11 +419,14 @@ public sealed partial class ArchiveVehicleView : UserControl
                 varRow.Children.Add(LoadoutUi.Seg(vr.Label, vr.Id == _variantId, () =>
                 {
                     _variantId = vr.Id;
-                    _preferredVehicleKey = GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, vr.Asset);
+                    _preferredVehicleKey = PreferredEntryKey(vr) ?? GameLoadoutWriter.GetKnownVehicleEntryKey(v.Id, vr.Asset);
                     _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
                     InitVariantFromSaved(vr, new HashSet<string>(
                         (_vehiclePresets.GetValueOrDefault(v.Id) ?? []).Select(x => x.ToLowerInvariant()),
                         StringComparer.OrdinalIgnoreCase));
+                    ApplySavedAppearanceTokens(v, _gameOverlay?.Tokens);
+                    ApplyGameTalentsToSpecIdx(vr);
+                    _vpSnapshot = AppearanceSnapshot();
                     RenderAll();
                 }));
             stack.Children.Add(varRow);
@@ -427,7 +465,7 @@ public sealed partial class ArchiveVehicleView : UserControl
         head.Children.Add(left);
 
         var right = ArchiveUi.Text(
-            _vehSpecExpanded ? $"本地参考 {_specIdx.Count} / {tree.Tiers} 层 · 点击收起" : $"本地参考 {_specIdx.Count} 项 · 默认收起，点击展开",
+            _vehSpecExpanded ? $"当前勾选 {_specIdx.Count} / {tree.Tiers} 层 · 保存写入游戏 · 点击收起" : $"当前勾选 {_specIdx.Count} 项 · 点击展开专长树",
             11, "TextSecondary", vertical: VerticalAlignment.Center);
         Grid.SetColumn(right, 1);
         head.Children.Add(right);
@@ -455,8 +493,8 @@ public sealed partial class ArchiveVehicleView : UserControl
             body.Visibility = _vehSpecExpanded ? Visibility.Visible : Visibility.Collapsed;
             chevron.Text = _vehSpecExpanded ? "▾" : "▸";
             right.Text = _vehSpecExpanded
-                ? $"本地参考 {_specIdx.Count} / {tree.Tiers} 层 · 点击收起"
-                : $"本地参考 {_specIdx.Count} 项 · 默认收起，点击展开";
+                ? $"当前勾选 {_specIdx.Count} / {tree.Tiers} 层 · 保存写入游戏 · 点击收起"
+                : $"当前勾选 {_specIdx.Count} 项 · 点击展开专长树";
         };
 
         card.Child = outer;
@@ -608,10 +646,13 @@ public sealed partial class ArchiveVehicleView : UserControl
             var chLabel = v.ChassisDressings.FirstOrDefault(x => string.Equals(x.Token, _chassisDressing, StringComparison.OrdinalIgnoreCase))?.Label;
             var tuLabel = v.TurretDressings.FirstOrDefault(x => string.Equals(x.Token, _turretDressing, StringComparison.OrdinalIgnoreCase))?.Label;
 
+            var selectedNodes = CurrentVariant?.SpecTree?.Nodes
+                .Where(n => _specIdx.Contains(n.Index)).ToList();
             var gameWrite = GameLoadoutWriter.WriteVehicleAppearance(
                 v.Id, CurrentVariant?.Asset, v.Faction,
                 _skin, _chassisDressing, _turretDressing,
-                v.Label, skinLabel, chLabel, tuLabel);
+                v.Label, skinLabel, chLabel, tuLabel,
+                specSelection: selectedNodes);
 
             _loadoutsWriteTicks = GameLoadoutService.GetLoadoutsLastWriteTicks();
             string message;
@@ -620,11 +661,15 @@ public sealed partial class ArchiveVehicleView : UserControl
                 _preferredVehicleKey = gameWrite.VehicleEntryKey ?? _preferredVehicleKey;
                 _gameOverlay = GameLoadoutService.GetVehicleOverlay(v, _preferredVehicleKey);
                 ApplySavedAppearanceTokens(v, _gameOverlay?.Tokens);
+                InitVariantFromSaved(CurrentVariant, new HashSet<string>(
+                    (_vehiclePresets.GetValueOrDefault(v.Id) ?? []).Select(x => x.ToLowerInvariant()),
+                    StringComparer.OrdinalIgnoreCase));
+                ApplyGameTalentsToSpecIdx(CurrentVariant);
                 _vpSnapshot = AppearanceSnapshot();
                 message = $"游戏配装存档已写入：{v.Label}（{string.Join("、", gameWrite.Applied)}）。";
                 if (gameWrite.SkippedReasons.Count > 0)
                     message += "\n\n以下项目未写入：\n" + string.Join("\n", gameWrite.SkippedReasons);
-                message += "\n\n下次启动游戏进对局部署该车即可看到新外观。";
+                message += "\n\n下次启动游戏进对局部署该车即可看到新外观与专长。";
             }
             else
             {

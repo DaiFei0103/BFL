@@ -15,7 +15,7 @@
   1. 副武器 / 配备 1 / 配备 2 / 手雷 / 近战写入 `loadouts.json`（含「（未装备）」清空该槽自定义项）。
   2. 士兵角色 / 精英英雄写入 `loadouts.json` 的 `character`。
   3. 步兵档案右侧面板**移除衣物换装区块**，只保留「士兵角色 · 精英英雄」。
-- **明确不做**：专长写回（`talents` 的 hex 多数不是静态 EBX GUID，保持只读折叠）、衣物写回、v2 未知编号补齐（查不到就跳过并说明，绝不编造）。
+- **更新（2026-12-28 已实机验证并正式接入）**：~~专长写回不做~~ → **步兵武器与载具专长均已正式读写**！规则：步兵 `talents` = `{slot: Tier(0..3), talent: 节点 UnlockGuid 的 bytes_le hex}`；载具 `talents` = `{slot: Tier(0..5), talent: 官方树节点 U_VEH_*/MU_VEH_* UnlockAsset 根实例 GUID 的 bytes_le hex}`，外层挂该车型号的 `*_Customization_Asset` GUID key。载具 token→hex 对照内嵌在 `Resources/OfflineCompany/vehicle_talent_guids.json`（由 `TalentGuidService` 读取）。仍不做：衣物写回、v2 未知编号补齐（查不到就跳过并说明，绝不编造）。
 
 ---
 
@@ -87,7 +87,7 @@
 
 ### 3.3 主武器皮肤与瞄具（`weapons` 字典）
 
-- key = 主武器的 `item` 值（v3 GUID hex / v2 `NumKey`），记录结构：`name`、`skin`（数组）、`talents`（数组，原样保留/新建为空数组）。
+- key = 主武器的 `item` 值（v3 GUID hex / v2 `NumKey`），记录结构：`name`、`skin`（数组）、`talents`（数组，v3 按 `preset.Specs` 写回 `slot=Tier / talent=UnlockGuid bytes_le`）。
 - `skin[*]`：`slot`（0 sights, 1 receiver, 2 stock, 3 barrel, 4 muzzle, 6 magazine, 7 grip；charm 8 保留不动，frontsight 5 不主动生成）、`slotName`、`value`、`valueName`。
 - 已有 `skin` 数组时只替换已存在对应部位 + 瞄具（瞄具原本没有但玩家选了则补 slot 0 项）；新建武器记录才按 `KnownSkinSlotsOrder` 生成非默认部位。
 - 注意：副武器 / 配备 / 手雷 / 近战**只写 `slots` 条目**，不碰 `weapons` 里的皮肤记录。
@@ -164,4 +164,4 @@
   1. 选一个兵种，换副武器、配备 1、配备 2、手雷、近战，再换一名士兵角色（或精英英雄），点「保存」。
   2. 开游戏进离线对局部署该兵种，确认上述武器/配备/手雷/近战与角色外观生效；近战装备到身上、配备与手雷数量/种类正确（验证 `slot 2/3/4` 映射没有错位）。
   3. 回 BFL 把其中一项改为「（未装备）」并保存，重进/重部署确认恢复默认；右侧不再出现衣物换装区块。
-- 专长仍显示「读写不生效 / 本地参考」且默认折叠属预期行为。
+- 专长现已支持真读写并默认折叠展示已勾选数（2026-12-28 实机验证：百式 4/4 专长按 BFL 指定分支精确生效；载具灰狗存档 6 项专长 6/6 对上官方 6 层树）。
