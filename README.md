@@ -72,8 +72,7 @@ dotnet publish src/BFL/BFL.csproj -c Release -r win-x64 --self-contained false \
 
 ## 开发与协作规范
 
-- 详细交接状态与踩坑记录见根目录 [HANDOFF.md](HANDOFF.md)。
-- 协作原则：一次完成一块明确的功能并发布给用户做**游戏内实机验收**；不猜资产格式、不编造 GUID 或编号；任何写回逻辑在自验时一律用 `loadoutsPathOverride` 指向临时副本，绝不拿玩家真实 `loadouts.json` 试错。
+- 一次完成一块明确的功能并做**游戏内实机验收**；不猜资产格式、不编造 GUID 或编号；任何写回逻辑在自验时一律用 `loadoutsPathOverride` 指向临时副本，绝不拿玩家真实 `loadouts.json` 试错。
 
 ## 许可
 
