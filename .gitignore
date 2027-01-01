@@ -30,3 +30,6 @@ __pycache__/
 # 本地测试与临时探针产物
 /.tmp/
 /.tmp_tree.json
+
+# 安装包编译输出目录
+/installer/Output/

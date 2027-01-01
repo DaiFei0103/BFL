@@ -48,6 +48,18 @@ dotnet publish src/BFL/BFL.csproj -c Release -r win-x64 --self-contained false \
 
 产物约 19 MB（含内嵌的配装对照种子表；若得到约 174 MB 说明误用了 `--self-contained true`）。覆盖正在运行的 `BFL.exe` 前请先结束 `BFL.exe` 进程。
 
+### Windows 安装向导包（Inno Setup）
+
+普通用户可直接到 [Releases](https://github.com/DaiFei0103/BFL/releases) 下载 `BFL-Setup-0.4.0.exe` 安装：支持中文向导、自定义安装目录、自动创建 `BF1`/`BF5`/`BF2042`/`Logs` 子目录、开始菜单/桌面快捷方式、卸载程序入口，并在未检测到 .NET 9 桌面运行时的时候提供官方下载入口。
+
+自行从源码构建安装包（需先安装 Inno Setup 6）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+产物位于 `installer/Output/`（不入库）。
+
 - 版本号统一维护在 `src/BFL/BFL.csproj` 的 `<Version>`（0.3 对应 `0.3.0`），「设置 → 关于」自动读取并显示 `主版本.次版本`。
 
 ## 目录结构与分发说明
