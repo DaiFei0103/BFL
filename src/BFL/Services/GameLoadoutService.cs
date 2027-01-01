@@ -78,8 +78,7 @@ public static class GameLoadoutService
         }
     }
 
-    private static string MapPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BFL", "game_loadout_map.json");
+    private static string MapPath => BflDataPaths.Bf5LoadoutMapPath;
 
     private static Dictionary<string, Dictionary<string, string>>? _learned;
     private static Dictionary<string, Dictionary<string, string>> Learned

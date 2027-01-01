@@ -1,272 +1,194 @@
-<Window x:Class="BFL.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="BFL" Width="1120" Height="720" MinWidth="960" MinHeight="620"
-        WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
-        WindowStartupLocation="CenterScreen" SourceInitialized="Window_SourceInitialized"
-        Background="Transparent" FontFamily="Microsoft YaHei UI, Segoe UI">
+<Window
+    x:Class="BFL.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+    Title="BFL"
+    Width="1120"
+    Height="720"
+    MinWidth="960"
+    MinHeight="620"
+    WindowStyle="None"
+    ResizeMode="CanResize"
+    AllowsTransparency="False"
+    WindowStartupLocation="CenterScreen"
+    Background="#00FFFFFF"
+    FontFamily="Microsoft YaHei UI, Segoe UI"
+    SourceInitialized="Window_SourceInitialized">
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="0" GlassFrameThickness="0"
-                            ResizeBorderThickness="6" CornerRadius="0"
-                            UseAeroCaptionButtons="False" />
-    </shell:WindowChrome.WindowChrome>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="52" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="252" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <!-- 自定义背景图（旧版功能：铺满窗口，清晰度可调，三区颜色按透明度叠加） -->
-        <Image x:Name="BgWallpaper" Grid.RowSpan="2" Grid.ColumnSpan="2" Stretch="UniformToFill"
-               IsHitTestVisible="False" Visibility="Collapsed">
-            <Image.Effect>
-                <BlurEffect x:Name="BgBlur" Radius="0" />
-            </Image.Effect>
-        </Image>
-
-        <!-- B 区：全宽顶部栏（含原 A 区顶部 52px），最左放黑白金徽标与软件名，最右窗口按钮 -->
-        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{DynamicResource TopBg}"
-                MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
-            <Grid>
+        <shell:WindowChrome CaptionHeight="0" GlassFrameThickness="0" ResizeBorderThickness="6" CornerRadius="0" UseAeroCaptionButtons="False" />
+        </shell:WindowChrome.WindowChrome>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="252" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <!-- 主界面：徽标 + 软件名 -->
-                <StackPanel x:Name="BrandBlock" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0">
-                    <!-- 黑白金 BFL 徽标：与上下及左边距等距（11px） -->
-                    <Image Source="pack://application:,,,/Assets/bfl_logo.png"
-                           Width="30" Height="30" VerticalAlignment="Center"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
-                        <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
-                    </StackPanel>
-                </StackPanel>
-
-                <!-- 启动页子视图：圆角长方形显示当前子视图名称 -->
-                <Grid x:Name="SubNavBlock" Grid.Column="0" Width="252" VerticalAlignment="Center"
-                      Margin="11,0,0,0" Visibility="Collapsed">
-                    <Border Background="{DynamicResource Accent}" CornerRadius="6" Height="32"
-                            Padding="14,0" HorizontalAlignment="Left">
-                        <TextBlock x:Name="SubNavTitle" Text="版本选择" Foreground="#FFFFFF"
-                                   FontSize="13" FontWeight="SemiBold"
-                                   HorizontalAlignment="Left" VerticalAlignment="Center" />
-                    </Border>
-                </Grid>
-
-                <!-- 返回按钮：位于 B 区中部左侧（A/C 分界线右侧） -->
-                <Button x:Name="SubBackButton" Grid.Column="1" HorizontalAlignment="Left"
-                        Style="{StaticResource SubBackButton}" Visibility="Collapsed"
-                        Click="BackToMain_Click" ToolTip="返回主页面" Margin="12,0,0,0">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="11"
-                                   Margin="0,0,6,0" VerticalAlignment="Center" />
-                        <TextBlock Text="返回" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                            HorizontalAlignment="Center">
-                    <RadioButton Tag="启动" GroupName="PrimaryTab" IsChecked="True"
-                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="启动" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Tag="修改器" GroupName="PrimaryTab"
-                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="修改器" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Tag="联机" GroupName="PrimaryTab"
-                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE770;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="联机" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Tag="下载" GroupName="PrimaryTab"
-                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="下载" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Tag="设置" GroupName="PrimaryTab"
-                                 Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="设置" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource WindowButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="最小化" />
-                    <Button Style="{StaticResource WindowButton}" Content="&#xE711;" Click="Close_Click" ToolTip="关闭" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- A 区：左侧栏。仅在 B 区=启动时显示默认主界面，否则显示二级标签 -->
-        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource RailBg}">
-            <Grid>
-                <!-- A 区 · 默认主界面 -->
-                <Grid x:Name="DefaultRail" Visibility="Visible">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <StackPanel Grid.Row="0" Margin="16,20,16,0">
-                        <!-- 搜索框 -->
-                        <Border Height="34" CornerRadius="6" Background="#262C37"
-                                BorderBrush="#343C4B" BorderThickness="1">
-                            <Grid Margin="10,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                           Foreground="{DynamicResource RailTextDim}" VerticalAlignment="Center" />
-                                <Grid Grid.Column="1" Margin="8,0,0,0">
-                                    <TextBlock Text="搜索功能 / 模组 / 版本" Foreground="{DynamicResource RailTextDim}"
-                                               FontSize="12.5" VerticalAlignment="Center" IsHitTestVisible="False">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Text, ElementName=SearchInput}" Value="">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <TextBox x:Name="SearchInput" Background="Transparent" BorderThickness="0"
-                                             Foreground="{DynamicResource RailText}" CaretBrush="#FFFFFF"
-                                             FontSize="12.5" VerticalContentAlignment="Center" Padding="0" />
-                                </Grid>
-                            </Grid>
-                        </Border>
-
-                        <!-- 正版 / 离线 切换（上一版分段样式，黑白金图标） -->
-                        <Grid Margin="0,16,0,0" Height="34">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.ColumnSpan="2" CornerRadius="6" Background="#262C37" />
-                            <RadioButton x:Name="OnlineModeRadio" Grid.Column="0" GroupName="LaunchMode" Style="{StaticResource ModeSegmentRadio}" Margin="2">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE73E;" Style="{StaticResource ModeIcon}" Margin="0,0,6,0"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="正版" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="OfflineModeRadio" Grid.Column="1" GroupName="LaunchMode" IsChecked="True" Style="{StaticResource ModeSegmentRadio}" Margin="2">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE72E;" Style="{StaticResource ModeIcon}" Margin="0,0,6,0"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="离线" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </RadioButton>
-                        </Grid>
-                    </StackPanel>
-
-                    <!-- 账户头像（居中）：显示当前版本存档中的活体玩家 ID -->
-                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Cursor="Hand" MouseLeftButtonUp="UserInfo_Click">
-                        <Border x:Name="AvatarBox" Width="58" Height="58" CornerRadius="14" Background="#3A4D6B"
-                                HorizontalAlignment="Center" ClipToBounds="True">
-                            <Grid>
-                                <Image x:Name="AvatarImage" Stretch="UniformToFill" Visibility="Collapsed" />
-                                <TextBlock x:Name="AvatarInitial" Text="—" Foreground="#FFFFFF" FontSize="24"
-                                           FontWeight="SemiBold" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                        <TextBlock x:Name="IdentityName" Text="未检测到玩家 ID"
-                                   Foreground="{DynamicResource RailText}" FontSize="14"
-                                   FontWeight="Medium" HorizontalAlignment="Center" Margin="0,12,0,0"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="220" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
-                            <Ellipse Width="6" Height="6" Fill="{DynamicResource Success}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="IdentityStatus" Text="离线账户"
-                                       Foreground="{DynamicResource RailTextDim}" FontSize="11" Margin="5,0,0,0" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- 底部主操作（PCL 风格） -->
-                    <StackPanel Grid.Row="2" Margin="16,0,16,16">
-                        <Button x:Name="LaunchPrimaryButton" Style="{StaticResource LaunchPrimaryButton}" Height="56" Click="LaunchGame_Click">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="启动游戏" FontSize="15" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="LaunchSubtitle" Text="战地 1 · 未选择版本" FontSize="11"
-                                           Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" HorizontalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Grid Margin="0,10,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="8" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="版本选择" Style="{StaticResource VersionSmallButton}" Height="34"
-                                    Click="VersionSelect_Click" />
-                            <Button Grid.Column="2" Content="版本设置" Style="{StaticResource VersionSmallButton}" Height="34"
-                                    Click="VersionSettings_Click" />
-                        </Grid>
-                    </StackPanel>
-                </Grid>
-
-                <!-- A 区 · 游戏系列列表（B 区=启动 且进入「版本选择」等子视图） -->
-                <Grid x:Name="GameSelectRail" Visibility="Collapsed">
-                    <StackPanel x:Name="GameFamilyTabs" Margin="0,16,0,0" />
-                </Grid>
-
-                <!-- A 区 · 版本设置：基于「版本选择」当前所选版本的子页签 -->
-                <Grid x:Name="VersionSettingsRail" Visibility="Collapsed">
-                    <StackPanel x:Name="VersionSettingsTabs" Margin="0,16,0,0">
-                        <RadioButton Content="概览" GroupName="VersionSettingsTab"
-                                     Style="{StaticResource RailItemRadio}"
-                                     Checked="VersionSettingsTab_Checked" />
-                        <RadioButton Content="Mod 管理" GroupName="VersionSettingsTab"
-                                     Style="{StaticResource RailItemRadio}"
-                                     Checked="VersionSettingsTab_Checked" />
-                    </StackPanel>
-                </Grid>
-
-                <!-- A 区 · 档案信息五个分区（随版本选择分流） -->
-                <Grid x:Name="UserInfoRail" Visibility="Collapsed">
-                    <StackPanel x:Name="UserInfoSections" Margin="0,16,0,0" />
-                </Grid>
-
-                <!-- A 区 · 二级标签页 -->
-                <Grid x:Name="SecondaryRail" Visibility="Collapsed">
-                    <StackPanel x:Name="SecondaryTabs" Margin="0,16,0,0" />
-                </Grid>
-            </Grid>
-        </Border>
-
-        <!-- C 区 -->
-        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource ContentBg}" />
-        <ContentControl x:Name="PrimaryContent" Grid.Row="1" Grid.Column="1" />
-
-        <!-- 单层细描边：颜色与顶栏一致，避免多重圆弧 -->
-        <Border x:Name="WindowOutline" Grid.RowSpan="2" Grid.ColumnSpan="2" CornerRadius="12"
-                BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1"
-                IsHitTestVisible="False" />
-    </Grid>
-</Window>
+                    </Grid.ColumnDefinitions>
+                    <Image Name="BgWallpaper" Grid.RowSpan="2" Grid.ColumnSpan="2" Stretch="UniformToFill" IsHitTestVisible="False" Visibility="Collapsed">
+                        <UIElement.Effect>
+                            <BlurEffect x:Name="BgBlur" Radius="0" />
+                            </UIElement.Effect>
+                            </Image>
+                            <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{DynamicResource TopBg}" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Name="BrandBlock" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="11,0,0,0">
+                                            <Image Source="pack://application:,,,/Assets/bfl_logo.png" Width="30" Height="30" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="BFL" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" />
+                                                <TextBlock Text="Battlefield Launcher" Foreground="{DynamicResource RailTextDim}" FontSize="10" />
+                                                </StackPanel>
+                                                </StackPanel>
+                                                <Grid Name="SubNavBlock" Grid.Column="0" Width="252" VerticalAlignment="Center" Margin="11,0,0,0" Visibility="Collapsed">
+                                                    <Border Background="{DynamicResource Accent}" CornerRadius="6" Height="32" Padding="14,0" HorizontalAlignment="Left">
+                                                        <TextBlock Name="SubNavTitle" Text="版本选择" Foreground="#FFFFFF" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        </Grid>
+                                                        <Button
+                                                            Name="SubBackButton"
+                                                            Grid.Column="1"
+                                                            HorizontalAlignment="Left"
+                                                            Style="{StaticResource SubBackButton}"
+                                                            Visibility="Collapsed"
+                                                            ToolTip="返回主页面"
+                                                            Margin="12,0,0,0"
+                                                            Click="BackToMain_Click">
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                <TextBlock Text="返回" VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                                </Button>
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                                    <RadioButton Tag="启动" GroupName="PrimaryTab" IsChecked="True" Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                                                                        <StackPanel Orientation="Horizontal">
+                                                                            <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                            <TextBlock Text="启动" VerticalAlignment="Center" />
+                                                                            </StackPanel>
+                                                                            </RadioButton>
+                                                                            <RadioButton Tag="修改器" GroupName="PrimaryTab" Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                                                                                <StackPanel Orientation="Horizontal">
+                                                                                    <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                                    <TextBlock Text="修改器" VerticalAlignment="Center" />
+                                                                                    </StackPanel>
+                                                                                    </RadioButton>
+                                                                                    <RadioButton Tag="联机" GroupName="PrimaryTab" Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                                                                                        <StackPanel Orientation="Horizontal">
+                                                                                            <TextBlock Text="&#xE770;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                                            <TextBlock Text="联机" VerticalAlignment="Center" />
+                                                                                            </StackPanel>
+                                                                                            </RadioButton>
+                                                                                            <RadioButton Tag="下载" GroupName="PrimaryTab" Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                                                                                                <StackPanel Orientation="Horizontal">
+                                                                                                    <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                                                    <TextBlock Text="下载" VerticalAlignment="Center" />
+                                                                                                    </StackPanel>
+                                                                                                    </RadioButton>
+                                                                                                    <RadioButton Tag="设置" GroupName="PrimaryTab" Style="{StaticResource NavTabRadio}" Checked="PrimaryTab_Checked">
+                                                                                                        <StackPanel Orientation="Horizontal">
+                                                                                                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                                                            <TextBlock Text="设置" VerticalAlignment="Center" />
+                                                                                                            </StackPanel>
+                                                                                                            </RadioButton>
+                                                                                                            </StackPanel>
+                                                                                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                                                <Button Style="{StaticResource WindowButton}" Content="&#xE921;" ToolTip="最小化" Click="Minimize_Click" />
+                                                                                                                <Button Style="{StaticResource WindowButton}" Content="&#xE711;" ToolTip="关闭" Click="Close_Click" />
+                                                                                                                </StackPanel>
+                                                                                                                </Grid>
+                                                                                                                </Border>
+                                                                                                                <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource RailBg}">
+                                                                                                                    <Grid>
+                                                                                                                        <Grid Name="DefaultRail" Visibility="Visible">
+                                                                                                                            <Grid.RowDefinitions>
+                                                                                                                                <RowDefinition Height="Auto" />
+                                                                                                                                <RowDefinition Height="*" />
+                                                                                                                                <RowDefinition Height="Auto" />
+                                                                                                                                </Grid.RowDefinitions>
+                                                                                                                                <StackPanel Grid.Row="0" Margin="16,20,16,0">
+                                                                                                                                    <Grid Height="34">
+                                                                                                                                                                            <Grid.ColumnDefinitions>
+                                                                                                                                                                                <ColumnDefinition Width="*" />
+                                                                                                                                                                                <ColumnDefinition Width="*" />
+                                                                                                                                                                                </Grid.ColumnDefinitions>
+                                                                                                                                                                                <Border Grid.ColumnSpan="2" CornerRadius="6" Background="#262C37" />
+                                                                                                                                                                                <RadioButton Name="OnlineModeRadio" Grid.Column="0" GroupName="LaunchMode" Style="{StaticResource ModeSegmentRadio}" Margin="2">
+                                                                                                                                                                                    <StackPanel Orientation="Horizontal">
+                                                                                                                                                                                        <TextBlock Text="&#xE73E;" Style="{StaticResource ModeIcon}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                                                                                                                                        <TextBlock Text="正版" VerticalAlignment="Center" />
+                                                                                                                                                                                        </StackPanel>
+                                                                                                                                                                                        </RadioButton>
+                                                                                                                                                                                        <RadioButton
+                                                                                                                                                                                            Name="OfflineModeRadio"
+                                                                                                                                                                                            Grid.Column="1"
+                                                                                                                                                                                            GroupName="LaunchMode"
+                                                                                                                                                                                            IsChecked="True"
+                                                                                                                                                                                            Style="{StaticResource ModeSegmentRadio}"
+                                                                                                                                                                                            Margin="2">
+                                                                                                                                                                                            <StackPanel Orientation="Horizontal">
+                                                                                                                                                                                                <TextBlock Text="&#xE72E;" Style="{StaticResource ModeIcon}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                                                                                                                                                <TextBlock Text="离线" VerticalAlignment="Center" />
+                                                                                                                                                                                                </StackPanel>
+                                                                                                                                                                                                </RadioButton>
+                                                                                                                                                                                                </Grid>
+                                                                                                                                                                                                </StackPanel>
+                                                                                                                                                                                                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="UserInfo_Click">
+                                                                                                                                                                                                    <Border Name="AvatarBox" Width="58" Height="58" CornerRadius="14" Background="#3A4D6B" HorizontalAlignment="Center" ClipToBounds="True">
+                                                                                                                                                                                                        <Grid>
+                                                                                                                                                                                                            <Image Name="AvatarImage" Stretch="UniformToFill" Visibility="Collapsed" />
+                                                                                                                                                                                                            <TextBlock Name="AvatarInitial" Text="—" Foreground="#FFFFFF" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                                                                                                                                                            </Grid>
+                                                                                                                                                                                                            </Border>
+                                                                                                                                                                                                            <TextBlock Name="IdentityName" Text="未检测到玩家 ID" Foreground="{DynamicResource RailText}" FontSize="14" FontWeight="Medium" HorizontalAlignment="Center" Margin="0,12,0,0" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                                                                                                                                                                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                                                                                                                                                                                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource Success}" VerticalAlignment="Center" />
+                                                                                                                                                                                                                <TextBlock Name="IdentityStatus" Text="离线账户" Foreground="{DynamicResource RailTextDim}" FontSize="11" Margin="5,0,0,0" />
+                                                                                                                                                                                                                </StackPanel>
+                                                                                                                                                                                                                </StackPanel>
+                                                                                                                                                                                                                <StackPanel Grid.Row="2" Margin="16,0,16,16">
+                                                                                                                                                                                                                    <Button Name="LaunchPrimaryButton" Style="{StaticResource LaunchPrimaryButton}" Height="56" Click="LaunchGame_Click">
+                                                                                                                                                                                                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                                                                                                                                                                                            <TextBlock Text="启动游戏" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+                                                                                                                                                                                                                            <TextBlock Name="LaunchSubtitle" Text="战地 1 · 未选择版本" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" HorizontalAlignment="Center" />
+                                                                                                                                                                                                                            </StackPanel>
+                                                                                                                                                                                                                            </Button>
+                                                                                                                                                                                                                            <Grid Margin="0,10,0,0">
+                                                                                                                                                                                                                                <Grid.ColumnDefinitions>
+                                                                                                                                                                                                                                    <ColumnDefinition Width="*" />
+                                                                                                                                                                                                                                    <ColumnDefinition Width="8" />
+                                                                                                                                                                                                                                    <ColumnDefinition Width="*" />
+                                                                                                                                                                                                                                    </Grid.ColumnDefinitions>
+                                                                                                                                                                                                                                    <Button Grid.Column="0" Content="版本选择" Style="{StaticResource VersionSmallButton}" Height="34" Click="VersionSelect_Click" />
+                                                                                                                                                                                                                                    <Button Grid.Column="2" Content="版本设置" Style="{StaticResource VersionSmallButton}" Height="34" Click="VersionSettings_Click" />
+                                                                                                                                                                                                                                    </Grid>
+                                                                                                                                                                                                                                    </StackPanel>
+                                                                                                                                                                                                                                    </Grid>
+                                                                                                                                                                                                                                    <Grid Name="GameSelectRail" Visibility="Collapsed">
+                                                                                                                                                                                                                                        <StackPanel Name="GameFamilyTabs" Margin="0,16,0,0" />
+                                                                                                                                                                                                                                        </Grid>
+                                                                                                                                                                                                                                        <Grid Name="VersionSettingsRail" Visibility="Collapsed">
+                                                                                                                                                                                                                                            <StackPanel Name="VersionSettingsTabs" Margin="0,16,0,0">
+                                                                                                                                                                                                                                                <RadioButton Content="概览" GroupName="VersionSettingsTab" Style="{StaticResource RailItemRadio}" Checked="VersionSettingsTab_Checked" />
+                                                                                                                                                                                                                                                <RadioButton Content="Mod 管理" GroupName="VersionSettingsTab" Style="{StaticResource RailItemRadio}" Checked="VersionSettingsTab_Checked" />
+                                                                                                                                                                                                                                                <RadioButton Name="VersionSettingsBf1AiTab" Content="功能调节" GroupName="VersionSettingsTab" Style="{StaticResource RailItemRadio}" Visibility="Collapsed" Checked="VersionSettingsTab_Checked" />
+                                                                                                                                                                                                                                                </StackPanel>
+                                                                                                                                                                                                                                                </Grid>
+                                                                                                                                                                                                                                                <Grid Name="UserInfoRail" Visibility="Collapsed">
+                                                                                                                                                                                                                                                    <StackPanel Name="UserInfoSections" Margin="0,16,0,0" />
+                                                                                                                                                                                                                                                    </Grid>
+                                                                                                                                                                                                                                                    <Grid Name="SecondaryRail" Visibility="Collapsed">
+                                                                                                                                                                                                                                                        <StackPanel Name="SecondaryTabs" Margin="0,16,0,0" />
+                                                                                                                                                                                                                                                        </Grid>
+                                                                                                                                                                                                                                                        </Grid>
+                                                                                                                                                                                                                                                        </Border>
+                                                                                                                                                                                                                                                        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource ContentBg}" />
+                                                                                                                                                                                                                                                        <ContentControl Name="PrimaryContent" Grid.Row="1" Grid.Column="1" />
+                                                                                                                                                                                                                                                        <Border Name="WindowOutline" Grid.RowSpan="2" Grid.ColumnSpan="2" CornerRadius="12" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1" IsHitTestVisible="False" />
+                                                                                                                                                                                                                                                        </Grid>
+                                                                                                                                                                                                                                                        </Window>

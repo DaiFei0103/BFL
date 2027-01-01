@@ -3,7 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- C 区：BF5 离线服务器控制面板（DISPATCH + Tonga 11790 通道） + 启动结果卡片 -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,24,28,28">
+        <StackPanel Margin="28,22,28,28">
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="战地 5" Style="{StaticResource PageTitle}" />
+                <TextBlock Grid.Column="1" Text="离线服务器" FontSize="12.5" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondary}" />
+            </Grid>
+
             <Border x:Name="ServerCard" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,0,0,14">
                 <StackPanel>
                     <Grid>
@@ -11,13 +21,13 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse x:Name="SrvDot" Width="8" Height="8" VerticalAlignment="Center" />
-                            <TextBlock x:Name="SrvTitle" Text="BF5 离线服务器" FontSize="14" FontWeight="SemiBold"
-                                       Margin="8,0,0,0" Foreground="{DynamicResource TextPrimary}" />
-                        </StackPanel>
-                        <TextBlock x:Name="SrvStateText" Grid.Column="1" FontSize="12" VerticalAlignment="Center"
+                        <TextBlock x:Name="SrvTitle" Text="服务器状态" FontSize="14" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="SrvDot" Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="SrvStateText" FontSize="12" VerticalAlignment="Center"
                                    Text="未连接" Foreground="{DynamicResource TextSecondary}" />
+                        </StackPanel>
                     </Grid>
                     <TextBlock x:Name="SrvHint" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                Foreground="{DynamicResource TextSecondary}" />
@@ -35,13 +45,13 @@
                                       Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
                                       BorderBrush="{DynamicResource CardBorder}"
                                       SelectionChanged="MapBox_SelectionChanged" />
-                            <TextBlock Text="游戏模式（仅列出该地图可用的模式）" FontSize="12.5" Margin="0,12,0,5"
+                            <TextBlock Text="游戏模式" FontSize="12.5" Margin="0,12,0,5" ToolTip="只列出当前地图可用的模式"
                                        Foreground="{DynamicResource TextSecondary}" />
                             <ComboBox x:Name="ModeBox" Height="32" FontSize="12.5" DisplayMemberPath="ChineseName"
                                       Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
                                       BorderBrush="{DynamicResource CardBorder}"
                                       SelectionChanged="ModeBox_SelectionChanged" />
-                            <TextBlock x:Name="MapPathText" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                            <TextBlock x:Name="MapPathText" FontSize="11" Margin="0,6,0,0" Visibility="Collapsed"
                                        Foreground="{DynamicResource TextSecondary}" />
                         </StackPanel>
                         <Border Grid.Column="1" Width="300" Height="169" CornerRadius="6"
@@ -62,7 +72,7 @@
                             <ColumnDefinition Width="314" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="进入阵营（随所选地图显示攻防阵营；只换队，不改地图）" FontSize="12.5" Margin="0,0,0,5"
+                            <TextBlock Text="进入阵营" FontSize="12.5" Margin="0,0,0,5" ToolTip="按所选地图显示攻防阵营；只换队，不改地图"
                                        Foreground="{DynamicResource TextSecondary}" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -74,7 +84,7 @@
                                           BorderBrush="{DynamicResource CardBorder}"
                                           SelectionChanged="FactionBox_SelectionChanged">
                                 </ComboBox>
-                                <Button x:Name="SwitchTeamNowButton" Grid.Column="1" Content="对局中换到另一方"
+                                <Button x:Name="SwitchTeamNowButton" Grid.Column="1" Content="对局中换边"
                                         Style="{StaticResource SubtleButton}" Height="32" Margin="8,0,0,0" Padding="12,0"
                                         FontSize="12.5" ToolTip="不重新开局，通过 Tonga-Loadout 插件调用游戏原生 SetTeam 把本机玩家切到另一方阵营"
                                         Click="SwitchTeamNow_Click" />
@@ -90,9 +100,8 @@
                                 <TextBlock x:Name="CurrentTeamText" FontSize="11" VerticalAlignment="Center"
                                            Text="当前队伍：未知" Foreground="{DynamicResource TextSecondary}" />
                             </StackPanel>
-                            <TextBlock x:Name="FactionHintText" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"
-                                       Text=""
-                                       Foreground="{DynamicResource TextSecondary}" />
+                            <TextBlock x:Name="FactionHintText" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       MinHeight="16" Text="" Foreground="{DynamicResource TextSecondary}" />
                         </StackPanel>
                     </Grid>
 
@@ -100,7 +109,7 @@
                     <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="28" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -129,14 +138,28 @@
 
                         <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,12,0,0">
                             <Grid>
-                                <TextBlock Text="最大玩家数（bot 不超过此值）" FontSize="12.5"
+                                <TextBlock Text="最大玩家数（含人机）" FontSize="12.5"
+                                           ToolTip="服务器总人数上限。人机以假玩家身份占槽位，数量不超过此上限；最大 128"
                                            Foreground="{DynamicResource TextSecondary}" />
                                 <TextBlock x:Name="MaxPlayersValue" FontSize="12.5" HorizontalAlignment="Right"
                                            Foreground="{DynamicResource TextPrimary}" Text="64" />
                             </Grid>
-                            <Slider x:Name="MaxPlayersSlider" Minimum="8" Maximum="64" TickFrequency="8"
+                            <Slider x:Name="MaxPlayersSlider" Minimum="8" Maximum="128" TickFrequency="8"
                                     IsSnapToTickEnabled="True" Value="64" Margin="0,6,0,0"
                                     ValueChanged="ServerValue_Changed" />
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button Content="64" Tag="64" Style="{StaticResource SubtleButton}" Padding="10,3"
+                                        FontSize="11.5" Click="MaxPlayersPreset_Click" />
+                                <Button Content="96" Tag="96" Style="{StaticResource SubtleButton}" Padding="10,3"
+                                        FontSize="11.5" Margin="6,0,0,0" Click="MaxPlayersPreset_Click" />
+                                <Button Content="128" Tag="128" Style="{StaticResource SubtleButton}" Padding="10,3"
+                                        FontSize="11.5" Margin="6,0,0,0" Click="MaxPlayersPreset_Click" />
+                                <CheckBox x:Name="SyncBotsCheck" Content="同步人机上限" FontSize="11.5"
+                                          VerticalAlignment="Center" Margin="10,0,0,0"
+                                          ToolTip="自动把人数上限写入 Tonga-Bots 的 MaxBots / AutoBotCount，下次启动游戏生效"
+                                          Foreground="{DynamicResource TextSecondary}"
+                                          Checked="SyncBots_Changed" Unchecked="SyncBots_Changed" />
+                            </WrapPanel>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,12,0,0">
                             <Grid>
@@ -181,6 +204,37 @@
                                   Foreground="{DynamicResource TextPrimary}" />
                     </WrapPanel>
 
+                    <!-- 小队积分 / 按 B 召唤增援增强（纯内存控制，只作用于本机玩家所在小队） -->
+                    <Border Height="1" Background="{DynamicResource CardBorder}" Margin="0,12,0,12" />
+                    <TextBlock Text="小队积分与增援（按 B 呼叫支援的点数）" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Text="只作用于你所在的小队，进服进小队后实时生效，无需重开。想随时叫 V-1 / 重型载具增援，直接开启「锁定积分」即可。"
+                               FontSize="11" TextWrapping="Wrap" Margin="0,4,0,8" Foreground="{DynamicResource TextSecondary}" />
+                    <WrapPanel>
+                        <CheckBox x:Name="SquadPointsLockCheck" Content="锁定积分" FontSize="12.5" VerticalAlignment="Center"
+                                  ToolTip="把你所在小队的积分固定在指定数值，按 B 随便叫增援也不掉（开启后优先于下面两项）"
+                                  Foreground="{DynamicResource TextPrimary}"
+                                  Checked="SquadPoints_Changed" Unchecked="SquadPoints_Changed" />
+                        <TextBox x:Name="SquadPointsLockValueBox" Width="100" Height="28" Margin="8,0,18,0" Padding="6,4" FontSize="12.5"
+                                 VerticalContentAlignment="Center" ToolTip="锁定数值（0 - 16777215），回车或移开焦点保存"
+                                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1"
+                                 LostFocus="SquadPoints_TextCommit" KeyDown="SquadPoints_LockKeyDown" />
+                        <CheckBox x:Name="SquadPointsNoDeductCheck" Content="召唤不扣积分" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,18,0"
+                                  ToolTip="按 B 呼叫支援扣掉的积分自动补回。注意：引擎要求当前积分够该项费用才允许呼叫，想无视费用请同时开「锁定积分」"
+                                  Foreground="{DynamicResource TextPrimary}"
+                                  Checked="SquadPoints_Changed" Unchecked="SquadPoints_Changed" />
+                        <TextBlock Text="获取倍率" FontSize="12.5" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBox x:Name="SquadPointsMultBox" Width="64" Height="28" Margin="6,0,0,0" Padding="6,4" FontSize="12.5"
+                                 VerticalContentAlignment="Center" ToolTip="积分获取倍率（1 = 正常倍率，最大 100），回车或移开焦点保存"
+                                 Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextPrimary}"
+                                 BorderBrush="{DynamicResource CardBorder}" BorderThickness="1"
+                                 LostFocus="SquadPoints_TextCommit" KeyDown="SquadPoints_LockKeyDown" />
+                    </WrapPanel>
+                    <TextBlock x:Name="SquadPointsStatusText" FontSize="11" Margin="0,6,0,0"
+                               Text="小队积分功能未开启" Foreground="{DynamicResource TextSecondary}" />
+
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button x:Name="SendServerButton" Content="开局 / 换图" Style="{StaticResource PrimaryButton}"
                                 Padding="16,7" FontSize="13" Click="SendServer_Click" />
@@ -190,12 +244,10 @@
 
                     <!-- 地图轮换 -->
                     <Border Height="1" Background="{DynamicResource CardBorder}" Margin="0,16,0,12" />
-                    <CheckBox x:Name="RotationEnabledCheck" Content="启用地图轮换（回合结束后自动切到下一张）"
+                    <CheckBox x:Name="RotationEnabledCheck" Content="启用地图轮换"
+                              ToolTip="回合结束后自动切到列表下一张；列表为空时始终只玩当前地图"
                               FontSize="12.5" Foreground="{DynamicResource TextPrimary}"
                               Checked="RotationEnabled_Changed" Unchecked="RotationEnabled_Changed" />
-                    <TextBlock FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondary}"
-                               Text="轮换列表为空时始终只玩当前地图；列表中的条目按顺序循环，当前地图不在列表中时从第 1 条开始。" />
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <ComboBox x:Name="RotMapBox" Width="180" Height="30" FontSize="12.5"
                                   DisplayMemberPath="DisplayName"

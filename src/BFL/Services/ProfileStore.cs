@@ -9,6 +9,10 @@ namespace BFL.Services;
 public sealed class ProfileState
 {
     public string? SelectedId { get; set; }
+
+    /// <summary>上次在「版本选择」中选中的游戏族（战地 1 / 战地 5 / 战地 2042），用于重启后恢复。</summary>
+    public GameFamily? SelectedFamily { get; set; }
+
     public List<GameProfile> Profiles { get; set; } = [];
 }
 

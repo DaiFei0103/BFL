@@ -46,7 +46,7 @@ public sealed partial class ArchivePlayerInfoView : UserControl
         {
             GameFamily.BF1 => "战地 1",
             GameFamily.BF5 => "战地 5",
-            _ => "战地 4",
+            _ => "战地 2042",
         };
         ArchiveUi.SectionHeaderTip(Root, "玩家信息",
             $"{versionLabel} · 身份直接取自当前版本存档文件");

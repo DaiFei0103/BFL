@@ -16,7 +16,7 @@ public partial class AppearancePage : UserControl
     private readonly Dictionary<string, TextBox> _hexInputs = new();
     private readonly Dictionary<string, Border> _swatches = new();
     private readonly Dictionary<string, Border> _presetCards = new();
-    private bool _updating;
+    private bool _updating = true;
 
     public AppearancePage()
     {
@@ -26,6 +26,7 @@ public partial class AppearancePage : UserControl
         ThemeService.Changed += RefreshValues;
         Unloaded += (_, _) => ThemeService.Changed -= RefreshValues;
         RefreshValues();
+        _updating = false;
     }
 
     private void BuildPresets()
@@ -40,7 +41,7 @@ public partial class AppearancePage : UserControl
                 Margin = new Thickness(0, 0, 10, 10),
                 Padding = new Thickness(10),
                 CornerRadius = new CornerRadius(6),
-                Background = ThemeService.BrushFor("#FFFFFF"),
+                Background = (Brush)Application.Current.Resources["CardBg"],
                 BorderBrush = new SolidColorBrush(ThemeService.ColorFromHex("#D5DAE3")),
                 BorderThickness = new Thickness(1),
                 Cursor = Cursors.Hand,
@@ -67,8 +68,8 @@ public partial class AppearancePage : UserControl
                 Text = name,
                 FontSize = 12.5,
                 FontWeight = FontWeights.Medium,
-                Foreground = LabelBrush,
             });
+            ((TextBlock)stack.Children[^1]).SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
             card.Child = stack;
             card.MouseLeftButtonUp += (_, _) => ThemeService.ApplyPreset(name);
             _presetCards[name] = card;
@@ -83,14 +84,15 @@ public partial class AppearancePage : UserControl
         _swatches.Clear();
         foreach (var group in ThemeService.Items.GroupBy(i => i.Group))
         {
-            ColorRows.Children.Add(new TextBlock
+            var groupHeader = new TextBlock
             {
                 Text = group.Key,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = GroupBrush,
                 Margin = new Thickness(0, 4, 0, 8),
-            });
+            };
+            groupHeader.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+            ColorRows.Children.Add(groupHeader);
 
             foreach (var item in group)
             {
@@ -127,13 +129,14 @@ public partial class AppearancePage : UserControl
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
                 Grid.SetColumn(swatch, 1);
                 Grid.SetColumn(hex, 3);
-                row.Children.Add(new TextBlock
+                var label = new TextBlock
                 {
                     Text = item.Name,
                     FontSize = 13,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = LabelBrush,
-                });
+                };
+                label.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+                row.Children.Add(label);
                 row.Children.Add(swatch);
                 row.Children.Add(hex);
                 ColorRows.Children.Add(row);
@@ -171,9 +174,9 @@ public partial class AppearancePage : UserControl
             TopOpacitySlider.Value = ThemeService.TopOpacity;
             ContentOpacitySlider.Value = ThemeService.ContentOpacity;
             ClaritySlider.Value = ThemeService.Clarity;
-            RailOpacityLabel.Text = $"A 区不透明度 {ThemeService.RailOpacity}%";
-            TopOpacityLabel.Text = $"B 区不透明度 {ThemeService.TopOpacity}%";
-            ContentOpacityLabel.Text = $"C 区不透明度 {ThemeService.ContentOpacity}%";
+            RailOpacityLabel.Text = $"左侧栏不透明度 {ThemeService.RailOpacity}%";
+            TopOpacityLabel.Text = $"顶栏不透明度 {ThemeService.TopOpacity}%";
+            ContentOpacityLabel.Text = $"内容区不透明度 {ThemeService.ContentOpacity}%";
             ClarityLabel.Text = $"背景清晰度 {ThemeService.Clarity}%";
             ImageNameText.Text = ThemeService.HasBackgroundImage
                 ? Path.GetFileName(ThemeService.BackgroundImage)
@@ -192,7 +195,7 @@ public partial class AppearancePage : UserControl
         var color = ThemeService.ColorFromHex(hex);
         if (property == "Background")
         {
-            if (border.Background is SolidColorBrush bg)
+            if (border.Background is SolidColorBrush bg && !bg.IsFrozen)
             {
                 bg.Color = color;
             }
@@ -201,7 +204,7 @@ public partial class AppearancePage : UserControl
                 border.Background = new SolidColorBrush(color);
             }
         }
-        else if (border.BorderBrush is SolidColorBrush bb)
+        else if (border.BorderBrush is SolidColorBrush bb && !bb.IsFrozen)
         {
             bb.Color = color;
         }

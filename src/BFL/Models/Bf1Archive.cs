@@ -1,4 +1,5 @@
 using System.Globalization;
+using BFL.Services;
 
 namespace BFL.Models;
 
@@ -18,25 +19,24 @@ public sealed record Bf1Round(
     bool Winner,
     bool Completed)
 {
-    public string MapName
-    {
-        get
-        {
-            var parts = Level.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            var last = parts.Length > 0 ? parts[^1] : Level;
-            if (last.StartsWith("MP_", StringComparison.OrdinalIgnoreCase)) last = last[3..];
-            if (last.EndsWith("_", StringComparison.Ordinal)) last = last[..^1];
-            return string.IsNullOrWhiteSpace(last) ? "未知地图" : last;
-        }
-    }
+    /// <summary>中文地图名（由 level 末段转译，未收录时回退为关卡短名）。</summary>
+    public string MapName => Bf1ArchiveNames.Map(Level);
+
+    /// <summary>中文模式名（由 mode 转译，未收录时去掉末尾编号）。</summary>
+    public string ModeName => Bf1ArchiveNames.Mode(Mode);
 }
 
-/// <summary>由原生统计键派生的具名数值项；Code 为存档原始标识，不臆造中文名称。</summary>
+/// <summary>
+/// 由原生统计键派生的具名数值项：Code 为存档原始标识，Label 为中文显示名（具体型号或中文类别），
+/// Kind 为中文类别，Specific 表示是否定位到具体型号；原码始终保留在 ToolTip 与详情里以便溯源。
+/// </summary>
 public sealed record Bf1NamedValue(
     string Code,
     string Label,
     double Value,
-    string? ToolTip = null);
+    string? ToolTip = null,
+    string? Kind = null,
+    bool Specific = false);
 
 /// <summary>BF1 awards 表中的真实嘉奖条目。</summary>
 public sealed record Bf1AwardItem(
@@ -102,12 +102,5 @@ public sealed class Bf1ArchiveSnapshot
             : $"{ts.TotalMinutes:0.0} 分钟";
     }
 
-    public static string FormatMap(string level)
-    {
-        var parts = level.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        var last = parts.Length > 0 ? parts[^1] : level;
-        if (last.StartsWith("MP_", StringComparison.OrdinalIgnoreCase)) last = last[3..];
-        if (last.EndsWith("_", StringComparison.Ordinal)) last = last[..^1];
-        return string.IsNullOrWhiteSpace(last) ? "未知地图" : last;
-    }
+    public static string FormatMap(string level) => Bf1ArchiveNames.Map(level);
 }

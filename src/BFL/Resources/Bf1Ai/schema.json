@@ -1,0 +1,2511 @@
+{
+ "version": "v3.5",
+ "release": "v0.8.1",
+ "build": {
+  "version": "0.8.1",
+  "tag": "v0.8.1",
+  "channel": "stable",
+  "windows_version": "0.8.1.0",
+  "git_commit": "598b9f0167defea322399f4cbd56a616e142c780",
+  "dirty": true,
+  "revision": "598b9f0167de-dirty"
+ },
+ "patch_baseline": "v3.5",
+ "config_schema": 1,
+ "upstream_compatibility": "BF1BOT_3779779 Pre-Alpha v0.3 (proxy), BF1BOT_5161504 Pre-Alpha v0.4 test4/test5 (native), test5 (optional offline AI), BF1BOT_5161504 Alpha v0.4/v0.5/v0.5.1 (native, optional solo AI, v0.5.x dedicated server AI)",
+ "updates_in_tools": true,
+ "offline_hosts": {
+  "v0.3": "BF1OFFLINE.exe",
+  "v0.4": "bf1_no_drm.exe"
+ },
+ "baseline_rows": 113,
+ "default_patch_count": 116,
+ "modules": {
+  "dense_contact": {
+   "title": "进点投掷节奏",
+   "default_enabled": true,
+   "patch_count": 4,
+   "parameters": {}
+  },
+  "driver_retry": {
+   "title": "弃车重试冷却",
+   "default_enabled": true,
+   "patch_count": 2,
+   "parameters": {}
+  },
+  "grenades": {
+   "title": "手雷投掷",
+   "default_enabled": true,
+   "patch_count": 8,
+   "parameters": {
+    "ai_targets": {
+     "type": "bool",
+     "default": true,
+     "description": "向已接敌的敌军群或争夺据点内的敌兵投弹。爆点附近有队友时取消。"
+    },
+    "tactical_smoke": {
+     "type": "bool",
+     "default": true,
+     "description": "已携带烟雾弹的 AI 会为争夺据点、救援倒地队友或受击后的转移封烟。"
+    },
+    "max_distance_m": {
+     "type": "enum",
+     "default": 40,
+     "description": "入口和投掷前的距离上限（米）",
+     "choices": [
+      36,
+      38,
+      40,
+      50
+     ]
+    },
+    "contact_mode": {
+     "type": "enum",
+     "default": "fast",
+     "description": "fast 为 0.8 / 0.4 秒，stock 为 5.0 / 2.25 秒",
+     "choices": [
+      "fast",
+      "stock"
+     ]
+    },
+    "min_targets": {
+     "type": "int",
+     "default": 1,
+     "description": "目标数门槛，保留原生特殊分支修正",
+     "min": 1,
+     "max": 4
+    },
+    "cooldown_ticks": {
+     "type": "int",
+     "default": 20,
+     "description": "准备、重置和取消的基础冷却（tick）",
+     "min": 10,
+     "max": 120
+    }
+   }
+  },
+  "support": {
+   "title": "医疗与弹药支援",
+   "default_enabled": true,
+   "patch_count": 9,
+   "parameters": {
+    "repair_bots_per_team": {
+     "type": "int",
+     "default": 2,
+     "description": "每队配发扳手的支援兵人数；0 关闭。每车最多两人，优先维修本地玩家乘坐的友车。",
+     "min": 0,
+     "max": 6
+    },
+    "heal_health_threshold": {
+     "type": "float",
+     "default": 95.0,
+     "description": "低于此血量时允许医疗支援",
+     "min": 50.0,
+     "max": 99.0
+    },
+    "search_radius_m": {
+     "type": "float",
+     "default": 15.0,
+     "description": "队友支援搜索半径（米），原版 9 米",
+     "min": 6.0,
+     "max": 30.0
+    },
+    "max_vertical_diff_m": {
+     "type": "float",
+     "default": 4.0,
+     "description": "支援目标高度差上限（米）",
+     "min": 1.5,
+     "max": 10.0
+    },
+    "ammo_reserve_threshold": {
+     "type": "int",
+     "default": 40,
+     "description": "备弹不超过此值时允许补给；原版 15",
+     "min": 5,
+     "max": 100
+    },
+    "cooldown_ticks": {
+     "type": "int",
+     "default": 360,
+     "description": "医疗与弹药支援冷却（tick，60 tick 约 1 秒）",
+     "min": 120,
+     "max": 1200
+    },
+    "remove_heal_score_bias": {
+     "type": "bool",
+     "default": true,
+     "description": "移除医疗评分偏置"
+    }
+   }
+  },
+  "vehicle_crew": {
+   "title": "载具席位补充",
+   "default_enabled": true,
+   "patch_count": 15,
+   "parameters": {
+    "max_seat_limit": {
+     "type": "int",
+     "default": 8,
+     "description": "补员时扫描的最大席位数",
+     "min": 2,
+     "max": 8
+    }
+   }
+  },
+  "autoboard": {
+   "title": "存活人机自动上车",
+   "default_enabled": true,
+   "patch_count": 10,
+   "parameters": {
+    "max_horizontal_m": {
+     "type": "float",
+     "default": 5.0,
+     "description": "允许上车的水平距离上限（米）",
+     "min": 2.0,
+     "max": 15.0
+    },
+    "max_altitude_m": {
+     "type": "float",
+     "default": 3.0,
+     "description": "允许上车的高度差上限（米）",
+     "min": 1.0,
+     "max": 10.0
+    },
+    "team_vehicle_cap": {
+     "type": "int",
+     "default": 14,
+     "description": "达到此队伍载具计数时跳过自动上车",
+     "min": 4,
+     "max": 32
+    }
+   }
+  },
+  "mortar_nerf": {
+   "title": "迫击炮限制",
+   "default_enabled": true,
+   "patch_count": 10,
+   "parameters": {
+    "team_limit": {
+     "type": "int",
+     "default": 1,
+     "description": "每队迫击炮上限。0 禁止人机通过此部署路径部署迫击炮，原版上限为 8。",
+     "min": 0,
+     "max": 8
+    },
+    "aim_accuracy_pct": {
+     "type": "int",
+     "default": 65,
+     "description": "100 保留原版瞄准。默认 65 将瞄点偏移 9–25 米；0 为 22–64 米。实际落点仍由弹道和障碍物决定。",
+     "min": 0,
+     "max": 100
+    },
+    "disable_auto_refill": {
+     "type": "bool",
+     "default": true,
+     "description": "禁止自动补弹，打空后请求离座"
+    },
+    "dismount_cooldown_ticks": {
+     "type": "int",
+     "default": 1350,
+     "description": "离座冷却基础值（tick）",
+     "min": 120,
+     "max": 3600
+    },
+    "failed_deploy_cooldown_ticks": {
+     "type": "int",
+     "default": 1350,
+     "description": "部署失败后的冷却（tick）",
+     "min": 150,
+     "max": 3600
+    },
+    "poll_interval_ticks": {
+     "type": "int",
+     "default": 90,
+     "description": "轮询间隔（tick）",
+     "min": 24,
+     "max": 120
+    },
+    "post_shot_ticks": {
+     "type": "int",
+     "default": 120,
+     "description": "射击之后的等待（tick）",
+     "min": 60,
+     "max": 127
+    },
+    "no_discharge_retry_ticks": {
+     "type": "int",
+     "default": 120,
+     "description": "未出弹后的重试间隔（tick）",
+     "min": 60,
+     "max": 127
+    }
+   }
+  },
+  "aircraft_anti_aa": {
+   "title": "飞机优先对付防空炮",
+   "default_enabled": true,
+   "patch_count": 6,
+   "parameters": {
+    "aa_acquisition_range_m": {
+     "type": "float",
+     "default": 1250.0,
+     "description": "飞机炮手搜索有人防空炮的距离（米）",
+     "min": 400.0,
+     "max": 2000.0
+    },
+    "aa_priority_bonus": {
+     "type": "float",
+     "default": 500.0,
+     "description": "有人防空炮的目标评分加成",
+     "min": 0.0,
+     "max": 1500.0
+    }
+   }
+  },
+  "dynamic_deploy": {
+   "title": "动态部署",
+   "default_enabled": true,
+   "patch_count": 10,
+   "parameters": {
+    "near_best_ratio": {
+     "type": "float",
+     "default": 0.75,
+     "description": "候选据点分数至少达到最佳分数的比例",
+     "min": 0.4,
+     "max": 1.0
+    },
+    "crowding_weight": {
+     "type": "float",
+     "default": 2.0,
+     "description": "部署点拥挤惩罚权重",
+     "min": 0.5,
+     "max": 5.0
+    },
+    "crowding_cap": {
+     "type": "float",
+     "default": 40.0,
+     "description": "部署点拥挤惩罚上限",
+     "min": 10.0,
+     "max": 100.0
+    }
+   }
+  },
+  "fixed_weapons": {
+   "title": "定点武器",
+   "default_enabled": true,
+   "patch_count": 11,
+   "parameters": {
+    "allow_heavy_mg": {
+     "type": "bool",
+     "default": true,
+     "description": "允许人机登上定点重机枪。关闭后仍可使用防空炮、野战炮和攻城炮。"
+    },
+    "use_frequency_pct": {
+     "type": "int",
+     "default": 150,
+     "description": "100 使用原有选择频率。调低可减少人机主动占用，调高会优先考虑附近可用炮位并提高每队操作数量上限。0 禁止新占用。",
+     "min": 0,
+     "max": 200
+    },
+    "no_target_approach_m": {
+     "type": "float",
+     "default": 15.0,
+     "description": "无目标时允许接近的水平距离（米）",
+     "min": 5.0,
+     "max": 30.0
+    },
+    "standby_hold_m": {
+     "type": "float",
+     "default": 18.0,
+     "description": "待机接近允许的水平距离（米）",
+     "min": 8.0,
+     "max": 35.0
+    },
+    "max_height_diff_m": {
+     "type": "float",
+     "default": 6.0,
+     "description": "定点武器允许的高度差（米）",
+     "min": 2.0,
+     "max": 12.0
+    }
+   }
+  },
+  "frontline_fix": {
+   "title": "前线推进修正",
+   "default_enabled": true,
+   "patch_count": 9,
+   "parameters": {}
+  },
+  "stuck_recovery": {
+   "title": "卡死脱困",
+   "default_enabled": true,
+   "patch_count": 9,
+   "parameters": {
+    "sample_seconds": {
+     "type": "float",
+     "default": 0.65,
+     "description": "卡死检测采样间隔（秒）",
+     "min": 0.3,
+     "max": 1.5
+    },
+    "min_progress_m": {
+     "type": "float",
+     "default": 0.25,
+     "description": "每次采样要求的最小位移（米）",
+     "min": 0.1,
+     "max": 0.6
+    },
+    "total_stall_seconds": {
+     "type": "float",
+     "default": 1.8,
+     "description": "触发脱困的累计停滞时间（秒）",
+     "min": 0.8,
+     "max": 4.0
+    },
+    "obstruction_retry_ticks": {
+     "type": "int",
+     "default": 8,
+     "description": "障碍探测后的重试间隔（tick）",
+     "min": 4,
+     "max": 30
+    },
+    "vault_fail_repath_ticks": {
+     "type": "int",
+     "default": 12,
+     "description": "翻越失败后的重寻路间隔（tick）",
+     "min": 4,
+     "max": 45
+    },
+    "prefer_lateral_detour": {
+     "type": "bool",
+     "default": true,
+     "description": "优先尝试原生几何检测允许的侧向绕行角"
+    }
+   }
+  },
+  "vault_optimization": {
+   "title": "翻越阈值优化",
+   "default_enabled": true,
+   "patch_count": 10,
+   "parameters": {
+    "low_motion_trigger_seconds": {
+     "type": "float",
+     "default": 0.33,
+     "description": "常规前进路线触发低探测线的连续低位移时长（秒）",
+     "min": 0.15,
+     "max": 1.2
+    },
+    "low_probe_height_m": {
+     "type": "float",
+     "default": 0.42,
+     "description": "动态压低后的前向探测线高度（脚下起算，米）",
+     "min": 0.25,
+     "max": 0.65
+    },
+    "low_motion_step_m": {
+     "type": "float",
+     "default": 0.02,
+     "description": "低位移采样阈值（米，达到或超过即清零计时）",
+     "min": 0.005,
+     "max": 0.1
+    },
+    "candidate_min_height_m": {
+     "type": "float",
+     "default": 0.28,
+     "description": "原生翻越候选障碍高度下限（米）",
+     "min": 0.15,
+     "max": 0.5
+    },
+    "candidate_max_height_m": {
+     "type": "float",
+     "default": 2.85,
+     "description": "原生翻越候选障碍高度上限（米）",
+     "min": 1.8,
+     "max": 3.5
+    },
+    "success_cooldown_ticks": {
+     "type": "int",
+     "default": 39,
+     "description": "成功翻越后的冷却（tick）",
+     "min": 15,
+     "max": 90
+    },
+    "probe_retry_ticks": {
+     "type": "int",
+     "default": 8,
+     "description": "探测重试冷却基数（tick，实际带 +0..5 抖动）",
+     "min": 4,
+     "max": 30
+    }
+   }
+  }
+ },
+ "spot": {
+  "enable_auto_spot": {
+   "type": "bool",
+   "default": true,
+   "description": "启用主动标记。文件缺少此键时代理默认关闭。"
+  },
+  "spot_infantry_range_m": {
+   "type": "int",
+   "default": 175,
+   "description": "步兵标记距离（米）",
+   "min": 30,
+   "max": 350
+  },
+  "spot_vehicle_range_m": {
+   "type": "int",
+   "default": 425,
+   "description": "载具标记距离（米）",
+   "min": 50,
+   "max": 800
+  },
+  "spot_aa_range_m": {
+   "type": "int",
+   "default": 500,
+   "description": "防空炮标记距离（米）",
+   "min": 50,
+   "max": 1000
+  },
+  "spot_bot_cooldown_ms": {
+   "type": "int",
+   "default": 6000,
+   "description": "同一人机的标记冷却（毫秒）",
+   "min": 1000,
+   "max": 30000
+  },
+  "spot_target_cooldown_ms": {
+   "type": "int",
+   "default": 7500,
+   "description": "同一目标的标记冷却（毫秒）",
+   "min": 1000,
+   "max": 30000
+  },
+  "spot_max_per_sec": {
+   "type": "int",
+   "default": 6,
+   "description": "全局每秒最多调用原生标记的次数（0 = 关闭该限流）",
+   "min": 0,
+   "max": 240
+  },
+  "spot_min_interval_ms": {
+   "type": "int",
+   "default": 150,
+   "description": "两次原生标记调用之间的最小间隔（毫秒，0 = 关闭）",
+   "min": 0,
+   "max": 5000
+  },
+  "spot_fail_cooldown_ms": {
+   "type": "int",
+   "default": 2500,
+   "description": "原生标记被引擎拒绝后的冷却（毫秒，0 = 关闭）",
+   "min": 0,
+   "max": 30000
+  },
+  "spot_mounted_interval_ms": {
+   "type": "int",
+   "default": 250,
+   "description": "乘员射线标记两轮之间的最小间隔（毫秒，0 = 关闭）",
+   "min": 0,
+   "max": 5000
+  }
+ },
+ "rules": {
+  "upstream_only": {
+   "type": "bool",
+   "default": false,
+   "description": "只加载原版 BF1BOT，不安装本补丁的钩子或调度设置。"
+  },
+  "faction_weapons": {
+   "type": "enum",
+   "default": "off",
+   "description": "宽松优先本阵营和共用武器，找不到时沿用原池；严格排除敌方和未收录武器。",
+   "choices": [
+    "off",
+    "loose",
+    "strict"
+   ]
+  },
+  "team1_faction": {
+   "type": "enum",
+   "default": "entente",
+   "description": "按地图设置队伍 1，队伍 2 自动使用另一阵营。",
+   "choices": [
+    "entente",
+    "central"
+   ]
+  },
+  "class_weight_assault": {
+   "type": "int",
+   "default": 25,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100
+  },
+  "class_weight_medic": {
+   "type": "int",
+   "default": 25,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100
+  },
+  "class_weight_support": {
+   "type": "int",
+   "default": 25,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100
+  },
+  "class_weight_scout": {
+   "type": "int",
+   "default": 25,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100
+  },
+  "prefer_antitank_gadgets": {
+   "type": "bool",
+   "default": false,
+   "description": "突击兵优先选合法的反坦克装备，没有时保留原生选择。"
+  },
+  "prefer_smoke_grenade": {
+   "type": "int",
+   "default": 0,
+   "description": "每次步兵配装优先选择烟雾手雷的概率（%）。",
+   "min": 0,
+   "max": 100
+  },
+  "player_damage_dealt_percent": {
+   "type": "int",
+   "default": 100,
+   "description": "本地玩家对其他士兵造成的伤害。自伤只用玩家承伤倍率。",
+   "min": 25,
+   "max": 300
+  },
+  "player_damage_taken_percent": {
+   "type": "int",
+   "default": 100,
+   "description": "本地玩家承受的士兵伤害。50% 可承受约两倍伤害，不改最大生命值。",
+   "min": 25,
+   "max": 300
+  },
+  "ai_damage_percent": {
+   "type": "int",
+   "default": 100,
+   "description": "人机对人机的伤害，相对于全局倍率。",
+   "min": 25,
+   "max": 300
+  },
+  "shotgun_reaction_ms": {
+   "type": "int",
+   "default": 0,
+   "description": "8 米内，手持霰弹枪的人机刚发现你时，至少等这段时间才开第一枪。0 恢复原版。",
+   "min": 0,
+   "max": 800
+  },
+  "smoke_sight": {
+   "type": "bool",
+   "default": false,
+   "description": "视线穿过手雷烟雾时，人机近处会间歇盲射，超过 6 米会停火。"
+  },
+  "prefer_ammo_crate": {
+   "type": "bool",
+   "default": false,
+   "description": "支援兵在可用装备中优先选弹药箱，并沿用原生缺弹检测及投放冷却。"
+  },
+  "random_bot_names": {
+   "type": "bool",
+   "default": false,
+   "description": "为新建人机分配随机呼号。同一次游戏中，每个名册位置的名字固定。"
+  },
+  "ban_assault": {
+   "type": "bool",
+   "default": false,
+   "description": "普通 AI 步兵重新部署时禁用突击兵，至少保留一个兵种。"
+  },
+  "ban_medic": {
+   "type": "bool",
+   "default": false,
+   "description": "普通 AI 步兵重新部署时禁用医疗兵，至少保留一个兵种。"
+  },
+  "ban_support": {
+   "type": "bool",
+   "default": false,
+   "description": "普通 AI 步兵重新部署时禁用支援兵，至少保留一个兵种。"
+  },
+  "ban_scout": {
+   "type": "bool",
+   "default": false,
+   "description": "普通 AI 步兵重新部署时禁用侦察兵，至少保留一个兵种。"
+  },
+  "banned_weapons": {
+   "type": "weapon_ids",
+   "default": "",
+   "description": "输入主、副武器的型号目录名或变体资源名，用英文逗号分隔。例如 RemingtonM10, ColtM1911。最多 256 项。"
+  },
+  "banned_gadgets": {
+   "type": "gadget_ids",
+   "default": "",
+   "description": "逐项禁用普通 AI 步兵携带的道具：填型号目录名或变体资源名，用英文逗号分隔。例如 FlareGun, Mortar。最多 64 项。"
+  },
+  "soldier_damage_percent": {
+   "type": "int",
+   "default": 100,
+   "description": "玩家和 AI 士兵受到的正伤害，100% 为原版，200% 为双倍。原生防护和友伤规则继续生效。",
+   "min": 50,
+   "max": 200
+  }
+ },
+ "elite_kits": {
+  "enabled": {
+   "type": "bool",
+   "default": false,
+   "description": "启用配套 .fbmod 后，服务器在 AI 出生时发放所选精英兵的装备。"
+  },
+  "player_enabled": {
+   "type": "bool",
+   "default": false,
+   "description": "在部署地图底部的职业栏选择精英兵，例如「战壕奇兵」，并使用该职业的整套装备。"
+  },
+  "max_per_team": {
+   "type": "int",
+   "default": 1,
+   "description": "各队独立计数。0 表示不部署。",
+   "min": 0,
+   "max": 256
+  },
+  "respawn_cooldown_s": {
+   "type": "int",
+   "default": 120,
+   "description": "原持有人重新配装或离开名单后，名额冷却的秒数。0 表示不冷却。",
+   "min": 0,
+   "max": 4294967295
+  },
+  "classes": {
+   "type": "elite_classes",
+   "default": "Sentry,Flamethrower",
+   "description": "仅从勾选的职业中选择。全不选时不部署。",
+   "choices": {
+    "Sentry": "哨兵",
+    "Flamethrower": "喷火兵",
+    "AntiTank": "坦克猎手",
+    "Raider": "战壕奇兵",
+    "Runner": "Runner",
+    "SentrySMG": "冲锋枪哨兵"
+   }
+  }
+ },
+ "elite_masks": {
+  "Sentry": 1,
+  "Flamethrower": 2,
+  "AntiTank": 4,
+  "Raider": 8,
+  "Runner": 16,
+  "SentrySMG": 32
+ },
+ "performance": {
+  "prefer_vcache_or_pcores": {
+   "type": "enum",
+   "default": "auto",
+   "description": "自动/软优选：在大小核或非对称三级缓存 CPU 上使用 Windows CPU Sets，保留硬亲和性；同构 CPU 或接口不可用时沿用系统调度。强制会限制可用核心。",
+   "choices": [
+    "auto",
+    "soft",
+    "force",
+    "all",
+    "off"
+   ]
+  },
+  "high_precision_timer": {
+   "type": "bool",
+   "default": true,
+   "description": "请求 1 毫秒计时精度，可能增加耗电；不改变游戏更新频率。"
+  },
+  "spread_infantry_path_work": {
+   "type": "bool",
+   "default": true,
+   "description": "多名步兵同时寻路时，分几次更新完成较长路线。关闭后每次搜索使用原版时间片，CPU 瞬时占用更高。"
+  },
+  "boost_priority": {
+   "type": "int",
+   "default": 0,
+   "description": "进程优先级：0 不提升（默认），1 高于正常，2 高。CPU 被其他程序抢占时可提升。",
+   "min": 0,
+   "max": 2
+  },
+  "disable_power_throttling": {
+   "type": "bool",
+   "default": true,
+   "description": "关闭 Windows 的进程节能节流（EcoQoS），避免游戏被系统降频压速。"
+  }
+ },
+ "aircraft": {
+  "fixed_aa_pause_ticks": {
+   "type": "int",
+   "default": 24,
+   "description": "定点防空炮对空射击时，每 32 个模拟 tick 里停火的 tick 数（各炮位按人机编号错开）。0 为原版节奏，数值越大防空炮越弱；24 相当于削减约 75% 的持续火力。",
+   "min": 0,
+   "max": 31
+  }
+ },
+ "respawn": {
+  "enabled": {
+   "type": "bool",
+   "default": false,
+   "description": "部署配置后，从参数控制台重新启动游戏。",
+   "label": "自定义整局重生时间"
+  },
+  "seconds": {
+   "type": "float",
+   "default": 15,
+   "description": "按 15 秒基础时间换算，可填小数。模式自身的基础时间会影响实际等待，选点和部署也需要时间。",
+   "min": 0,
+   "max": 86400,
+   "label": "重生等待（秒，按 15 秒基准）"
+  },
+  "apply_to_bots": {
+   "type": "bool",
+   "default": true,
+   "description": "关闭后保留填写的秒数，玩家与人机均沿用模式原有的基础等待。人机额外等待可单独设置。",
+   "label": "允许同时修改人机重生时间"
+  },
+  "bot_extra_seconds": {
+   "type": "int",
+   "default": 0,
+   "description": "已阵亡的人机获准部署后，再等待这些秒数。0 表示立即交还原生部署流程。此项可单独启用。",
+   "min": 0,
+   "max": 86400,
+   "label": "仅人机额外等待（秒）"
+  }
+ },
+ "vehicle_claims": {
+  "heavy_tank": {
+   "type": "int",
+   "default": 50,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "重型坦克（A7V）",
+   "group": "地面载具与战马"
+  },
+  "landship": {
+   "type": "int",
+   "default": 50,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "陆行舰（Mark V）",
+   "group": "地面载具与战马"
+  },
+  "light_tank": {
+   "type": "int",
+   "default": 50,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "轻型坦克（FT-17）",
+   "group": "地面载具与战马"
+  },
+  "assault_tank": {
+   "type": "int",
+   "default": 50,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "突击坦克（圣沙蒙）",
+   "group": "地面载具与战马"
+  },
+  "artillery_truck": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "火炮卡车",
+   "group": "地面载具与战马"
+  },
+  "assault_truck": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "突击卡车",
+   "group": "地面载具与战马"
+  },
+  "armored_car": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "装甲车",
+   "group": "地面载具与战马"
+  },
+  "motorcycle": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "摩托车",
+   "group": "地面载具与战马"
+  },
+  "ground_transport": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "其他地面运输载具",
+   "group": "地面载具与战马"
+  },
+  "horse": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "战马",
+   "group": "地面载具与战马"
+  },
+  "fighter": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "战斗机",
+   "group": "飞机与飞艇"
+  },
+  "attack_plane": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "攻击机",
+   "group": "飞机与飞艇"
+  },
+  "bomber": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "轰炸机",
+   "group": "飞机与飞艇"
+  },
+  "heavy_bomber": {
+   "type": "int",
+   "default": 100,
+   "description": "原版人机的常规部署不选择重型轰炸机。此比例只在已有驾驶请求经过本补丁时生效。",
+   "min": 0,
+   "max": 100,
+   "label": "重型轰炸机",
+   "group": "飞机与飞艇"
+  },
+  "coastal_airship": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "沿岸飞艇",
+   "group": "飞机与飞艇"
+  },
+  "torpedo_boat": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "鱼雷艇",
+   "group": "舰艇与战争巨兽"
+  },
+  "landing_craft": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "登陆艇",
+   "group": "舰艇与战争巨兽"
+  },
+  "destroyer": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "驱逐舰",
+   "group": "舰艇与战争巨兽"
+  },
+  "behemoth": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "战争巨兽",
+   "group": "舰艇与战争巨兽"
+  },
+  "stationary_mg": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "固定机枪",
+   "group": "固定武器"
+  },
+  "stationary_aa": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "固定防空炮",
+   "group": "固定武器"
+  },
+  "stationary_gun": {
+   "type": "int",
+   "default": 100,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "野战炮与攻城炮",
+   "group": "固定武器"
+  }
+ },
+ "operations": {
+  "InitialTickets": {
+   "type": "int",
+   "default": -1,
+   "description": "行动模式每批次兵力的初始票数（1–65535）。-1 使用原版数值。",
+   "min": 1,
+   "max": 65535,
+   "stock": -1
+  },
+  "Battalion2Tickets": {
+   "type": "int",
+   "default": -1,
+   "description": "第二批次兵力的票数（1–65535）。-1 使用原版数值。",
+   "min": 1,
+   "max": 65535,
+   "stock": -1
+  },
+  "Battalion3Tickets": {
+   "type": "int",
+   "default": -1,
+   "description": "第三批次兵力的票数（1–65535）。-1 使用原版数值。",
+   "min": 1,
+   "max": 65535,
+   "stock": -1
+  },
+  "Battalion4Tickets": {
+   "type": "int",
+   "default": -1,
+   "description": "第四批次兵力的票数（1–65535）。-1 使用原版数值。",
+   "min": 1,
+   "max": 65535,
+   "stock": -1
+  },
+  "SectorMinimumTickets": {
+   "type": "int",
+   "default": -1,
+   "description": "进攻方进入新区域时补足到的最少票数（0–65535）。-1 使用原版数值。",
+   "min": 0,
+   "max": 65535,
+   "stock": -1
+  },
+  "RetreatKillTickets": {
+   "type": "int",
+   "default": -1,
+   "description": "击毙一名尚未撤走的防守方返还的票数（0–65535）。-1 使用原版数值。",
+   "min": 0,
+   "max": 65535,
+   "stock": -1
+  }
+ },
+ "tweak_operations": {
+  "defender_reinforcements": {
+   "type": "bool",
+   "default": true,
+   "description": "行动模式：在保留驻守的前提下，增援受压的友方据点。"
+  }
+ },
+ "conquest": {
+  "target_score": {
+   "type": "int",
+   "default": 0,
+   "description": "0 使用地图胜分；自定义基础胜分仍乘服务器倍率。",
+   "min": 0,
+   "max": 100000
+  }
+ },
+ "mod_config": {
+  "Squad": {
+   "type": "int",
+   "default": null,
+   "description": "0 由 MSK 自动分队。1–32 指定人机优先加入的小队编号。",
+   "min": 0,
+   "max": 32,
+   "initial": 0
+  },
+  "AimErrorPercent": {
+   "type": "int",
+   "default": null,
+   "description": "0 稳准 / 100 原版 / 400 描边",
+   "min": 0,
+   "max": 400
+  },
+  "MaxVehicleCrewPerTeam": {
+   "type": "int",
+   "default": null,
+   "description": "每队载具乘员上限",
+   "min": 0,
+   "max": 255
+  },
+  "UnlockAll": {
+   "type": "bool",
+   "default": null,
+   "description": "开启全解或按等级解锁玩家装备。"
+  },
+  "Enable60Hz": {
+   "type": "bool",
+   "default": null,
+   "description": "写入 [Network] Enable60Hz。测试5 和 Alpha 默认 30 Hz。"
+  },
+  "GrenadeTiming": {
+   "type": "bool",
+   "default": null,
+   "description": "独立调整接触时间与投掷间隔，至少需要一个目标。"
+  },
+  "TeamSupport": {
+   "type": "bool",
+   "default": null,
+   "description": "普通支援搜索半径 18 米，保留原生请求处理和目标优先级。"
+  },
+  "MortarLimits": {
+   "type": "bool",
+   "default": null,
+   "description": "每队最多一门，弹尽后离座，保留新版爆炸效果。"
+  },
+  "FixedMG": {
+   "type": "bool",
+   "default": null,
+   "description": "固定机枪与野战炮共用名额，仍需通过原生入座检查。"
+  },
+  "VaultTiming": {
+   "type": "bool",
+   "default": null,
+   "description": "调整翻越高度、重试和成功间隔，沿用新版路线与探测逻辑。"
+  },
+  "ExitEmpty": {
+   "type": "bool",
+   "default": null,
+   "description": "关闭后沿用 MSK 的自动补弹行为。",
+   "initial": true,
+   "group": "MortarLimits"
+  },
+  "ThrowRange": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 36,
+   "max": 50,
+   "initial": 40,
+   "group": "GrenadeTiming",
+   "step": 1
+  },
+  "ThrowTargets": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 1,
+   "max": 4,
+   "initial": 1,
+   "group": "GrenadeTiming",
+   "step": 1
+  },
+  "ThrowSingle": {
+   "type": "float",
+   "default": null,
+   "description": "",
+   "min": 0.1,
+   "max": 5.0,
+   "initial": 0.8,
+   "group": "GrenadeTiming",
+   "step": 0.01
+  },
+  "ThrowDense": {
+   "type": "float",
+   "default": null,
+   "description": "",
+   "min": 0.1,
+   "max": 2.25,
+   "initial": 0.22,
+   "group": "GrenadeTiming",
+   "step": 0.01
+  },
+  "ThrowPrepare": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 10,
+   "max": 120,
+   "initial": 15,
+   "group": "GrenadeTiming",
+   "step": 1
+  },
+  "ThrowRecovery": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 45,
+   "max": 900,
+   "initial": 248,
+   "group": "GrenadeTiming",
+   "step": 1
+  },
+  "HealBelow": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 50,
+   "max": 99,
+   "initial": 95,
+   "group": "TeamSupport",
+   "step": 1
+  },
+  "SupportRadius": {
+   "type": "float",
+   "default": null,
+   "description": "",
+   "min": 6.0,
+   "max": 30.0,
+   "initial": 18.0,
+   "group": "TeamSupport",
+   "step": 0.1
+  },
+  "AmmoBelow": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 5,
+   "max": 100,
+   "initial": 40,
+   "group": "TeamSupport",
+   "step": 1
+  },
+  "SupportCooldown": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 120,
+   "max": 1200,
+   "initial": 240,
+   "group": "TeamSupport",
+   "step": 1
+  },
+  "SupportHeight": {
+   "type": "float",
+   "default": null,
+   "description": "",
+   "min": 1.5,
+   "max": 10.0,
+   "initial": 4.0,
+   "group": "TeamSupport",
+   "step": 0.1
+  },
+  "MortarCap": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 8,
+   "initial": 1,
+   "group": "MortarLimits",
+   "step": 1
+  },
+  "MortarDismount": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 120,
+   "max": 3600,
+   "initial": 1350,
+   "group": "MortarLimits",
+   "step": 1
+  },
+  "MortarFail": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 150,
+   "max": 3600,
+   "initial": 1350,
+   "group": "MortarLimits",
+   "step": 1
+  },
+  "MortarPoll": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 24,
+   "max": 120,
+   "initial": 90,
+   "group": "MortarLimits",
+   "step": 1
+  },
+  "MortarPost": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 60,
+   "max": 127,
+   "initial": 120,
+   "group": "MortarLimits",
+   "step": 1
+  },
+  "MortarRetry": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 60,
+   "max": 127,
+   "initial": 120,
+   "group": "MortarLimits",
+   "step": 1
+  },
+  "VaultMin": {
+   "type": "float",
+   "default": null,
+   "description": "",
+   "min": 0.15,
+   "max": 0.5,
+   "initial": 0.28,
+   "group": "VaultTiming",
+   "step": 0.01
+  },
+  "VaultMax": {
+   "type": "float",
+   "default": null,
+   "description": "",
+   "min": 1.8,
+   "max": 3.5,
+   "initial": 2.85,
+   "group": "VaultTiming",
+   "step": 0.01
+  },
+  "VaultSuccess": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 15,
+   "max": 90,
+   "initial": 34,
+   "group": "VaultTiming",
+   "step": 1
+  },
+  "VaultFail": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 4,
+   "max": 45,
+   "initial": 8,
+   "group": "VaultTiming",
+   "step": 1
+  },
+  "VaultProbe": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 4,
+   "max": 30,
+   "initial": 6,
+   "group": "VaultTiming",
+   "step": 1
+  },
+  "VaultStep": {
+   "type": "float",
+   "default": null,
+   "description": "",
+   "min": 0.005,
+   "max": 0.1,
+   "initial": 0.02,
+   "group": "VaultTiming",
+   "step": 0.001
+  },
+  "ElitePlayers": {
+   "type": "bool",
+   "default": null,
+   "description": "在部署界面选择地图自带的精英职业，重启对局生效。",
+   "initial": true
+  },
+  "EliteBots": {
+   "type": "bool",
+   "default": null,
+   "description": "只调整人机，使用当前地图内置的精英职业。",
+   "initial": false
+  },
+  "ElitePerTeam": {
+   "type": "int",
+   "default": null,
+   "description": "每队同时分配给人机的精英兵名额。",
+   "min": 1,
+   "max": 8,
+   "initial": 1,
+   "step": 1
+  },
+  "EliteCooldown": {
+   "type": "int",
+   "default": null,
+   "description": "已确认出场的精英兵离场后，名额再次可用前的等待时间。未出场不扣冷却。",
+   "min": 0,
+   "max": 900,
+   "initial": 120,
+   "step": 1
+  },
+  "EliteMask": {
+   "type": "int",
+   "default": null,
+   "description": "允许人机使用的精英职业。",
+   "min": 0,
+   "max": 63,
+   "initial": 63
+  },
+  "banned_weapons": {
+   "type": "weapon_ids",
+   "default": "",
+   "description": "输入主、副武器的型号目录名或变体资源名，用英文逗号分隔。例如 RemingtonM10, ColtM1911。最多 256 项。",
+   "initial": ""
+  },
+  "banned_gadgets": {
+   "type": "gadget_ids",
+   "default": "",
+   "description": "逐项禁用普通 AI 步兵携带的道具：填型号目录名或变体资源名，用英文逗号分隔。例如 FlareGun, Mortar。最多 64 项。",
+   "initial": ""
+  },
+  "CavalryFocusLimit": {
+   "type": "int",
+   "default": null,
+   "description": "每名骑兵最多同时吸引多少名步兵人机。0 不限制。",
+   "min": 0,
+   "max": 8,
+   "initial": 3
+  },
+  "HorseAimPercent": {
+   "type": "int",
+   "default": null,
+   "description": "每轮射击向马身压低瞄点的概率。0 不压低，100 每轮都压低。",
+   "min": 0,
+   "max": 100,
+   "initial": 65
+  },
+  "CavalryLagMs": {
+   "type": "int",
+   "default": null,
+   "description": "横向移动时人机跟枪落后的时间。数值越高越难跟上，0 关闭。",
+   "min": 0,
+   "max": 350,
+   "initial": 160
+  },
+  "AimErrorBoost": {
+   "type": "bool",
+   "default": null,
+   "description": "误差高于 100% 时增加步兵瞄准偏移。v0.5 还会延迟跟枪、限制连续开火。关闭后只用基础误差。",
+   "initial": false
+  },
+  "SimulationCores": {
+   "type": "bool",
+   "default": null,
+   "description": "Alpha 单人或独立服。按实际负载让繁忙的模拟线程优先使用性能核或较大缓存的核心，其他线程沿用系统调度。",
+   "initial": false
+  },
+  "EngineProcessors": {
+   "type": "int",
+   "default": null,
+   "description": "Alpha 单人或独立服。0 沿用引擎自动检测，4 至 24 按 4 递增。重启生效。",
+   "min": 0,
+   "max": 24,
+   "initial": 0,
+   "step": 4
+  },
+  "PreferFastCores": {
+   "type": "bool",
+   "default": null,
+   "description": "仅为游戏进程使用 Windows CPU Sets 软优选。",
+   "initial": false
+  },
+  "DriverDelay": {
+   "type": "int",
+   "default": null,
+   "description": "玩家换到空座后，同车乘客接替驾驶的等待毫秒数。",
+   "min": 0,
+   "max": 5000,
+   "initial": 1500
+  },
+  "TeamPriority": {
+   "type": "bool",
+   "default": null,
+   "description": "v0.5 单人和本机独立服按 F10 换边，已部署时会重新部署。开服者也可从真人名单请求。旧版仅限未部署时换边。",
+   "initial": true
+  },
+  "SeatPriority": {
+   "type": "bool",
+   "default": null,
+   "description": "同队人机优先让座。单人和本机独立服用 F1–F8，开服者也可从名单请求。",
+   "initial": true
+  },
+  "RandomBotNames": {
+   "type": "bool",
+   "default": null,
+   "description": "新建人机使用随机呼号，可读取 bf1bot_names.txt。",
+   "initial": true
+  },
+  "class_weight_assault": {
+   "type": "int",
+   "default": null,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100,
+   "initial": 25,
+   "live": true,
+   "rule": true
+  },
+  "class_weight_medic": {
+   "type": "int",
+   "default": null,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100,
+   "initial": 25,
+   "live": true,
+   "rule": true
+  },
+  "class_weight_support": {
+   "type": "int",
+   "default": null,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100,
+   "initial": 25,
+   "live": true,
+   "rule": true
+  },
+  "class_weight_scout": {
+   "type": "int",
+   "default": null,
+   "description": "按相对权重分配可用兵种。0 禁用，旧禁用开关优先。",
+   "min": 0,
+   "max": 100,
+   "initial": 25,
+   "live": true,
+   "rule": true
+  },
+  "faction_weapons": {
+   "type": "enum",
+   "default": null,
+   "description": "宽松优先本阵营和共用武器，找不到时沿用原池；严格排除敌方和未收录武器。",
+   "choices": [
+    "off",
+    "loose",
+    "strict"
+   ],
+   "initial": "off",
+   "live": true,
+   "rule": true
+  },
+  "team1_faction": {
+   "type": "enum",
+   "default": null,
+   "description": "按地图设置队伍 1，队伍 2 自动使用另一阵营。",
+   "choices": [
+    "entente",
+    "central"
+   ],
+   "initial": "entente",
+   "live": true,
+   "rule": true
+  },
+  "prefer_antitank_gadgets": {
+   "type": "bool",
+   "default": null,
+   "description": "突击兵优先选合法的反坦克装备，没有时保留原生选择。",
+   "initial": false,
+   "live": true,
+   "rule": true
+  },
+  "prefer_smoke_grenade": {
+   "type": "int",
+   "default": null,
+   "description": "每次步兵配装优先选择烟雾手雷的概率（%）。",
+   "min": 0,
+   "max": 100,
+   "initial": 0,
+   "live": true,
+   "rule": true
+  },
+  "prefer_ammo_crate": {
+   "type": "bool",
+   "default": null,
+   "description": "支援兵在可用装备中优先选弹药箱，并沿用原生缺弹检测及投放冷却。",
+   "initial": false,
+   "live": true,
+   "rule": true
+  },
+  "high_precision_timer": {
+   "type": "bool",
+   "default": null,
+   "description": "请求 1 毫秒计时精度，可能增加耗电；不改变游戏更新频率。",
+   "initial": false,
+   "rule": true
+  },
+  "boost_priority": {
+   "type": "int",
+   "default": null,
+   "description": "进程优先级：0 不提升（默认），1 高于正常，2 高。CPU 被其他程序抢占时可提升。",
+   "min": 0,
+   "max": 2,
+   "initial": 0,
+   "rule": true
+  },
+  "disable_power_throttling": {
+   "type": "bool",
+   "default": null,
+   "description": "关闭 Windows 的进程节能节流（EcoQoS），避免游戏被系统降频压速。",
+   "initial": false,
+   "rule": true
+  },
+  "shotgun_reaction_ms": {
+   "type": "int",
+   "default": null,
+   "description": "8 米内，手持霰弹枪的人机刚发现你时，至少等这段时间才开第一枪。0 恢复原版。",
+   "min": 0,
+   "max": 800,
+   "initial": 0,
+   "rule": true
+  },
+  "smoke_sight": {
+   "type": "bool",
+   "default": null,
+   "description": "v0.5 按烟雾弹起爆位置判断，视线穿过烟区时步兵人机暂停跟枪和开火。旧版按投掷记录估算。",
+   "initial": false,
+   "rule": true
+  },
+  "OpsCrowding": {
+   "type": "bool",
+   "default": null,
+   "description": "仅在行动模式增加拥挤部署点的扣分，保留小队选择、扇区和任务分配。",
+   "initial": false,
+   "rule": true
+  },
+  "aa_acquisition_m": {
+   "type": "int",
+   "default": null,
+   "description": "飞机机组优先考虑由敌方占用的防空炮。0 沿用 MSK，旧设置为 800 米。",
+   "min": 0,
+   "max": 1500,
+   "initial": 0,
+   "rule": true
+  },
+  "enable_bl9_howitzer": {
+   "type": "bool",
+   "default": null,
+   "description": "允许人机使用凡尔登可操作的特殊固定炮位。",
+   "initial": false,
+   "rule": true
+  },
+  "fixed_aa_pause_ticks": {
+   "type": "int",
+   "default": null,
+   "description": "定点防空炮对空射击时，每 32 个模拟 tick 里停火的 tick 数（各炮位按人机编号错开）。0 为原版节奏，数值越大防空炮越弱；24 相当于削减约 75% 的持续火力。",
+   "min": 0,
+   "max": 31,
+   "initial": 0,
+   "rule": true
+  },
+  "soldier_damage_percent": {
+   "type": "int",
+   "default": null,
+   "description": "玩家和 AI 士兵受到的正伤害，100% 为原版，200% 为双倍。原生防护和友伤规则继续生效。",
+   "min": 50,
+   "max": 200,
+   "initial": 100,
+   "rule": true
+  },
+  "player_damage_dealt_percent": {
+   "type": "int",
+   "default": null,
+   "description": "本地玩家对其他士兵造成的伤害。自伤只用玩家承伤倍率。",
+   "min": 25,
+   "max": 300,
+   "initial": 100,
+   "rule": true
+  },
+  "player_damage_taken_percent": {
+   "type": "int",
+   "default": null,
+   "description": "本地玩家承受的士兵伤害。50% 可承受约两倍伤害，不改最大生命值。",
+   "min": 25,
+   "max": 300,
+   "initial": 100,
+   "rule": true
+  },
+  "ai_damage_percent": {
+   "type": "int",
+   "default": null,
+   "description": "人机对人机的伤害，相对于全局倍率。",
+   "min": 25,
+   "max": 300,
+   "initial": 100,
+   "rule": true
+  },
+  "heavy_tank": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "重型坦克（A7V）",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "landship": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "陆行舰（Mark V）",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "light_tank": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "轻型坦克（FT-17）",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "assault_tank": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "突击坦克（圣沙蒙）",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "artillery_truck": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "火炮卡车",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "assault_truck": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "突击卡车",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "armored_car": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "装甲车",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "motorcycle": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "摩托车",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "ground_transport": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "其他地面运输载具",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "horse": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "战马",
+   "group": "地面载具与战马",
+   "initial": 100,
+   "rule": true
+  },
+  "fighter": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "战斗机",
+   "group": "飞机与飞艇",
+   "initial": 100,
+   "rule": true
+  },
+  "attack_plane": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "攻击机",
+   "group": "飞机与飞艇",
+   "initial": 100,
+   "rule": true
+  },
+  "bomber": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "轰炸机",
+   "group": "飞机与飞艇",
+   "initial": 100,
+   "rule": true
+  },
+  "heavy_bomber": {
+   "type": "int",
+   "default": null,
+   "description": "原版人机的常规部署不选择重型轰炸机。此比例只在已有驾驶请求经过本补丁时生效。",
+   "min": 0,
+   "max": 100,
+   "label": "重型轰炸机",
+   "group": "飞机与飞艇",
+   "initial": 100,
+   "rule": true
+  },
+  "coastal_airship": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "沿岸飞艇",
+   "group": "飞机与飞艇",
+   "initial": 100,
+   "rule": true
+  },
+  "torpedo_boat": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "鱼雷艇",
+   "group": "舰艇与战争巨兽",
+   "initial": 100,
+   "rule": true
+  },
+  "landing_craft": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "登陆艇",
+   "group": "舰艇与战争巨兽",
+   "initial": 100,
+   "rule": true
+  },
+  "destroyer": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "驱逐舰",
+   "group": "舰艇与战争巨兽",
+   "initial": 100,
+   "rule": true
+  },
+  "behemoth": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "战争巨兽",
+   "group": "舰艇与战争巨兽",
+   "initial": 100,
+   "rule": true
+  },
+  "stationary_mg": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "固定机枪",
+   "group": "固定武器",
+   "initial": 100,
+   "rule": true
+  },
+  "stationary_aa": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "固定防空炮",
+   "group": "固定武器",
+   "initial": 100,
+   "rule": true
+  },
+  "stationary_gun": {
+   "type": "int",
+   "default": null,
+   "description": "",
+   "min": 0,
+   "max": 100,
+   "label": "野战炮与攻城炮",
+   "group": "固定武器",
+   "initial": 100,
+   "rule": true
+  },
+  "aim_accuracy_pct": {
+   "type": "int",
+   "default": null,
+   "description": "100 保留 MSK 落点选择，调低后增加随机偏移。",
+   "min": 0,
+   "max": 100,
+   "initial": 100,
+   "rule": true
+  },
+  "use_frequency_pct": {
+   "type": "int",
+   "default": null,
+   "description": "0 禁用固定设施，100 保留原频率，超过 100 提高使用倾向。",
+   "min": 0,
+   "max": 200,
+   "initial": 100,
+   "rule": true
+  },
+  "GlobalDriver": {
+   "type": "bool",
+   "default": null,
+   "description": "空驾驶位可由同车地面载具乘客接管。",
+   "initial": false,
+   "rule": true
+  },
+  "FixedYield": {
+   "type": "bool",
+   "default": null,
+   "description": "步行贴近同队固定设施。单人按住 E，独立服从控制台请求让位。",
+   "initial": false,
+   "rule": true
+  },
+  "SampleMovement": {
+   "type": "bool",
+   "default": null,
+   "description": "每 5 秒记录人数、移动、乘车和角色出现与离开。",
+   "initial": false,
+   "rule": true
+  },
+  "bot_extra_seconds": {
+   "type": "int",
+   "default": null,
+   "description": "仅人机。角色消失后首次获准再次部署时开始等待。首次部署、原地复活不延迟。",
+   "min": 0,
+   "max": 86400,
+   "label": "仅人机额外等待（秒）",
+   "initial": 0,
+   "rule": true
+  },
+  "vehicle_spawn_grace_ms": {
+   "type": "int",
+   "default": null,
+   "description": "同队人机首次选中空闲部署点后留给你的时间，1000 毫秒为 1 秒，0 关闭。",
+   "min": 0,
+   "max": 30000,
+   "initial": 0,
+   "rule": true
+  },
+  "observe_combat": {
+   "type": "bool",
+   "default": null,
+   "description": "每 5 秒统计各类士兵受击事件，含游戏随后可能减免的伤害。",
+   "initial": false,
+   "rule": true
+  },
+  "RespawnEnabled": {
+   "type": "bool",
+   "default": null,
+   "description": "使用游戏启动参数，同步影响玩家和人机。",
+   "initial": false,
+   "rule": true
+  },
+  "RespawnSeconds": {
+   "type": "float",
+   "default": null,
+   "description": "按 15 秒基础时间换算，可填小数。模式自身的基础时间会影响实际等待，选点和部署也需要时间。",
+   "min": 0,
+   "max": 86400,
+   "label": "重生等待（秒，按 15 秒基准）",
+   "initial": 15,
+   "step": 0.1,
+   "rule": true
+  },
+  "UseDedicatedServer": {
+   "type": "bool",
+   "default": null,
+   "description": "使用独立服务器进入对局。单人优化需要本机模拟，自动关闭此项。",
+   "initial": true
+  },
+  "match_mode": {
+   "type": "string",
+   "default": null,
+   "choices": [
+    "Conquest0",
+    "Breakthrough0",
+    "Rush0",
+    "Domination0",
+    "TeamDeathMatch0",
+    "Frontlines0",
+    "AirAssault0"
+   ],
+   "description": "仅写入 config.txt 的 [Match] Mode，null 保留原值。"
+  },
+  "bots": {
+   "type": "int",
+   "default": null,
+   "description": "写入 [Bots] Count 的初始人机数量。null 保留文件现有值。",
+   "min": 0,
+   "max": 255
+  },
+  "bots_switches": {
+   "Combat": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Grenades": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Mortars": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "BayonetCharge": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Support": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "ArmorResponse": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "DefenderCounterattack": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Vehicles": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "VehicleDeploy": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "VehicleDrive": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Aircraft": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "AircraftCombat": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Cavalry": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Behemoths": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "WaterTransport": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "AutoBoard": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Navigate": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "Traverse": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "SwimAssault": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   },
+   "MajorRoutes": {
+    "type": "bool",
+    "default": null,
+    "description": "null 保留文件现有值。"
+   }
+  }
+ },
+ "map_list": {
+  "mode": {
+   "type": "string",
+   "default": null,
+   "choices": [
+    "Conquest0",
+    "Breakthrough0",
+    "Rush0",
+    "Domination0",
+    "TeamDeathMatch0",
+    "Frontlines0",
+    "AirAssault0"
+   ],
+   "description": "写入游戏目录 MapList.txt 的模式字段。null 表示不改动。"
+  }
+ },
+ "weapon_extensions": [
+  {
+   "id": "primary_weapon_rules",
+   "title": "主武器扩展包",
+   "status": "reserved",
+   "description": "可安装额外的主武器规则包。"
+  },
+  {
+   "id": "secondary_weapon_rules",
+   "title": "副武器扩展包",
+   "status": "reserved",
+   "description": "可安装额外的副武器规则包。"
+  },
+  {
+   "id": "special_throwable_rules",
+   "title": "特殊投掷物细化规则",
+   "status": "reserved",
+   "description": "需要对闭源模组的投掷物分类及各分支进行逆向验证。"
+  },
+  {
+   "id": "corridor_roof_guard",
+   "title": "走廊目标·屋顶不可达修正",
+   "description": "走廊系统把路径点选在上层表面（如碉堡屋顶、楼顶）时，人机会卡在下方反复翻越而不再推进。本规则分两处修正：①「目标点与人机高度差 > 3 米」时返回“无目标”而不是当前不可达点（原逻辑只冻结路径进度）；② 走廊向前推进得到的远端点若比人机高 3 米以上，同样判为不可用并交回原生导航。适用：凡尔登等存在多层建筑、屋顶被导航网格判为可走的地图。",
+   "default": true,
+   "status": "available",
+   "requires_modules": [],
+   "requires_rows": [],
+   "patch_count": 3
+  },
+  {
+   "id": "vehicle_goal_hysteresis",
+   "title": "载具目标·防抖（固定当前据点）",
+   "description": "载具的目标据点由模组按「距离×1.35 − 步兵数×权重 + 已分配车辆×52」打分选出，对\"当前目标\"只有 65/95 分的迟滞奖励，而距离项在据点相距两三百米时能拉开 300+ 分，于是载具会在两个据点之间反复翻转目标、不断重算路线并掉头，表现为原地蠕动不推进，最终目标变成 -2（无目标）停车，乘员下车留下满血空坦克。本规则把迟滞奖励提高到 350/380（自有常量，不改动共享浮点池），让载具锁定当前据点，直到该据点从候选列表消失（被占领）才重新选择。适用：行动模式中多据点并行的地图（如苏瓦松）。",
+   "default": false,
+   "status": "available",
+   "requires_modules": [],
+   "requires_rows": [],
+   "patch_count": 3
+  }
+ ],
+ "default_config": {
+  "modules": {
+   "dense_contact": {
+    "enabled": true
+   },
+   "driver_retry": {
+    "enabled": true
+   },
+   "grenades": {
+    "enabled": true,
+    "ai_targets": true,
+    "tactical_smoke": true,
+    "max_distance_m": 40,
+    "contact_mode": "fast",
+    "min_targets": 1,
+    "cooldown_ticks": 20
+   },
+   "support": {
+    "enabled": true,
+    "repair_bots_per_team": 2,
+    "heal_health_threshold": 95.0,
+    "search_radius_m": 15.0,
+    "max_vertical_diff_m": 4.0,
+    "ammo_reserve_threshold": 40,
+    "cooldown_ticks": 360,
+    "remove_heal_score_bias": true
+   },
+   "vehicle_crew": {
+    "enabled": true,
+    "max_seat_limit": 8
+   },
+   "autoboard": {
+    "enabled": true,
+    "max_horizontal_m": 5.0,
+    "max_altitude_m": 3.0,
+    "team_vehicle_cap": 14
+   },
+   "mortar_nerf": {
+    "enabled": true,
+    "team_limit": 1,
+    "aim_accuracy_pct": 65,
+    "disable_auto_refill": true,
+    "dismount_cooldown_ticks": 1350,
+    "failed_deploy_cooldown_ticks": 1350,
+    "poll_interval_ticks": 90,
+    "post_shot_ticks": 120,
+    "no_discharge_retry_ticks": 120
+   },
+   "aircraft_anti_aa": {
+    "enabled": true,
+    "aa_acquisition_range_m": 1250.0,
+    "aa_priority_bonus": 500.0
+   },
+   "dynamic_deploy": {
+    "enabled": true,
+    "near_best_ratio": 0.75,
+    "crowding_weight": 2.0,
+    "crowding_cap": 40.0
+   },
+   "fixed_weapons": {
+    "enabled": true,
+    "allow_heavy_mg": true,
+    "use_frequency_pct": 150,
+    "no_target_approach_m": 15.0,
+    "standby_hold_m": 18.0,
+    "max_height_diff_m": 6.0
+   },
+   "frontline_fix": {
+    "enabled": true
+   },
+   "stuck_recovery": {
+    "enabled": true,
+    "sample_seconds": 0.65,
+    "min_progress_m": 0.25,
+    "total_stall_seconds": 1.8,
+    "obstruction_retry_ticks": 8,
+    "vault_fail_repath_ticks": 12,
+    "prefer_lateral_detour": true
+   },
+   "vault_optimization": {
+    "enabled": true,
+    "low_motion_trigger_seconds": 0.33,
+    "low_probe_height_m": 0.42,
+    "low_motion_step_m": 0.02,
+    "candidate_min_height_m": 0.28,
+    "candidate_max_height_m": 2.85,
+    "success_cooldown_ticks": 39,
+    "probe_retry_ticks": 8
+   }
+  },
+  "spot": {
+   "enable_auto_spot": true,
+   "spot_infantry_range_m": 175,
+   "spot_vehicle_range_m": 425,
+   "spot_aa_range_m": 500,
+   "spot_bot_cooldown_ms": 6000,
+   "spot_target_cooldown_ms": 7500,
+   "spot_max_per_sec": 6,
+   "spot_min_interval_ms": 150,
+   "spot_fail_cooldown_ms": 2500,
+   "spot_mounted_interval_ms": 250
+  },
+  "rules": {
+   "upstream_only": false,
+   "faction_weapons": "off",
+   "team1_faction": "entente",
+   "class_weight_assault": 25,
+   "class_weight_medic": 25,
+   "class_weight_support": 25,
+   "class_weight_scout": 25,
+   "prefer_antitank_gadgets": false,
+   "prefer_smoke_grenade": 0,
+   "player_damage_dealt_percent": 100,
+   "player_damage_taken_percent": 100,
+   "ai_damage_percent": 100,
+   "shotgun_reaction_ms": 0,
+   "smoke_sight": false,
+   "prefer_ammo_crate": false,
+   "random_bot_names": false,
+   "ban_assault": false,
+   "ban_medic": false,
+   "ban_support": false,
+   "ban_scout": false,
+   "banned_weapons": "",
+   "banned_gadgets": "",
+   "soldier_damage_percent": 100
+  },
+  "elite_kits": {
+   "enabled": false,
+   "player_enabled": false,
+   "max_per_team": 1,
+   "respawn_cooldown_s": 120,
+   "classes": "Sentry,Flamethrower"
+  },
+  "tweak_operations": {
+   "defender_reinforcements": true
+  },
+  "conquest": {
+   "target_score": 0
+  },
+  "performance": {
+   "prefer_vcache_or_pcores": "auto",
+   "high_precision_timer": true,
+   "spread_infantry_path_work": true,
+   "boost_priority": 0,
+   "disable_power_throttling": true
+  },
+  "aircraft": {
+   "fixed_aa_pause_ticks": 24
+  },
+  "respawn": {
+   "enabled": false,
+   "seconds": 15,
+   "apply_to_bots": true,
+   "bot_extra_seconds": 0
+  },
+  "diagnostics": {
+   "observe_combat": false
+  },
+  "vehicle_claims": {
+   "heavy_tank": 50,
+   "landship": 50,
+   "light_tank": 50,
+   "assault_tank": 50,
+   "artillery_truck": 100,
+   "assault_truck": 100,
+   "armored_car": 100,
+   "motorcycle": 100,
+   "ground_transport": 100,
+   "horse": 100,
+   "fighter": 100,
+   "attack_plane": 100,
+   "bomber": 100,
+   "heavy_bomber": 100,
+   "coastal_airship": 100,
+   "torpedo_boat": 100,
+   "landing_craft": 100,
+   "destroyer": 100,
+   "behemoth": 100,
+   "stationary_mg": 100,
+   "stationary_aa": 100,
+   "stationary_gun": 100
+  },
+  "bot_names": null,
+  "mod_config": {
+   "bots": null,
+   "match_mode": null,
+   "bots_switches": {
+    "Combat": null,
+    "Grenades": null,
+    "Mortars": null,
+    "BayonetCharge": null,
+    "Support": null,
+    "ArmorResponse": null,
+    "DefenderCounterattack": null,
+    "Vehicles": null,
+    "VehicleDeploy": null,
+    "VehicleDrive": null,
+    "Aircraft": null,
+    "AircraftCombat": null,
+    "Cavalry": null,
+    "Behemoths": null,
+    "WaterTransport": null,
+    "AutoBoard": null,
+    "Navigate": null,
+    "Traverse": null,
+    "SwimAssault": null,
+    "MajorRoutes": null
+   },
+   "Squad": null,
+   "AimErrorPercent": null,
+   "MaxVehicleCrewPerTeam": null,
+   "UnlockAll": null,
+   "Enable60Hz": null,
+   "GrenadeTiming": null,
+   "TeamSupport": null,
+   "MortarLimits": null,
+   "FixedMG": null,
+   "VaultTiming": null,
+   "ExitEmpty": null,
+   "ThrowRange": null,
+   "ThrowTargets": null,
+   "ThrowSingle": null,
+   "ThrowDense": null,
+   "ThrowPrepare": null,
+   "ThrowRecovery": null,
+   "HealBelow": null,
+   "SupportRadius": null,
+   "AmmoBelow": null,
+   "SupportCooldown": null,
+   "SupportHeight": null,
+   "MortarCap": null,
+   "MortarDismount": null,
+   "MortarFail": null,
+   "MortarPoll": null,
+   "MortarPost": null,
+   "MortarRetry": null,
+   "VaultMin": null,
+   "VaultMax": null,
+   "VaultSuccess": null,
+   "VaultFail": null,
+   "VaultProbe": null,
+   "VaultStep": null,
+   "ElitePlayers": null,
+   "EliteBots": null,
+   "ElitePerTeam": null,
+   "EliteCooldown": null,
+   "EliteMask": null,
+   "banned_weapons": null,
+   "banned_gadgets": null,
+   "CavalryFocusLimit": null,
+   "HorseAimPercent": null,
+   "CavalryLagMs": null,
+   "AimErrorBoost": null,
+   "SimulationCores": null,
+   "EngineProcessors": null,
+   "PreferFastCores": null,
+   "DriverDelay": null,
+   "TeamPriority": null,
+   "SeatPriority": null,
+   "RandomBotNames": null,
+   "class_weight_assault": null,
+   "class_weight_medic": null,
+   "class_weight_support": null,
+   "class_weight_scout": null,
+   "faction_weapons": null,
+   "team1_faction": null,
+   "prefer_antitank_gadgets": null,
+   "prefer_smoke_grenade": null,
+   "prefer_ammo_crate": null,
+   "high_precision_timer": null,
+   "boost_priority": null,
+   "disable_power_throttling": null,
+   "shotgun_reaction_ms": null,
+   "smoke_sight": null,
+   "OpsCrowding": null,
+   "aa_acquisition_m": null,
+   "enable_bl9_howitzer": null,
+   "fixed_aa_pause_ticks": null,
+   "soldier_damage_percent": null,
+   "player_damage_dealt_percent": null,
+   "player_damage_taken_percent": null,
+   "ai_damage_percent": null,
+   "heavy_tank": null,
+   "landship": null,
+   "light_tank": null,
+   "assault_tank": null,
+   "artillery_truck": null,
+   "assault_truck": null,
+   "armored_car": null,
+   "motorcycle": null,
+   "ground_transport": null,
+   "horse": null,
+   "fighter": null,
+   "attack_plane": null,
+   "bomber": null,
+   "heavy_bomber": null,
+   "coastal_airship": null,
+   "torpedo_boat": null,
+   "landing_craft": null,
+   "destroyer": null,
+   "behemoth": null,
+   "stationary_mg": null,
+   "stationary_aa": null,
+   "stationary_gun": null,
+   "aim_accuracy_pct": null,
+   "use_frequency_pct": null,
+   "GlobalDriver": null,
+   "FixedYield": null,
+   "SampleMovement": null,
+   "bot_extra_seconds": null,
+   "vehicle_spawn_grace_ms": null,
+   "observe_combat": null,
+   "RespawnEnabled": null,
+   "RespawnSeconds": null,
+   "UseDedicatedServer": null
+  },
+  "map_list": {
+   "mode": null
+  },
+  "operations": {
+   "InitialTickets": -1,
+   "Battalion2Tickets": -1,
+   "Battalion3Tickets": -1,
+   "Battalion4Tickets": -1,
+   "SectorMinimumTickets": -1,
+   "RetreatKillTickets": -1
+  },
+  "weapon_extensions": {
+   "corridor_roof_guard": true
+  },
+  "mortar_enabled": true
+ }
+}

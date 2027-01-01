@@ -1,17 +1,16 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using BFL.Models;
 using BFL.Services;
 
 namespace BFL.Views;
 
-/// <summary>按游戏系列展示本体目录、离线底座、寒霜管理器与就绪摘要，并提供检测与本地导入交互。</summary>
+/// <summary>版本选择：按游戏系列展示本体目录、离线底座与（仅 BF5）Mod 管理器，紧凑行内完成检测与导入。</summary>
 public partial class GameDetailPage : UserControl
 {
-    private static readonly SolidColorBrush MutedDot = ThemeService.BrushFor("#9AA4B5");
-
     private readonly GameFamily _family;
     private readonly GameProfile _profile;
     private readonly Action<GameProfile> _onProfileChanged;
@@ -35,42 +34,65 @@ public partial class GameDetailPage : UserControl
         _baseCard = null;
         _frostyCard = null;
 
-        if (_family == GameFamily.BF4)
+        string familyName = _family switch
         {
-            AddPlaceholderCard();
+            GameFamily.BF1 => "战地 1",
+            GameFamily.BF5 => "战地 5",
+            _ => "战地 2042",
+        };
+        var header = new TextBlock { Text = $"版本选择 · {familyName}", Style = (Style)FindResource("PageTitle"), Margin = new Thickness(0, 0, 0, 14) };
+        Cards.Children.Add(header);
+
+        if (_family == GameFamily.BF2042)
+        {
+            Cards.Children.Add(new Bf2042PatchView(_profile, _onProfileChanged));
             return;
         }
 
         var report = VersionScanner.Detect(_profile);
-        _gameCard = AddStatusCard(
-            "游戏本体安装目录",
-            report.Game,
-            _profile.GamePathManual ? "手动指定" : "自动检测",
-            ["自动查找", "浏览…"]);
+        if (report.Game.State != CheckState.Ready || report.Base.State != CheckState.Ready)
+        {
+            var warn = new TextBlock
+            {
+                Text = SummaryMessage(report),
+                FontSize = 12.5,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12),
+            };
+            warn.SetResourceReference(ForegroundProperty, "Warn");
+            Cards.Children.Add(warn);
+        }
+
+        var card = new Border { Style = (Style)FindResource("Card"), Padding = new Thickness(18, 6, 18, 6) };
+        var list = new StackPanel();
+        card.Child = list;
+        Cards.Children.Add(card);
+
+        _gameCard = AddStatusRow(list, "游戏本体", report.Game,
+            _profile.GamePathManual ? "手动指定" : "自动检测", ["自动查找", "浏览…"],
+            BrowseGame_Click, isFirst: true);
         Wire(_gameCard, "自动查找", AutoFindGame_Click);
         Wire(_gameCard, "浏览…", BrowseGame_Click);
 
-        _baseCard = AddStatusCard(
-            "离线底座",
-            report.Base,
+        _baseCard = AddStatusRow(list, "离线底座", report.Base,
             _profile.BasePathManual ? "手动导入" : "自动检测",
-            report.Base.State == CheckState.Missing ? ["导入本地底座", "下载"] : ["重新检测", "更改目录"],
-            downloadDisabled: true);
+            report.Base.State == CheckState.Missing ? ["导入本地底座"] : ["重新检测", "更改目录"],
+            ImportBase_Click, isFirst: false);
         Wire(_baseCard, "导入本地底座", ImportBase_Click);
         Wire(_baseCard, "重新检测", RescanBase_Click);
         Wire(_baseCard, "更改目录", ImportBase_Click);
 
-        _frostyCard = AddStatusCard(
-            "寒霜 Mod 管理器",
-            report.Frosty,
-            _profile.FrostyPathManual ? "手动指定" : "自动检测",
-            report.Frosty.State == CheckState.Missing ? ["导入本地程序", "下载"] : ["重新检测", "更改路径"],
-            downloadDisabled: true);
-        Wire(_frostyCard, "导入本地程序", ImportFrosty_Click);
-        Wire(_frostyCard, "重新检测", RescanFrosty_Click);
-        Wire(_frostyCard, "更改路径", ImportFrosty_Click);
-
-        AddSummaryCard(report);
+        // BF1 自有模组由 BFL 内嵌构建器构建，不依赖 Frosty；只在 BF5 显示寒霜管理器
+        if (_family != GameFamily.BF1)
+        {
+            _frostyCard = AddStatusRow(list, "Mod 管理器（Frosty）", report.Frosty,
+                _profile.FrostyPathManual ? "手动指定" : "自动检测",
+                report.Frosty.State == CheckState.Missing ? ["导入本地程序"] : ["重新检测", "更改路径"],
+                ImportFrosty_Click, isFirst: false);
+            Wire(_frostyCard, "导入本地程序", ImportFrosty_Click);
+            Wire(_frostyCard, "重新检测", RescanFrosty_Click);
+            Wire(_frostyCard, "更改路径", ImportFrosty_Click);
+        }
     }
 
     private void Commit()
@@ -96,7 +118,7 @@ public partial class GameDetailPage : UserControl
         Commit();
         ShowNotice(_gameCard, candidates.Count == 1
             ? "已自动选中游戏目录。"
-            : $"自动找到 {candidates.Count} 个候选，当前选第一项；可点下方切换：");
+            : $"自动找到 {candidates.Count} 个候选，当前选第一项；可切换：");
         if (candidates.Count > 1)
         {
             ShowCandidates(_gameCard!, candidates, path =>
@@ -176,7 +198,7 @@ public partial class GameDetailPage : UserControl
             Path.GetDirectoryName(_profile.GameExecutable));
         if (candidates.Count > 1)
         {
-            ShowNotice(_baseCard, $"自动找到 {candidates.Count} 个底座候选，可点下方切换：");
+            ShowNotice(_baseCard, $"自动找到 {candidates.Count} 个底座候选，可切换：");
             ShowCandidates(_baseCard, candidates, path =>
             {
                 _profile.BaseDirectory = path;
@@ -186,7 +208,7 @@ public partial class GameDetailPage : UserControl
         }
         else
         {
-            ShowNotice(_baseCard, "已重新检测离线底座；若仍未找到，可导入本地底座或等待下载模块开放。");
+            ShowNotice(_baseCard, "已重新检测离线底座；若仍未找到，可导入本地底座。");
         }
     }
 
@@ -229,7 +251,7 @@ public partial class GameDetailPage : UserControl
             Path.GetDirectoryName(_profile.GameExecutable));
         if (candidates.Count > 1)
         {
-            ShowNotice(_frostyCard, $"自动找到 {candidates.Count} 个寒霜管理器候选，可点下方切换：");
+            ShowNotice(_frostyCard, $"自动找到 {candidates.Count} 个寒霜管理器候选，可切换：");
             ShowCandidates(_frostyCard, candidates, path =>
             {
                 _profile.FrostyPath = path;
@@ -239,64 +261,8 @@ public partial class GameDetailPage : UserControl
         }
         else
         {
-            ShowNotice(_frostyCard, "已重新检测寒霜 Mod 管理器。");
+            ShowNotice(_frostyCard, "已重新检测 Mod 管理器。");
         }
-    }
-
-    private void AddPlaceholderCard()
-    {
-        AddCard("战地 4 · 展示占位", null, null, null, []);
-        var tip = new TextBlock
-        {
-            Text = "该游戏目前仅作展示占位，暂不执行目录扫描与配置。",
-            FontSize = 12.5,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 10, 0, 0),
-        };
-        tip.SetResourceReference(ForegroundProperty, "TextSecondary");
-        ((StackPanel)((Border)Cards.Children[^1]).Child).Children.Add(tip);
-    }
-
-    private CardView AddStatusCard(string title, CheckResult result, string source, string[] actions,
-        bool downloadDisabled = false)
-    {
-        var (stack, buttons, notice, candidates) = AddCard(title, result.State, result.Message, result.Path,
-            actions, downloadDisabled);
-        var sourceText = new TextBlock
-        {
-            Text = $"来源：{source}",
-            FontSize = 11.5,
-            Margin = new Thickness(0, 8, 0, 0),
-        };
-        sourceText.SetResourceReference(ForegroundProperty, "TextSecondary");
-        stack.Children.Insert(stack.Children.Count - 3, sourceText);
-        return new CardView(stack, buttons, notice, candidates);
-    }
-
-    private void AddSummaryCard(GameCheckReport report)
-    {
-        var (stack, _, _, _) = AddCard("就绪摘要与启动配置", null, SummaryMessage(report), null, []);
-        var saveLine = new TextBlock
-        {
-            Text = report.SaveData.State == CheckState.Ready
-                ? $"存档位置：{report.SaveData.Path}"
-                : "存档位置：未检测到",
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 10, 0, 0),
-        };
-        saveLine.SetResourceReference(ForegroundProperty, "TextSecondary");
-        stack.Children.Add(saveLine);
-
-        var argsLine = new TextBlock
-        {
-            Text = $"启动参数：{(string.IsNullOrWhiteSpace(_profile.LaunchArguments) ? "（默认）" : _profile.LaunchArguments)}",
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 5, 0, 0),
-        };
-        argsLine.SetResourceReference(ForegroundProperty, "TextSecondary");
-        stack.Children.Add(argsLine);
     }
 
     private static string SummaryMessage(GameCheckReport report)
@@ -307,13 +273,13 @@ public partial class GameDetailPage : UserControl
         }
         if (report.Base.State == CheckState.Missing)
         {
-            return "游戏本体已就绪，缺少离线底座：可导入本地已安装的底座，或等待下载模块开放。";
+            return "缺少离线底座：可导入本地已安装的底座目录。";
         }
         if (report.Base.State == CheckState.Unrecognized)
         {
             return "底座目录未识别：请确认所选目录是否为对应游戏的离线底座。";
         }
-        return "核心组件已就绪，可继续配置启动参数。";
+        return "";
     }
 
     private static void Wire(CardView card, string label, RoutedEventHandler handler)
@@ -334,7 +300,7 @@ public partial class GameDetailPage : UserControl
         card.Notice.Visibility = Visibility.Visible;
     }
 
-    private static void ShowCandidates(CardView card, IReadOnlyList<string> paths, Action<string> onPicked)
+    private void ShowCandidates(CardView card, IReadOnlyList<string> paths, Action<string> onPicked)
     {
         card.Candidates.Children.Clear();
         foreach (var path in paths.Take(6))
@@ -347,7 +313,7 @@ public partial class GameDetailPage : UserControl
                     MaxWidth = 460,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 },
-                Style = (Style)card.Candidates.FindResource("SubtleButton"),
+                Style = (Style)FindResource("SubtleButton"),
                 Margin = new Thickness(0, 0, 8, 6),
                 ToolTip = path,
             };
@@ -358,67 +324,105 @@ public partial class GameDetailPage : UserControl
         card.Candidates.Visibility = Visibility.Visible;
     }
 
-    private (StackPanel Stack, WrapPanel Buttons, TextBlock Notice, WrapPanel Candidates) AddCard(
-        string title, CheckState? state, string? status, string? path,
-        string[] actions, bool downloadDisabled = false)
+    private static bool IsInsideButton(DependencyObject? source)
     {
-        var card = new Border { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 0, 0, 14) };
-        var stack = new StackPanel();
-        var titleText = new TextBlock
+        while (source is not null)
+        {
+            if (source is Button) return true;
+            source = VisualTreeHelper.GetParent(source);
+        }
+        return false;
+    }
+
+    private CardView AddStatusRow(Panel parent, string title, CheckResult result, string source,
+        string[] actions, RoutedEventHandler rowBrowseAction, bool isFirst)
+    {
+        var wrapper = new Border
+        {
+            BorderBrush = (Brush)FindResource("CardBorder"),
+            BorderThickness = isFirst ? new Thickness(0) : new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(0, 14, 0, 14),
+            Background = Brushes.Transparent,
+            Cursor = Cursors.Hand,
+            ToolTip = "点击空白处可直接选择路径",
+        };
+
+        var outer = new StackPanel();
+        wrapper.Child = outer;
+        wrapper.MouseLeftButtonUp += (_, e) =>
+        {
+            if (IsInsideButton(e.OriginalSource as DependencyObject)) return;
+            rowBrowseAction(wrapper, new RoutedEventArgs());
+        };
+
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        outer.Children.Add(row);
+
+        var info = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
+        row.Children.Add(info);
+
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
+        titleRow.Children.Add(new TextBlock
         {
             Text = title,
-            FontSize = 14,
+            FontSize = 13.5,
             FontWeight = FontWeights.SemiBold,
-        };
-        titleText.SetResourceReference(ForegroundProperty, "TextPrimary");
-        stack.Children.Add(titleText);
-
-        if (state is not null)
+            Foreground = (Brush)FindResource("TextPrimary"),
+        });
+        titleRow.Children.Add(new TextBlock
         {
-            var statusRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-            var dot = new System.Windows.Shapes.Ellipse
-            {
-                Width = 8,
-                Height = 8,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            if (state == CheckState.Ready)
-            {
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Success");
-            }
-            else if (state == CheckState.Unrecognized)
-            {
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Warn");
-            }
-            else
-            {
-                dot.Fill = MutedDot;
-            }
-            statusRow.Children.Add(dot);
-            var statusText = new TextBlock
-            {
-                Text = status ?? string.Empty,
-                FontSize = 12.5,
-                Margin = new Thickness(8, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            statusText.SetResourceReference(ForegroundProperty, "TextPrimary");
-            statusRow.Children.Add(statusText);
-            stack.Children.Add(statusRow);
-        }
+            Text = source,
+            FontSize = 11.5,
+            Margin = new Thickness(10, 1, 0, 0),
+            Foreground = (Brush)FindResource("TextSecondary"),
+        });
+        info.Children.Add(titleRow);
 
-        if (!string.IsNullOrWhiteSpace(path))
+        // 状态只留异常用醒目色，正常状态用简短灰字「已就绪 / 已识别」，不每行贴绿点绿标
+        var stateLine = new TextBlock
+        {
+            Text = result.State == CheckState.Ready ? "已就绪" : result.Message,
+            FontSize = 12,
+            Margin = new Thickness(0, 5, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        stateLine.SetResourceReference(ForegroundProperty, result.State == CheckState.Ready ? "TextSecondary" : "Warn");
+        info.Children.Add(stateLine);
+
+        if (!string.IsNullOrWhiteSpace(result.Path))
         {
             var pathText = new TextBlock
             {
-                Text = path,
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 8, 0, 0),
+                Text = result.Path,
+                FontSize = 11.5,
+                Margin = new Thickness(0, 3, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis,
             };
             pathText.SetResourceReference(ForegroundProperty, "TextSecondary");
-            stack.Children.Add(pathText);
+            pathText.ToolTip = result.Path;
+            info.Children.Add(pathText);
         }
+
+        var buttons = new WrapPanel
+        {
+            Margin = new Thickness(0, 6, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        foreach (var action in actions)
+        {
+            buttons.Children.Add(new Button
+            {
+                Content = action,
+                Style = (Style)FindResource("SubtleButton"),
+                Padding = new Thickness(10, 5, 10, 5),
+                FontSize = 12,
+                Margin = new Thickness(8, 0, 0, 0),
+            });
+        }
+        Grid.SetColumn(buttons, 1);
+        row.Children.Add(buttons);
 
         var notice = new TextBlock
         {
@@ -428,39 +432,20 @@ public partial class GameDetailPage : UserControl
             Visibility = Visibility.Collapsed,
         };
         notice.SetResourceReference(ForegroundProperty, "TextSecondary");
-        stack.Children.Add(notice);
+        outer.Children.Add(notice);
 
-        var buttons = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-        foreach (var action in actions)
-        {
-            var isDownload = action == "下载";
-            var button = new Button
-            {
-                Content = action,
-                Style = (Style)FindResource("SubtleButton"),
-                Margin = new Thickness(0, 0, 8, 6),
-                IsEnabled = !isDownload || !downloadDisabled,
-                ToolTip = isDownload && downloadDisabled ? "下载模块暂未开放，请先使用导入" : null,
-            };
-            buttons.Children.Add(button);
-        }
-        if (buttons.Children.Count > 0)
-        {
-            stack.Children.Add(buttons);
-        }
+        var candidates = new WrapPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+        outer.Children.Add(candidates);
 
-        var candidates = new WrapPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 2, 0, 0) };
-        stack.Children.Add(candidates);
-
-        card.Child = stack;
-        Cards.Children.Add(card);
-        return (stack, buttons, notice, candidates);
+        parent.Children.Add(wrapper);
+        return new CardView(outer, buttons, notice, candidates);
     }
 
     private static string GameExeName(GameFamily family) => family switch
     {
         GameFamily.BF1 => "bf1.exe",
         GameFamily.BF5 => "bfv.exe",
+        GameFamily.BF2042 => "bf2042.exe",
         _ => "*.exe",
     };
 

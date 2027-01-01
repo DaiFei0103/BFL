@@ -83,7 +83,13 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="编辑方案" FontSize="13" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                               Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"  ToolTipService.InitialShowDelay="1000" ToolTipService.ShowDuration="30000">
+                    <TextBlock.ToolTip>
+                        <ToolTip MaxWidth="460">
+                            <TextBlock Text="独立模组库 · 勾选后点「一键部署」。" TextWrapping="Wrap" />
+                        </ToolTip>
+                    </TextBlock.ToolTip>
+                </TextBlock>
                     <ComboBox x:Name="PlanBox" Width="156" Height="30" Margin="10,0,0,0"
                               SelectionChanged="PlanBox_SelectionChanged"
                               Background="{DynamicResource CardBg}"
@@ -92,10 +98,10 @@
                               VerticalContentAlignment="Center" />
                     <Button Content="另存为..." Style="{StaticResource SubtleButton}"
                             Padding="11,5" FontSize="12" Margin="8,0,0,0" Click="SaveAsPlan_Click" />
-                    <Border x:Name="DeployedBadge" CornerRadius="4" Padding="7,3" Margin="10,0,0,0"
-                            Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
-                        <TextBlock x:Name="DeployedBadgeText" Text="未部署" FontSize="11"
-                                   Foreground="{DynamicResource Accent}" />
+                    <Border x:Name="DeployedBadge" Padding="4,2" Margin="8,0,0,0" Background="Transparent"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="DeployedBadgeText" Text="未部署" FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondary}" />
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -192,16 +198,20 @@
                     <StackPanel>
                         <Grid>
                             <TextBlock Text="方案检查" FontSize="13.5" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"  ToolTipService.InitialShowDelay="1000" ToolTipService.ShowDuration="30000">
+                        <TextBlock.ToolTip>
+                            <ToolTip MaxWidth="460">
+                                <TextBlock Text="仅检查同名文件的路径重叠与内容差异，未验证游戏内效果。" TextWrapping="Wrap" />
+                            </ToolTip>
+                        </TextBlock.ToolTip>
+                    </TextBlock>
                             <Button Content="导出报告" HorizontalAlignment="Right" Style="{StaticResource SubtleButton}"
                                     Padding="9,4" FontSize="11.5" Click="ExportReport_Click" />
                         </Grid>
                         <TextBlock x:Name="CheckSummaryText" Text="未发现资源冲突 · 0 个启用包"
                                    FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextPrimary}" />
-                        <TextBlock Text="仅检查同名文件的路径重叠与内容差异，未验证游戏内效果。"
-                                   FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextSecondary}" />
+                        
                     </StackPanel>
                 </Border>
 
@@ -283,9 +293,7 @@
                             </StackPanel>
                         </Border>
                     </Popup>
-                    <TextBlock Text="独立模组库 · 勾选后点「一键部署」。"
-                               Margin="12,0,0,0" FontSize="11.5" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondary}" />
+                    
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="撤销更改" Style="{StaticResource SubtleButton}" Padding="12,6" FontSize="12"

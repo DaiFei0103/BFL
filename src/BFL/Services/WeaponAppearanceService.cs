@@ -22,7 +22,7 @@ public sealed class WeaponAppearanceEntry
 
 /// <summary>
 /// BFL 本地“枪械通用外观表”：以武器资产路径为唯一键，跨国家、跨兵种共享整枪皮肤、分部位涂装与瞄具。
-/// 只存在 BFL 自身目录（%LOCALAPPDATA%\BFL\weapon_appearance.json），不写游戏文件、不依赖插件格式。
+/// 只存在 BFL 自身目录（&lt;BFL根&gt;\BF5\Loadout\weapon_appearance.json），不写游戏文件、不依赖插件格式。
 /// 规则：玩家在某兵种保存过一把枪的外观后，其它兵种只要选上同一把枪就立即显示这套外观。
 /// </summary>
 public static class WeaponAppearanceService
@@ -31,9 +31,7 @@ public static class WeaponAppearanceService
     private static Dictionary<string, WeaponAppearanceEntry>? _cache;
     private static string? _cachePath;
 
-    private static string StorePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "BFL", "weapon_appearance.json");
+    private static string StorePath => BflDataPaths.Bf5WeaponAppearancePath;
 
     private static string NormKey(string weaponName) =>
         weaponName.Replace('\\', '/').Trim().ToLowerInvariant();

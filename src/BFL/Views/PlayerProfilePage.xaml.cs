@@ -72,7 +72,7 @@ public sealed partial class PlayerProfilePage : UserControl
         {
             GameFamily.BF1 => "战地 1 · 档案信息",
             GameFamily.BF5 => "战地 5 · 离线连队档案",
-            _ => "战地 4 · 档案信息",
+            _ => "战地 2042 · 档案信息",
         };
         SourcePath.Text = identity is null
             ? "未从本机存档读取到玩家 ID"
@@ -108,8 +108,8 @@ public sealed partial class PlayerProfilePage : UserControl
         _bf1Snapshot = null;
         EmptyCard.Visibility = Visibility.Visible;
         SectionHost.Visibility = Visibility.Collapsed;
-        EmptyTitle.Text = "战地 4 · 展示占位";
-        EmptyHint.Text = "战地 4 目前仅作展示占位，未配置档案读取。切换至战地 1 或战地 5 可查看各自独立档案。";
+        EmptyTitle.Text = "战地 2042 · 展示占位";
+        EmptyHint.Text = "战地 2042 目前仅作展示占位，未配置档案读取。切换至战地 1 或战地 5 可查看各自独立档案。";
     }
 
     private string? Bf1SelectedIdentity =>

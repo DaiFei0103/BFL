@@ -4,7 +4,7 @@ namespace BFL.Services;
 
 /// <summary>
 /// BFL 与 BF5 离线服务器（DISPATCH 拉起的 bfv.exe + Tonga.dll，127.0.0.1:11790）之间的会话层。
-/// 维护唯一长连接、广播状态变化、下发服务器参数/规则，并在回合重载同一张图时按轮换列表切图。
+/// 维护唯一长连接、广播状态变化、下发服务器参数，并在回合重载同一张图时按轮换列表切图。
 /// </summary>
 public static class Bf5Session
 {
@@ -45,6 +45,7 @@ public static class Bf5Session
         {
             _activeConfig = config?.Clone();
         }
+        Bf5SquadPointsService.ApplyConfig(config);
         NotifyChanged();
     }
 
@@ -107,6 +108,10 @@ public static class Bf5Session
         }
         var client = await EnsureConnectedAsync().ConfigureAwait(false);
         UpdateConfig(config);
+        if (Bf5HighCapService.IsHighCapRequested(config.MaxPlayers))
+        {
+            Bf5HighCapService.PrepareForServer(config);
+        }
         await client.SendServerAsync(config).ConfigureAwait(false);
     }
 
@@ -115,45 +120,6 @@ public static class Bf5Session
         Volatile.Write(ref _manualUntil, Environment.TickCount64 + 60000);
         var client = await EnsureConnectedAsync().ConfigureAwait(false);
         await client.RestartRoundAsync().ConfigureAwait(false);
-    }
-
-    /// <summary>把版本设置里的 BF5 规则（开关 + 倍率）逐条写入服务器，即时生效。</summary>
-    public static async Task<(int Sent, int Failed)> ApplyRulesAsync(Bf5RulesState rules, Action<string>? progress = null)
-    {
-        var client = await EnsureConnectedAsync().ConfigureAwait(false);
-        var sent = 0;
-        var failed = 0;
-        foreach (var rule in Bf5RulesCatalog.Rules)
-        {
-            var wire = rule.Kind == Bf5RuleKind.Toggle
-                ? rule.ToWireValue(rules.GetToggle(rule))
-                : rule.ToWireValue(rules.GetScale(rule));
-            try
-            {
-                await client.SendServerSettingsAsync($"{rule.InternalName} {wire}").ConfigureAwait(false);
-                sent++;
-            }
-            catch
-            {
-                failed++;
-            }
-            try
-            {
-                progress?.Invoke($"{rule.Label} → {wire}");
-            }
-            catch
-            {
-                // 进度回调异常（如跨线程更新界面）不影响继续下发
-            }
-            await Task.Delay(35).ConfigureAwait(false);
-        }
-        return (sent, failed);
-    }
-
-    public static async Task<string> QuerySettingsAsync(int timeoutMs = 3000)
-    {
-        var client = await EnsureConnectedAsync().ConfigureAwait(false);
-        return await client.QuerySettingsAsync(timeoutMs).ConfigureAwait(false);
     }
 
     private static void OnStateChanged(Bf5ClientState state)
@@ -243,6 +209,9 @@ public static class Bf5Session
             }
         }
     }
+
+    /// <summary>向订阅了会话日志的界面输出一条 BFL 侧日志。</summary>
+    public static void ReportLog(string text) => WriteLog(text);
 
     private static void WriteLog(string text)
     {

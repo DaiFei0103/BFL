@@ -238,7 +238,7 @@ internal static class ArchiveUi
             RenderTransformOrigin = new Point(0, 0.5),
             RenderTransform = new ScaleTransform(Math.Max(0, Math.Min(100, ratio)) / 100.0, 1),
         };
-        bar.SetResourceReference(Border.BackgroundProperty, gold ? "Warn" : "Accent");
+        bar.SetResourceReference(Border.BackgroundProperty, "Accent");
         barLayer.Children.Add(bar);
         grid.Children.Add(barLayer);
         Grid.SetColumn(barLayer, 1);
@@ -279,18 +279,18 @@ internal static class ArchiveUi
         root.Children.Add(card);
     }
 
-    public static Border Badge(string text, string background = "AccentSoft", string foreground = "Accent",
+    public static Border Badge(string text, string background = "Transparent", string foreground = "TextSecondary",
         Thickness? margin = null)
     {
         var badge = new Border
         {
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(8, 3, 8, 3),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(4, 1, 4, 1),
             VerticalAlignment = VerticalAlignment.Center,
         };
         if (margin is { } m) badge.Margin = m;
         badge.SetResourceReference(Border.BackgroundProperty, background);
-        var tb = Text(text, 11.5, foreground, bold: true);
+        var tb = Text(text, 11.5, foreground, bold: false);
         badge.Child = tb;
         return badge;
     }

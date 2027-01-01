@@ -111,7 +111,11 @@ public sealed class DispatchRconClient : IDisposable
             ["m_DisablePreRound"] = config.DisablePreRound ? "1" : "0",
             ["m_IsSpectator"] = config.Spectator ? "1" : "0",
             ["m_Level"] = config.Level,
-            ["m_MaxClientCount"] = config.MaxPlayers.ToString(CultureInfo.InvariantCulture),
+            // >64 人高容量模式下固定下发 64（Tonga 写 nset40 = 64+6 = 70），避免 EA 认证 nonceSize=0 失败；
+            // 实际 128 槽位由 Bf5HighCapService 在内存中扩容 net+0x46d0 实现。
+            ["m_MaxClientCount"] = Bf5HighCapService.ShouldUseEaSafeWireCount(config.MaxPlayers)
+                ? Bf5HighCapService.EaSafeMaxClientCount.ToString(CultureInfo.InvariantCulture)
+                : config.MaxPlayers.ToString(CultureInfo.InvariantCulture),
             ["m_Mode"] = config.Mode,
             ["m_Password"] = config.Password ?? string.Empty,
             ["m_RoundTimeLimit"] = config.RoundTimeLimit.ToString(CultureInfo.InvariantCulture),

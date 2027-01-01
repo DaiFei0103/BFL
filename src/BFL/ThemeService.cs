@@ -13,12 +13,11 @@ public static class ThemeService
 
     public static readonly IReadOnlyList<ThemeItem> Items =
     [
-        new("Accent", "主强调色", "强调色"),
+        new("Accent", "主题色（顶栏/按钮）", "强调色"),
         new("AccentHover", "主色悬停", "强调色"),
         new("AccentSoft", "主色浅底", "强调色"),
-        new("RailBg", "A 区背景", "区域背景"),
-        new("TopBg", "B 区背景", "区域背景"),
-        new("ContentBg", "C 区背景", "区域背景"),
+        new("RailBg", "左侧栏背景", "区域背景"),
+        new("ContentBg", "内容区背景", "区域背景"),
         new("WindowBorder", "窗口描边", "区域背景"),
         new("RailBorder", "左侧栏边框", "区域背景"),
         new("CardBg", "卡片背景", "区域背景"),
@@ -354,32 +353,39 @@ public static class ThemeService
         {
             var color = ColorFromHex(kv.Value);
             var alpha = 1.0;
-            if (GlassEnabled)
+            if (GlassEnabled && kv.Key == "RailBg")
             {
-                alpha = kv.Key switch
-                {
-                    "RailBg" => RailOpacity / 100.0,
-                    "TopBg" => TopOpacity / 100.0,
-                    "ContentBg" => ContentOpacity / 100.0,
-                    "CardBg" => Math.Min(1.0, ContentOpacity / 100.0 + 0.04),
-                    _ => 1.0,
-                };
+                alpha = RailOpacity / 100.0;
             }
             var argb = Color.FromArgb((byte)(alpha * 255), color.R, color.G, color.B);
-            if (res[kv.Key] is SolidColorBrush brush)
-            {
-                if (brush.Color != argb)
-                {
-                    brush.Color = argb;
-                }
-            }
-            else
-            {
-                res[kv.Key] = new SolidColorBrush(argb);
-            }
+            SetBrush(res, kv.Key, argb);
         }
+
+        // PCL2 风格右侧内容区：有壁纸时只铺一层很淡的内容底色遮罩，让壁纸直接透出来；
+        // ContentOpacity 在这里表示「壁纸通透度」（越高遮罩越淡）。无壁纸或关闭毛玻璃时回退纯色底。
+        var veilColor = ColorFromHex(Current["ContentBg"]);
+        var veilAlpha = GlassEnabled && HasBackgroundImage
+            ? Math.Clamp((100 - ContentOpacity) / 100.0, 0.0, 0.85)
+            : 1.0;
+        SetBrush(res, "ContentVeil", Color.FromArgb((byte)(veilAlpha * 255), veilColor.R, veilColor.G, veilColor.B));
         GlassService.Apply();
         Changed?.Invoke();
+    }
+
+    private static void SetBrush(ResourceDictionary res, string key, Color argb)
+    {
+        // 卡片与内容底色保持不透明或独立遮罩；共享画刷被 WPF 冻结时必须替换字典项而不是改 Color。
+        if (res[key] is SolidColorBrush brush && !brush.IsFrozen)
+        {
+            if (brush.Color != argb)
+            {
+                brush.Color = argb;
+            }
+        }
+        else
+        {
+            res[key] = new SolidColorBrush(argb);
+        }
     }
 
     private static void Save()

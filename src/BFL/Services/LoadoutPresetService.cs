@@ -12,8 +12,7 @@ namespace BFL.Services;
 /// </summary>
 public static class LoadoutPresetService
 {
-    public static string BackupDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BFL", "LoadoutBackups");
+    public static string BackupDirectory => BflDataPaths.Bf5LoadoutBackupsDir;
 
     public static (Dictionary<string, Dictionary<string, OfflineKitPreset>> Kits,
                    Dictionary<string, Dictionary<string, List<string>>> Vehicles) Read(string dataDirectory)

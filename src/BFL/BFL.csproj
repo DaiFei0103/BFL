@@ -10,7 +10,7 @@
     <RootNamespace>BFL</RootNamespace>
     <ApplicationTitle>BFL</ApplicationTitle>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\bfl_logo.png" />
@@ -39,6 +39,14 @@
     <EmbeddedResource Include="Resources\OfflineCompany\scripts\extract_official_data.ps1" LogicalName="BFL.OfflineCompany.scripts.extract_official_data.ps1" />
     <EmbeddedResource Include="Resources\OfflineCompany\scripts\extract_vehicle_structure.ps1" LogicalName="BFL.OfflineCompany.scripts.extract_vehicle_structure.ps1" />
     <EmbeddedResource Include="Resources\OfflineCompany\scripts\build_exact_vehicle_map.ps1" LogicalName="BFL.OfflineCompany.scripts.build_exact_vehicle_map.ps1" />
+    <!-- BF1 AI 人机调校（原生重写自 BF1BOT-AI-Patch v0.8.1）：纯文本元数据，不含任何第三方二进制 -->
+    <EmbeddedResource Include="Resources\Bf1Ai\schema.json" LogicalName="BFL.Bf1Ai.schema.json" />
+    <EmbeddedResource Include="Resources\Bf1Ai\presets.json" LogicalName="BFL.Bf1Ai.presets.json" />
+    <EmbeddedResource Include="Resources\Bf1Ai\identity.json" LogicalName="BFL.Bf1Ai.identity.json" />
+    <EmbeddedResource Include="Resources\Bf1Ai\labels.json" LogicalName="BFL.Bf1Ai.labels.json" />
+    <EmbeddedResource Include="Resources\Bf1Ai\names_en.txt" LogicalName="BFL.Bf1Ai.names_en.txt" />
+    <!-- BFL 自有 BF1 模组构建器：源码在仓库 tools/BFL.ModBuilder（GPL-3.0），仅自研代码编译产物，不含第三方 Frosty DLL -->
+    <EmbeddedResource Include="Resources\Bf1ModBuilder\BFL.ModBuilder.exe" LogicalName="BFL.Bf1ModBuilder.BFL.ModBuilder.exe" />
     <!-- 仅用于文件夹选择对话框，不引入全局命名空间以免与 WPF 类型重名 -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />

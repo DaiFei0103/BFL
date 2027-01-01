@@ -89,16 +89,48 @@ public static class LaunchService
             ? profile.WorkingDirectory
             : Path.GetDirectoryName(target) ?? string.Empty;
 
+        var isBf1AlphaSolo = profile.Family == GameFamily.BF1 && IsBf1AlphaSoloHost(target);
         var psi = new ProcessStartInfo
         {
             FileName = target,
             Arguments = profile.LaunchArguments ?? string.Empty,
-            WorkingDirectory = workingDir,
+            WorkingDirectory = isBf1AlphaSolo ? Path.GetDirectoryName(target)! : workingDir,
             UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
+            RedirectStandardOutput = !isBf1AlphaSolo,
+            RedirectStandardError = !isBf1AlphaSolo,
+            CreateNoWindow = !isBf1AlphaSolo,
         };
+        if (isBf1AlphaSolo)
+        {
+            // Alpha 底座的 dinput8.dll 只有在 BF1BOT_ALPHA_SOLO=1 时才以单机 Solo 模式加载 bf1bot.dll
+            // 并接管 EA 平台许可校验；缺该变量会直接弹「Please launch the game from your distribution platform」并以 50 退出。
+            foreach (var key in psi.Environment.Keys.Where(k => k.StartsWith("BF1BOT_ALPHA_", StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                psi.Environment.Remove(key);
+            }
+            psi.Environment["BF1BOT_ALPHA_SOLO"] = "1";
+            Log("检测到 BF1 Alpha Solo 底座，注入环境变量 BF1BOT_ALPHA_SOLO=1（绕过发行平台校验的单人模式）。");
+
+            // BFL 自有模组方案（ModData\BFL）：部署有效且开启「启动时加载 BFL 模组」时由 BFL 自己加 -dataPath
+            var bf1ModArg = Bf1Mods.Bf1ModDeployService.ResolveSoloLaunchArgument(Path.GetDirectoryName(target)!);
+            if (!string.IsNullOrWhiteSpace(bf1ModArg))
+            {
+                psi.Arguments = string.IsNullOrWhiteSpace(psi.Arguments)
+                    ? bf1ModArg
+                    : psi.Arguments.TrimEnd() + " " + bf1ModArg;
+                Log("加载 BFL 模组方案：" + bf1ModArg);
+            }
+
+            // 重生时间与线程数在上游属于启动命令行参数（读 Solo\config.txt 的 [OfflineAI] 生成），首页「启动」也必须带上。
+            var aiSoloArgs = Bf1Ai.Bf1AiService.SoloLaunchArgumentsFromConfig(Path.GetDirectoryName(target)!);
+            if (!string.IsNullOrWhiteSpace(aiSoloArgs))
+            {
+                psi.Arguments = string.IsNullOrWhiteSpace(psi.Arguments)
+                    ? aiSoloArgs
+                    : psi.Arguments.TrimEnd() + " " + aiSoloArgs;
+                Log("加载功能调节启动参数：" + aiSoloArgs);
+            }
+        }
         Log($"命令：\"{psi.FileName}\" {psi.Arguments}");
         Log($"工作目录：{psi.WorkingDirectory}");
 
@@ -112,22 +144,25 @@ public static class LaunchService
                 return new LaunchResult(false, "启动失败：未创建进程", logPath, null);
             }
             Log($"已启动，PID {process.Id}");
-            process.OutputDataReceived += (_, e) =>
+            if (!isBf1AlphaSolo)
             {
-                if (!string.IsNullOrWhiteSpace(e.Data))
+                process.OutputDataReceived += (_, e) =>
                 {
-                    AppendLogLine(logPath, $"[输出] {e.Data}");
-                }
-            };
-            process.ErrorDataReceived += (_, e) =>
-            {
-                if (!string.IsNullOrWhiteSpace(e.Data))
+                    if (!string.IsNullOrWhiteSpace(e.Data))
+                    {
+                        AppendLogLine(logPath, $"[输出] {e.Data}");
+                    }
+                };
+                process.ErrorDataReceived += (_, e) =>
                 {
-                    AppendLogLine(logPath, $"[错误] {e.Data}");
-                }
-            };
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+                    if (!string.IsNullOrWhiteSpace(e.Data))
+                    {
+                        AppendLogLine(logPath, $"[错误] {e.Data}");
+                    }
+                };
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+            }
             process.EnableRaisingEvents = true;
             process.Exited += (_, _) =>
             {
@@ -449,6 +484,16 @@ public static class LaunchService
             }
             process.Dispose();
         };
+    }
+
+    /// <summary>是否为 BF1 Alpha 单人独立底座目录里的宿主程序（含 .bf1bot-alpha-solo 标记与 Alpha 模块对）。</summary>
+    private static bool IsBf1AlphaSoloHost(string target)
+    {
+        var dir = Path.GetDirectoryName(target);
+        return !string.IsNullOrWhiteSpace(dir)
+            && File.Exists(Path.Combine(dir, ".bf1bot-alpha-solo"))
+            && File.Exists(Path.Combine(dir, "bf1bot.dll"))
+            && File.Exists(Path.Combine(dir, "dinput8.dll"));
     }
 
     private static void WriteLog(string path, StringBuilder lines)

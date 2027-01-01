@@ -22,7 +22,7 @@ public partial class BackupRestoreDialog : Window
                 continue;
             }
             var dir = Path.GetFileName(package.BackupDirectory);
-            var label = $"{package.Name}  ·  {dir}  →  {package.TargetDirectory}";
+            var label = $"{package.Name}  ·  {dir}";
             _entries.Add(new BackupEntry(package, package.BackupDirectory, label));
         }
         BackupList.ItemsSource = _entries;
@@ -37,17 +37,23 @@ public partial class BackupRestoreDialog : Window
     {
         if (BackupList.SelectedItem is not BackupEntry entry)
         {
-            MessageBox.Show("请选择一份备份。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowError("请先选择一份备份。");
             return;
         }
         var result = ModDeploymentService.RestoreFromBackup(entry.Package, entry.Directory);
         if (!result.Success)
         {
-            MessageBox.Show(result.Message, "恢复失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowError(result.Message);
             return;
         }
         DialogResult = true;
         Close();
+    }
+
+    private void ShowError(string message)
+    {
+        ErrorText.Text = message;
+        ErrorText.Visibility = Visibility.Visible;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

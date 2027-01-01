@@ -14,11 +14,19 @@ out/
 # 自验临时目录
 .selftest_bin/
 
-# 运行时生成的本地资料与日志（不入库；内置提取脚本与对照种子表负责在新机器生成/释放）
-/OfflineCompany/
+# 运行时生成的日志（不入库；离线连队资料已归入 BF5/OfflineCompany）
 /Logs/
+
+# BFL 各游戏族的用户资产目录（模组原件库、方案配置、预设等，不入库）
+/BF1/
+/BF5/
+/BF2042/
 __pycache__/
 *.pyc
 
 # 根目录本地构建出的单文件 exe，不随源码分发
 /BFL.exe
+
+# 本地测试与临时探针产物
+/.tmp/
+/.tmp_tree.json

@@ -15,14 +15,14 @@ namespace BFL.Views;
 /// <summary>
 /// BF1 五分区档案视图：玩家信息 / 步兵档案 / 载具档案 / 武器精通 / 功勋成绩。
 /// 全部数据只读来自 BF1BOT 的 bf1stats_v2.bin，与 BF5 档案完全隔离；
-/// 原生代码不做臆造翻译，说明与来源统一挂 ToolTip。
+/// 原生代码由 Bf1ArchiveNames 转译为中文显示（具体型号或中文类别），原码与来源统一挂在 ToolTip。
 /// </summary>
 public sealed partial class Bf1ArchiveView : UserControl
 {
     private const string ClassScoreTip = "来源：bf1stats_v2.bin · native_stats 的 sc_assault / sc_medic / sc_support / sc_scout 兵种得分。";
     private const string WeaponScoreTip = "来源：native_stats 的 sc_smgs / sc_sniperrifles / sc_shotguns / sc_lmgs / sc_handguns / sc_melee 武器类别得分。";
     private const string VehicleScoreTip = "来源：native_stats 的 sc_tanks / sc_behvehicles / sc_cavalry / sc_airvehicles / sc_tanker / sc_pilot 载具得分。";
-    private const string NativeCodeTip = "原生统计代码直接取自 bf1stats_v2.bin，不做第三方名称映射，避免张冠李戴。";
+    private const string NativeCodeTip = "中文名按存档代码语素对照 BF1 官方中文译名整理（仅供展示参考），原码保留在提示中以便溯源；统计数值本身未做任何改动。";
 
     private Bf1ArchiveSnapshot? _snapshot;
     private PlayerIdentity? _identity;
@@ -171,11 +171,11 @@ public sealed partial class Bf1ArchiveView : UserControl
             {
                 var card = ArchiveUi.ItemCard(
                     r.MapName,
-                    $"{r.Mode} · {r.Kills} 击杀 / {r.Deaths} 死亡",
+                    $"{r.ModeName} · {r.Kills} 击杀 / {r.Deaths} 死亡",
                     false,
                     Bf1ArchiveSnapshot.FormatNumber(r.Score));
-                card.ToolTip = $"{r.Level}\n{r.Mode} · {(r.Winner ? "获胜" : "未获胜")}\n"
-                    + $"击杀 {r.Kills} · 死亡 {r.Deaths} · 得分 {r.Score} · 时长 {Bf1ArchiveSnapshot.FormatDuration(r.Seconds)}";
+                card.ToolTip = $"{r.MapName}（{r.Level}）\n{r.ModeName}（{r.Mode}） · {(r.Winner ? "获胜" : "未获胜")}\n"
+                    + $"击杀 {r.Kills} · 死亡 {r.Deaths} · 得分 {r.Score} · 时长 {Bf1ArchiveSnapshot.FormatDuration(r.Seconds)}\n{Bf1ArchiveNames.TranslateTip}";
                 grid.Children.Add(card);
             }
             Root.Children.Add(grid);
@@ -391,14 +391,14 @@ public sealed partial class Bf1ArchiveView : UserControl
             ("爆头率", weaponKills > 0 ? $"{headshots * 100.0 / weaponKills:0.0}%" : "—"),
             ("装备条目", Bf1ArchiveSnapshot.FormatNumber(snap.Equipment.Count)));
 
-        AddNamedSection(snap, "weaponKill", "武器击杀（原生代码）", snap.WeaponKills,
-            "来源：native_stats 的 c_*__kw_g 短键，按真实击杀数降序。代码为 BF1 原生标识，未做名称映射。",
+        AddNamedSection(snap, "weaponKill", "武器击杀", snap.WeaponKills,
+            "来源：native_stats 的 c_*__kw_g 短键，按真实击杀数降序。卡片显示中文名（具体型号或中文类别），原码与来源见悬停提示。",
             snap.WeaponHeadshots);
 
         if (snap.Equipment.Count == 0) return;
         ArchiveUi.SubHeader(Root, "装备库", ArchiveUi.Badge($"{snap.Equipment.Count} 件"));
         var grid = ArchiveUi.CardGrid(4, 14);
-        grid.ToolTip = "来源：battlepacks:<账号>.equipment 中的原生装备编号，按存档顺序展示前 24 件。";
+        grid.ToolTip = "来源：battlepacks:<账号>.equipment 中的原生装备编号（存档只存数字编号，无中文名可对照），按存档顺序展示前 24 件。";
         foreach (var id in snap.Equipment.Take(24))
         {
             grid.Children.Add(ArchiveUi.ItemCard(
@@ -484,16 +484,17 @@ public sealed partial class Bf1ArchiveView : UserControl
 
         var awards = snap.Awards.OrderByDescending(a => a.Score).ThenByDescending(a => a.Count).Take(16).ToList();
         if (awards.Count == 0) return;
-        ArchiveUi.SubHeader(Root, "原生嘉奖记录", ArchiveUi.Badge($"{awards.Count} 项"));
+        ArchiveUi.SubHeader(Root, "嘉奖记录", ArchiveUi.Badge($"{awards.Count} 项"));
         var aGrid = ArchiveUi.CardGrid(4, 14);
-        aGrid.ToolTip = "来源：awards 表的真实 code、次数与 score；代码为 BF1 原生标识，不做臆造翻译。";
+        aGrid.ToolTip = "来源：awards 表的真实 code、次数与 score；卡片显示中文转译名（勋带 / 服役星 / 任务 / 成就等），原码见悬停提示。";
         var aSelected = Math.Clamp(_selected.GetValueOrDefault("award", 0), 0, awards.Count - 1);
         var maxAward = awards.Max(a => a.Score);
         for (var i = 0; i < awards.Count; i++)
         {
             var idx = i;
             var a = awards[i];
-            aGrid.Children.Add(ArchiveUi.ItemCard(a.Code, $"{a.Count} 次 · 组 {a.GroupId}", i == aSelected,
+            var aTerm = Bf1ArchiveNames.Award(a.Code, a.GroupId);
+            aGrid.Children.Add(ArchiveUi.ItemCard(aTerm.Name, $"{a.Count} 次 · {aTerm.Kind}", i == aSelected,
                 Bf1ArchiveSnapshot.FormatNumber(a.Score),
                 () => { _selected["award"] = idx; RenderSection(snap); }));
         }
@@ -501,17 +502,18 @@ public sealed partial class Bf1ArchiveView : UserControl
 
         var aDetail = new StackPanel();
         var picked = awards[aSelected];
-        ArchiveUi.DetailHeader(aDetail, picked.Code,
-            $"原生编号 {picked.Code} · 嘉奖组 {picked.GroupId} · 记录 {picked.Count} 次 · 累计原生计数 {picked.NativeTotal}",
+        var pickedTerm = Bf1ArchiveNames.Award(picked.Code, picked.GroupId);
+        ArchiveUi.DetailHeader(aDetail, pickedTerm.Name,
+            $"原码 {picked.Code} · {pickedTerm.Kind}（嘉奖组 {picked.GroupId}） · 记录 {picked.Count} 次 · 累计原生计数 {picked.NativeTotal}",
             ArchiveUi.Badge(Bf1ArchiveSnapshot.FormatNumber(picked.Score) + " 分"));
         aDetail.ToolTip = NativeCodeTip;
         AddBars(aDetail, awards.Take(8).Select(a =>
         (
-            a.Code,
+            Bf1ArchiveNames.Award(a.Code, a.GroupId).Name,
             $"{Bf1ArchiveSnapshot.FormatNumber(a.Score)} · {a.Count} 次",
             maxAward > 0 ? Math.Clamp(a.Score * 100.0 / maxAward, 0, 100) : 0,
             a.Code == picked.Code,
-            (string?)NativeCodeTip
+            (string?)$"原码 {a.Code} · {NativeCodeTip}"
         )).ToArray());
         Root.Children.Add(WrapCard(aDetail));
     }
@@ -542,7 +544,7 @@ public sealed partial class Bf1ArchiveView : UserControl
         {
             var idx = i;
             var item = ordered[i];
-            grid.Children.Add(ArchiveUi.ItemCard(item.Code, "原生代码", i == selected,
+            grid.Children.Add(ArchiveUi.ItemCard(item.Label, NamedSubtitle(item), i == selected,
                 Bf1ArchiveSnapshot.FormatNumber(item.Value),
                 () => { _selected[key] = idx; RenderSection(snap); }));
         }
@@ -551,20 +553,27 @@ public sealed partial class Bf1ArchiveView : UserControl
         var picked = ordered[selected];
         var detail = new StackPanel();
         var hs = headshots?.FirstOrDefault(h => h.Code == picked.Code);
-        ArchiveUi.DetailHeader(detail, picked.Code,
-            hs is null ? null : $"对应爆头 {Bf1ArchiveSnapshot.FormatNumber(hs.Value)}",
+        var detailText = $"原码 {picked.Code} · {picked.Kind ?? "未分类"}"
+            + (hs is null ? string.Empty : $" · 对应爆头 {Bf1ArchiveSnapshot.FormatNumber(hs.Value)}");
+        ArchiveUi.DetailHeader(detail, picked.Label, detailText,
             ArchiveUi.Badge(Bf1ArchiveSnapshot.FormatNumber(picked.Value)));
-        detail.ToolTip = tooltip;
+        detail.ToolTip = string.IsNullOrWhiteSpace(picked.ToolTip) ? tooltip : picked.ToolTip;
         AddBars(detail, ordered.Take(8).Select(item =>
         (
-            item.Code,
+            item.Label,
             Bf1ArchiveSnapshot.FormatNumber(item.Value),
             max > 0 ? Math.Clamp(item.Value * 100.0 / max, 0, 100) : 0,
             item.Code == picked.Code,
-            (string?)tooltip
+            (string?)(string.IsNullOrWhiteSpace(item.ToolTip) ? tooltip : item.ToolTip)
         )).ToArray());
         Root.Children.Add(WrapCard(detail));
     }
+
+    /// <summary>卡片副标题：具体型号显示「类别 · 原码」，仅中文类别时只显示原码。</summary>
+    private static string NamedSubtitle(Bf1NamedValue item) =>
+        item.Specific && !string.IsNullOrWhiteSpace(item.Kind)
+            ? $"{item.Kind} · 原码 {item.Code}"
+            : $"原码 {item.Code}";
 
     private static void AddMetrics(StackPanel root, params (string Label, string Value)[] items)
     {

@@ -30,14 +30,14 @@ public static class VersionScanner
     private static readonly Dictionary<GameFamily, string[]> GameExes = new()
     {
         [GameFamily.BF1] = ["bf1.exe"],
-        [GameFamily.BF4] = ["bf4.exe"],
+        [GameFamily.BF2042] = ["bf2042.exe"],
         [GameFamily.BF5] = ["bfv.exe"],
     };
 
     private static readonly Dictionary<GameFamily, string[]> GameNames = new()
     {
         [GameFamily.BF1] = ["Battlefield 1", "战地 1"],
-        [GameFamily.BF4] = ["Battlefield 4", "战地 4"],
+        [GameFamily.BF2042] = ["Battlefield 2042", "战地 2042"],
         [GameFamily.BF5] = ["Battlefield V", "Battlefield 5", "战地 5"],
     };
 
@@ -516,7 +516,7 @@ public static class VersionScanner
     private static string GameFolderName(GameFamily family) => family switch
     {
         GameFamily.BF1 => "Battlefield 1",
-        GameFamily.BF4 => "Battlefield 4",
+        GameFamily.BF2042 => "Battlefield 2042",
         GameFamily.BF5 => "Battlefield V",
         _ => string.Empty,
     };

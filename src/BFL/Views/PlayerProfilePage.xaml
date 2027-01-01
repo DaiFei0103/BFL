@@ -6,17 +6,17 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Border x:Name="HeaderCard" Grid.Row="0" Style="{StaticResource Card}" Padding="16,12" Margin="28,24,28,0">
+        <Border x:Name="HeaderCard" Grid.Row="0" Padding="0" Margin="24,18,24,10" Background="Transparent">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="SourceTitle" Text="档案信息" FontSize="14"
+                    <TextBlock x:Name="SourceTitle" Text="档案信息" FontSize="20"
                                FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock x:Name="SourcePath" FontSize="11.5" Margin="0,3,0,0"
-                               TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                    <TextBlock x:Name="SourcePath" FontSize="11.5" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap" Foreground="{DynamicResource TextSecondary}" />
                     <TextBlock x:Name="SetupStatusText" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondary}" Visibility="Collapsed" />
                 </StackPanel>

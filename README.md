@@ -17,18 +17,18 @@ BF5 配装的唯一真相源是 TONGA 的 LocalLoadouts 存档 `%LOCALAPPDATA%\D
   - 步兵：主武器换枪、整枪/分部位皮肤、瞄具与准星、副武器/配备 1/配备 2/手雷/近战、士兵角色与精英英雄写回 `loadouts.json` 并回读显示。
   - 步兵武器专长：4 层专长树真实回显游戏存档与保存写回（`talents` = `slot: Tier(0..3)` + `UnlockGuid` 的 bytes_le hex，已实机验证百式 4/4 生效）。
   - 载具：涂装 / 车体装饰 / 炮塔装饰（`appearance` slot 0/1/2）与 6 层载具专长（`slot: Tier(0..5)` + `U_VEH_*`/`MU_VEH_*` 实例 GUID bytes_le）读写；多子型号按各自 `*_Customization_Asset` 条目处理。
-  - 安全保护：游戏运行中拒写、写前自动备份到 `%LOCALAPPDATA%\BFL\LoadoutBackups`、`JsonNode` 原地修改保留未知字段、临时文件原子替换。
+  - 安全保护：游戏运行中拒写、写前自动备份到 `<BFL根>\BF5\Loadout\Backups`、`JsonNode` 原地修改保留未知字段、临时文件原子替换。
   - 格式细节见 [docs/loadouts-json.md](docs/loadouts-json.md)。
 - **用户信息五分区**：`玩家信息 / 步兵档案 / 载具档案 / 武器精通 / 功勋成绩`，按「版本选择」分流，BF1 与 BF5 数据绝不混用。
   - BF1：以 `mode=ro` 只读打开 BF1BOT 的 `bf1stats_v2.bin`（SQLite）展示真实战绩，绝不写文件。
-  - BF4：仅占位展示，不做业务。
-- **Mod 管理**：Frosty v5 模组方案登记、筛选、冲突预览与备份回滚（仅登记路径与备份，不编译 `.fbmod`）。
+  - BF2042：仅占位展示，不做业务。
+- **Mod 管理**：战地 1 为 BFL 自有模组管理（导入 `.fbmod` 到独立模组库 `<BFL目录>\BF1\Mods`（配置在 `<BFL目录>\BF1\config.json`，首次运行自动迁移旧位置）、解析 Frosty v5 资源表做哈希级冲突比对、BFL 独立构建器生成 `ModData\BFL`、原子替换与 `.bfl-previous` 上一版回退，单人启动自动带 `-dataPath "ModData/BFL"`；构建所需官方 Frosty 1.0.6.3 组件按 SHA-256 校验后解压到本机 `%LOCALAPPDATA%\BFL\ModTools` 临时目录使用，仓库与发布目录不含第三方 DLL）。战地 5 沿用原模组路径登记与备份。
 
 ## 环境要求
 
 - Windows 10/11，.NET 9 SDK（含「.NET 桌面开发」工作负载），运行时依赖框架依赖（`Microsoft.WindowsDesktop.App 9`）。
 - BF5 使用 TONGA 离线底座时：需要 Dispatch / TONGA **1.0.3+**（`loadouts.json` `version: 3`）。
-- 「离线连队」官方资料与图标：首次由 BFL 内置脚本从玩家本机正版 BF5 只读提取，需 Frosty SDK（缺失时 BFL 自动下载官方开源 FrostyModManager 并建立 `bfv.cache`）与 Python 3.10+（缺失时自动下载官方嵌入式 Python 到本地 `OfflineCompany/runtime/`）。所有第三方组件均由 BFL 按官方 URL 下载到本地运行目录，仓库内不分发第三方二进制。
+- 「离线连队」官方资料与图标：首次由 BFL 内置脚本从玩家本机正版 BF5 只读提取，需 Frosty SDK（缺失时 BFL 自动下载官方开源 FrostyModManager 并建立 `bfv.cache`）与 Python 3.10+（缺失时自动下载官方嵌入式 Python 到本地 `BF5/OfflineCompany/runtime/`）。所有第三方组件均由 BFL 按官方 URL 下载到本地运行目录，仓库内不分发第三方二进制。
 
 ## 构建、运行与发布
 
@@ -57,14 +57,16 @@ dotnet publish src/BFL/BFL.csproj -c Release -r win-x64 --self-contained false \
 | `BFL.sln`、`src/BFL/BFL.csproj` | 解决方案与 WPF 项目文件 | 是 |
 | `src/BFL/Services`、`Models`、`Views` | 全部自研 C# / XAML 源码 | 是 |
 | `src/BFL/Resources/OfflineCompany/` | 内置 `Tonga-Loadout` 插件脚本（`plugin.json`、`init.lua`、`Catalog.lua`）、首次提取脚本（PowerShell / Python）与种子对照表 | 是（随程序集内嵌） |
-| `OfflineCompany/`（仓库根或 `BFL.exe` 同级） | 运行时目录：从玩家本机 BF5 提取的官方资料/图标、`state_cache.json`，以及从内置资源释放的对照表 | 否（`.gitignore`） |
+| `BF5/OfflineCompany/`（BFL 根目录下） | 离线连队运行时目录：从玩家本机 BF5 提取的官方资料/图标、`state_cache.json`、`state/` 快照，以及对照表 | 否（`.gitignore`） |
+| `BF1/`（BFL 根目录下） | BF1 模组原件库（`Mods/`）、模组方案（`config.json`、`Backups/`）与 AI 人机调校配置/名单/预设（`AI/`） | 否（`.gitignore`） |
+| `BF5/Loadout/`（BFL 根目录下） | BF5 装备与外观资产：`weapon_appearance.json`、`game_loadout_map.json`、写前备份 `Backups/` | 否（`.gitignore`） |
 | `Logs/` | 运行日志（`launch-*.log`、`bf5bot-*.log`、`bf5-team-switch.log` 等；非仓库运行态退回 `%LOCALAPPDATA%\BFL\Logs`） | 否 |
 | `BFL.exe`（仓库根） | 本地发布出的单文件可执行程序 | 否 |
-| `%LOCALAPPDATA%\BFL\` | 用户配置、主题、兵种编号学习缓存（`game_loadout_map.json`）、皮肤通用外观缓存、存档备份（`LoadoutBackups\`） | 用户本机数据 |
+| `%LOCALAPPDATA%\BFL\` | 全局档案（`profiles.json`）、主题、头像等跨游戏设置与构建工具缓存（`ModTools/`） | 用户本机数据 |
 
 ### 新克隆仓库为什么不会缺文件
 
-1. **配装对照表**：`loadout_guid_index.txt`、`loadout_map_final.json`、`loadout_sight_values.json`、`loadout_weapon_catalog.json`、`vehicle_appearance_catalog.json`、`weapon_sight_catalog.json` 这 6 张表是**纯资产路径 ↔ GUID/编号的文本元数据**（不含游戏代码、模型、贴图），明文保存在 `src/BFL/Resources/OfflineCompany/LoadoutTables/` 并内嵌进 BFL。运行时 `LoadoutTableResources.EnsureAvailable()` 检查 `OfflineCompany/`：**只在文件缺失时释放，绝不覆盖本地已有文件**。因此任何人从 GitHub 克隆源码或直接拿走发布的 `BFL.exe`，都能开箱获得完整的 GUID 读写能力。
+1. **配装对照表**：`loadout_guid_index.txt`、`loadout_map_final.json`、`loadout_sight_values.json`、`loadout_weapon_catalog.json`、`vehicle_appearance_catalog.json`、`weapon_sight_catalog.json` 这 6 张表是**纯资产路径 ↔ GUID/编号的文本元数据**（不含游戏代码、模型、贴图），明文保存在 `src/BFL/Resources/OfflineCompany/LoadoutTables/` 并内嵌进 BFL。运行时 `LoadoutTableResources.EnsureAvailable()` 检查 `BF5/OfflineCompany/`：**只在文件缺失时释放，绝不覆盖本地已有文件**。因此任何人从 GitHub 克隆源码或直接拿走发布的 `BFL.exe`，都能开箱获得完整的 GUID 读写能力。
 2. **兵种/武器/载具目录与图标**：`state_cache.json`（含 `specTree` 专长树 `unlockGuid`）与 `official_db.json`、`assets/` 由内置提取脚本从本机正版游戏自动生成（`OfflineCompanySetupService`），或回退读取 `state_cache.lastgood.json` 缓存。
 3. **载具专长 token → hex**：`vehicle_talent_guids.json`（470 条映射）与 `Tonga-Loadout` 插件三个文件均已内嵌进 BFL 程序集，不依赖外部目录。
 

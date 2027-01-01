@@ -9,6 +9,8 @@ public sealed class Bf5ServerConfig
     public string ServerName { get; set; } = "BFL 离线服务器";
     public string Password { get; set; } = string.Empty;
     public int MaxPlayers { get; set; } = 64;
+    /// <summary>保存/启动时把 MaxPlayers 同步给 Tonga-Bots 插件的 MaxBots / AutoBotCount。</summary>
+    public bool SyncBotsWithMaxPlayers { get; set; } = true;
     /// <summary>票数百分比（100 = 地图默认）。</summary>
     public int TicketCountScale { get; set; } = 100;
     /// <summary>回合时间百分比（300 = DISPATCH 默认值）。</summary>
@@ -20,8 +22,6 @@ public sealed class Bf5ServerConfig
     public bool UseProxy { get; set; }
     public string Level { get; set; } = "Levels/MP/MP_ArcticFjord/MP_ArcticFjord";
     public string Mode { get; set; } = "Breakthrough0";
-    /// <summary>突破模式进攻方兵力（实验性，0 = 游戏默认；底层暂未找到写入接口，先保存与展示）。</summary>
-    public int AttackerTickets { get; set; }
     /// <summary>地图轮换列表：BFL 在回合结束重载同一张图时按列表切下一张。</summary>
     public List<Bf5RotationEntry> Rotation { get; set; } = [];
     public bool RotationEnabled { get; set; }
@@ -29,6 +29,14 @@ public sealed class Bf5ServerConfig
     public string FactionPreference { get; set; } = "default";
     /// <summary>本机玩家名（用于插件换队偏好文件匹配；留空时从 TONGA 日志自动识别）。</summary>
     public string PlayerName { get; set; } = string.Empty;
+    /// <summary>锁定真人所在小队的积分在固定数值（覆盖锁定后其它积分规则不再叠加）。</summary>
+    public bool SquadPointsLock { get; set; }
+    /// <summary>锁定积分的目标数值（0..16777215）。</summary>
+    public int SquadPointsLockValue { get; set; } = 100000;
+    /// <summary>按 B 召唤支援扣掉的小队积分自动补回（需当前积分够该增援价格才可通过引擎判定）。</summary>
+    public bool SquadPointsNoDeduct { get; set; }
+    /// <summary>小队积分获取倍率（1 = 原倍率，最大 100）。</summary>
+    public double SquadPointsGainMultiplier { get; set; } = 1.0;
 
     public Bf5ServerConfig Clone()
     {
@@ -37,6 +45,7 @@ public sealed class Bf5ServerConfig
             ServerName = ServerName,
             Password = Password,
             MaxPlayers = MaxPlayers,
+            SyncBotsWithMaxPlayers = SyncBotsWithMaxPlayers,
             TicketCountScale = TicketCountScale,
             RoundTimeLimit = RoundTimeLimit,
             Tickrate = Tickrate,
@@ -45,11 +54,14 @@ public sealed class Bf5ServerConfig
             UseProxy = UseProxy,
             Level = Level,
             Mode = Mode,
-            AttackerTickets = AttackerTickets,
             RotationEnabled = RotationEnabled,
             Rotation = Rotation.Select(r => new Bf5RotationEntry { Level = r.Level, Mode = r.Mode }).ToList(),
             FactionPreference = FactionPreference,
             PlayerName = PlayerName,
+            SquadPointsLock = SquadPointsLock,
+            SquadPointsLockValue = SquadPointsLockValue,
+            SquadPointsNoDeduct = SquadPointsNoDeduct,
+            SquadPointsGainMultiplier = SquadPointsGainMultiplier,
         };
     }
 }
@@ -68,21 +80,4 @@ public sealed class Bf5RotationEntry
         Level = level;
         Mode = mode;
     }
-}
-
-/// <summary>版本设置里 BF5 规则页的开关与倍率，按引擎设置名（如 SyncedBFSettings.EnableNameTag）保存。</summary>
-public sealed class Bf5RulesState
-{
-    public Dictionary<string, bool> Toggles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    public Dictionary<string, double> Scales { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-
-    public bool GetToggle(Bf5RuleDefinition rule) =>
-        Toggles.TryGetValue(rule.InternalName, out var v) ? v : rule.DefaultToggle;
-
-    public double GetScale(Bf5RuleDefinition rule) =>
-        Scales.TryGetValue(rule.InternalName, out var v) ? v : rule.DefaultScale;
-
-    public void SetToggle(Bf5RuleDefinition rule, bool value) => Toggles[rule.InternalName] = value;
-
-    public void SetScale(Bf5RuleDefinition rule, double value) => Scales[rule.InternalName] = value;
 }

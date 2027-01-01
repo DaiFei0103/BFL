@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using BFL.Models;
+using BFL.Services.Bf5Mods;
 
 namespace BFL.Services;
 
@@ -11,11 +12,11 @@ namespace BFL.Services;
 /// 1) 找到或拉起 DISPATCH（新版 Tonga 启动器）；
 /// 2) 激活 DISPATCH 窗口 → 截屏定位绿色主按钮，用窗口消息（PostMessage）直接投递点击，最多 3 次；
 /// 3) 等 bfv.exe 出现 → 等 Tonga 控制通道 127.0.0.1:11790 就绪 → 建立唯一长连接；
-/// 4) 等游戏到主菜单 → 下发已保存的 BF5 规则（若有）→ 返回，不自动开局。
+/// 4) 等游戏到主菜单 → 返回，不自动开局。
 /// 5) 检测到 bfv.exe 后立即隐藏 DISPATCH 窗口（进程保留运行以维持 EA 许可与注入），
 ///    下次点「启动游戏」时再恢复显示同一进程的窗口。
 /// 开局 / 换图完全交给玩家在 BF5 面板手动点击（避免游戏刚启动就加载地图，导致卡顿、进不去对局）。
-/// 若游戏已在运行：直接接管 11790 控制通道；已在对局则原样返回，在主菜单则下发规则后返回。
+/// 若游戏已在运行：直接接管 11790 控制通道；已在对局则原样返回，在主菜单则直接返回。
 /// </summary>
 public static class Bf5DirectLaunchService
 {
@@ -84,11 +85,28 @@ public static class Bf5DirectLaunchService
             profile.Bf5Server = config;
             Bf5Session.UpdateConfig(config);
 
+            // 人机与人数上限同步：先把 DISPATCH 建服上限与 Tonga-Bots 配置落盘，避免超槽位加 bot 崩服。
+            var gameDir = Path.GetDirectoryName(gameExe);
+            bool highCap = Bf5HighCapService.IsHighCapRequested(config.MaxPlayers);
+            // 高容量（>64）模式：DISPATCH max_players 必须保持 64（Tonga nset40=70），否则 EA 认证 nonceSize=0 失败；
+            // 真正的 128 槽位与两端 PM 位宽由 Bf5HighCapService 内存服务实现。
+            var mpSync = DispatchModSync.SyncMaxPlayers(highCap ? Bf5HighCapService.EaSafeMaxClientCount : config.MaxPlayers);
+            Log("人数上限同步（DISPATCH）：" + mpSync.Message + (highCap ? "（128 人模式：启动槽位固定 64 保 EA 认证，内存扩容至 134）" : string.Empty));
+            if (config.SyncBotsWithMaxPlayers || highCap)
+            {
+                var botSync = Bf5BotSyncService.SyncBots(gameDir, config.MaxPlayers);
+                Log("人机上限同步（Tonga-Bots）：" + botSync.Message);
+            }
+
             // 3. 游戏已在运行：接管控制通道
             var running = FindGameProcesses(gameExe);
             if (running.Count > 0)
             {
                 Log($"游戏已在运行（PID {running[0]}），尝试接管控制通道。");
+                if (highCap)
+                {
+                    Bf5HighCapService.StartEarly(running[0], config.MaxPlayers, Log);
+                }
                 // 游戏已在运行但 DISPATCH 窗口还露在外面：顺手隐藏
                 var visibleDispatch = FindDispatchWindow();
                 if (visibleDispatch != IntPtr.Zero)
@@ -114,6 +132,14 @@ public static class Bf5DirectLaunchService
             }
             Log($"DISPATCH 窗口句柄 0x{hwnd.ToInt64():X}");
 
+            // 在点击绿色启动按钮之前先挂上 PID 预监视线程：bfv.exe 一创建就立即进入紧循环写 cfg20，
+            // 保证客户端 PM（约 2.1 秒构造）必然读到目标容量，不被 500ms 轮询间隔耽误。
+            if (highCap)
+            {
+                Bf5HighCapService.PrewarmForNextLaunch(config.MaxPlayers, Log);
+                Log("已启动 bfv.exe PID 预监视线程（优先于主菜单与按钮检测挂载高容量写入）");
+            }
+
             // 5. 主页绿色主按钮：窗口消息点击，最多 2 次（绝不循环重启 DISPATCH）
             Stage("正在通过 DISPATCH 启动游戏…");
             if (!TryTriggerLaunch(hwnd, gameExe, dispatchLog, Log, Stage, out var triggerError))
@@ -130,6 +156,13 @@ public static class Bf5DirectLaunchService
                 return Fail($"等待超时：{GameWaitTimeoutSeconds} 秒内未检测到 bfv.exe（请查看 DISPATCH 日志确认启动过程）", logPath, lines);
             }
             Log($"检测到游戏进程 bfv.exe，PID {gamePid}");
+
+            // 客户端 PM 在进程启动约 2.1 秒时即按 cfg20 构造，必须最先挂上紧循环直写线程（早于隐藏 DISPATCH 窗口）。
+            if (highCap)
+            {
+                Stage("正在挂载 128 人高容量内存服务…");
+                Bf5HighCapService.StartEarly(gamePid.Value, config.MaxPlayers, Log);
+            }
 
             // 游戏已经起来了：把 DISPATCH 窗口藏起来，进程继续在后台运行（EA 许可 / Tonga 注入不受影响）
             HideDispatchWindow(hwnd, Log);
@@ -149,7 +182,7 @@ public static class Bf5DirectLaunchService
         }
     }
 
-    // ---------- 控制通道（连接 + 下发规则，不自动开局） ----------
+    // ---------- 控制通道（连接并等待主菜单，不自动开局） ----------
 
     private static LaunchResult AttachAndHost(
         GameProfile profile, int gamePid, Bf5ServerConfig config,
@@ -179,32 +212,24 @@ public static class Bf5DirectLaunchService
                 logPath, gamePid);
         }
 
-        // 只把游戏送到主菜单并下发规则，不再自动发 server 消息开局：
+        // 128 人高容量模式：到主菜单、自检完成之后才能写 .text / Tonga 内存补丁（启动早期改代码会被自检退出）。
+        string highCapHint = string.Empty;
+        if (Bf5HighCapService.IsHighCapRequested(config.MaxPlayers))
+        {
+            stage("正在应用 128 人高容量补丁…");
+            Thread.Sleep(500);
+            bool ok = Bf5HighCapService.EnsureMenuPatches(gamePid, log);
+            highCapHint = ok
+                ? "；128 人高容量内存补丁已就位，点「开局 / 换图」即可开打（1 真人 + 127 人机）"
+                : "；高容量补丁未完全就位（详见启动日志，可重试「开局 / 换图」或重启游戏）";
+        }
+
+        // 只把游戏送到主菜单，不再自动发 server 消息开局：
         // 开局 / 换图由玩家在 BF5 面板点「开局 / 换图」触发，避免游戏刚启动就加载地图导致卡顿、进不去对局。
         log("游戏已到主菜单，不自动开局；等待玩家在 BF5 面板点击「开局 / 换图」。");
 
-        // 先下发规则（若有保存值），这样玩家点开局时规则已经生效
-        var rules = profile.Bf5Rules ?? new Bf5RulesState();
-        if (rules.Toggles.Count > 0 || rules.Scales.Count > 0)
-        {
-            stage("正在应用 BF5 服务器规则…");
-            try
-            {
-                var (sent, failed) = Bf5Session.ApplyRulesAsync(rules).GetAwaiter().GetResult();
-                log($"规则下发：成功 {sent} 项，失败 {failed} 项");
-            }
-            catch (Exception ex)
-            {
-                log($"规则下发异常：{ex.Message}");
-            }
-            if (config.AttackerTickets > 0)
-            {
-                log("突破模式进攻方兵力：底层暂未暴露写入接口，本次未下发（见实测结论 §7）。");
-            }
-        }
-
         return new LaunchResult(true,
-            $"游戏已启动并到达主菜单（PID {gamePid}）：请在 BF5 面板选择地图与模式后点「开局 / 换图」",
+            $"游戏已启动并到达主菜单（PID {gamePid}）：请在 BF5 面板选择地图与模式后点「开局 / 换图」{highCapHint}",
             logPath, gamePid);
     }
 
@@ -381,6 +406,7 @@ public static class Bf5DirectLaunchService
                 {
                     Thread.Sleep(1500);
                 }
+                Bf5HighCapService.NotifyGameExited(gamePid);
 
                 // 已被更新的启动流程接管（玩家又开了一局）：不处理，交给新监视线程
                 if (Volatile.Read(ref _watchedGamePid) != gamePid)
@@ -1017,7 +1043,7 @@ public static class Bf5DirectLaunchService
         var config = raw?.Clone() ?? new Bf5ServerConfig();
         config.ServerName = string.IsNullOrWhiteSpace(config.ServerName) ? "BFL 离线服务器" : config.ServerName.Trim();
         config.Password ??= string.Empty;
-        config.MaxPlayers = Math.Clamp(config.MaxPlayers, 1, 64);
+        config.MaxPlayers = Math.Clamp(config.MaxPlayers, 1, 128);
         config.TicketCountScale = Math.Clamp(config.TicketCountScale <= 0 ? 100 : config.TicketCountScale, 10, 1000);
         config.RoundTimeLimit = Math.Clamp(config.RoundTimeLimit <= 0 ? 300 : config.RoundTimeLimit, 0, 1000);
         config.Tickrate = config.Tickrate <= 0 ? 1 : config.Tickrate;
@@ -1048,7 +1074,6 @@ public static class Bf5DirectLaunchService
             .Select(r => new Bf5RotationEntry(r.Level, r.Mode))
             .ToList();
         // 当前地图/模式也纳入轮换的“当前项”判断由 Bf5Session 负责
-        config.AttackerTickets = Math.Max(0, config.AttackerTickets);
         return config;
     }
 

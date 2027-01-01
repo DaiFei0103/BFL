@@ -12,8 +12,8 @@ namespace BFL.Services;
 /// </summary>
 public static class OfflineCompanyPaths
 {
-    /// <summary>BFL 自身的离线连队根目录（开发态位于仓库根，发布态位于 BFL.exe 同级）。</summary>
-    public static string RootDir => Path.Combine(ResolveInstallRoot(), "OfflineCompany");
+    /// <summary>BFL 自身的离线连队根目录（位于 BFL 根目录下 BF5\OfflineCompany，首次访问自动迁移旧根目录）。</summary>
+    public static string RootDir => BflDataPaths.Bf5OfflineCompanyRoot;
 
     /// <summary>提取产物所在目录（与提取脚本的 -OutDir 一致，official_db.json / names_zh.py / assets 都在此）。</summary>
     public static string CatalogDir => RootDir;
@@ -26,28 +26,6 @@ public static class OfflineCompanyPaths
     {
         var game = ResolveGameDir(profile);
         return game is null ? null : Path.Combine(game, "plugins", "Tonga-Loadout", "data");
-    }
-
-    private static string ResolveInstallRoot()
-    {
-        try
-        {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent)
-            {
-                if (Directory.Exists(Path.Combine(dir.FullName, ".git")) ||
-                    File.Exists(Path.Combine(dir.FullName, "BFL.sln")) ||
-                    Directory.Exists(Path.Combine(dir.FullName, "src", "BFL")))
-                {
-                    return dir.FullName;
-                }
-            }
-        }
-        catch
-        {
-            // 忽略不可读目录
-        }
-        return AppContext.BaseDirectory;
     }
 
     /// <summary>探测正版 BF5 安装目录（不依赖外部工作台配置文件）。</summary>

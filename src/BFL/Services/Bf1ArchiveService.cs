@@ -314,7 +314,10 @@ public static class Bf1ArchiveService
     private static int GetInt(JsonElement root, string name) =>
         root.TryGetProperty(name, out var v) && v.TryGetInt32(out var n) ? n : 0;
 
-    /// <summary>从原生统计短键中提取具名项（如 c_wSPFK__kw_g → wSPFK）。仅做键名拆分，不臆造名称。</summary>
+    /// <summary>
+    /// 从原生统计短键中提取具名项（如 c_wSPFK__kw_g → wSPFK）。
+    /// 显示名走 Bf1ArchiveNames 中文转译（具体型号或中文类别），Code 仍保留原码，来源与转译说明挂在 ToolTip。
+    /// </summary>
     private static void CollectNamed(Bf1ArchiveSnapshot snap, string name, float value)
     {
         if (value <= 0 || !name.StartsWith("c_", StringComparison.Ordinal)) return;
@@ -325,22 +328,29 @@ public static class Bf1ArchiveService
         var suffix = parts[3];
         // c_w__kw_g / c__w_hsh_g 是全武器合计，单独从 c___kw_g / c___hsh_g 读取，避免重复计数
         if (code == "w" && (suffix == "kw" || suffix == "hsh")) return;
-        var tip = $"来源：bf1stats_v2.bin · native_stats 键 {name}（原生代码未做名称映射）";
         switch (suffix)
         {
             case "kw" when parts[4] == "g":
-                snap.WeaponKills.Add(new Bf1NamedValue(code, code, value, tip));
+                snap.WeaponKills.Add(Named(code, value, name, isVehicle: false));
                 break;
             case "hsh" when parts[4] == "g":
-                snap.WeaponHeadshots.Add(new Bf1NamedValue(code, code, value, tip));
+                snap.WeaponHeadshots.Add(Named(code, value, name, isVehicle: false));
                 break;
             case "ki" when parts[4] == "g":
-                snap.VehicleKills.Add(new Bf1NamedValue(code, code, value, tip));
+                snap.VehicleKills.Add(Named(code, value, name, isVehicle: true));
                 break;
             case "di" when parts[4] == "g":
-                snap.DestroyedVehicles.Add(new Bf1NamedValue(code, code, value, tip));
+                snap.DestroyedVehicles.Add(Named(code, value, name, isVehicle: true));
                 break;
         }
+    }
+
+    private static Bf1NamedValue Named(string code, double value, string key, bool isVehicle)
+    {
+        var term = isVehicle ? Bf1ArchiveNames.Vehicle(code) : Bf1ArchiveNames.Weapon(code);
+        var tip = $"中文名：{term.Name}（{term.Kind}）{(term.Specific ? string.Empty : "，未细分到具体型号")}\n"
+            + $"原码：{code}\n{Bf1ArchiveNames.TranslateTip}\n来源：bf1stats_v2.bin · native_stats 键 {key}";
+        return new Bf1NamedValue(code, term.Name, value, tip, term.Kind, term.Specific);
     }
 
     /// <summary>最近对局按时间倒序取前 N 场。</summary>

@@ -22,7 +22,7 @@ public sealed class GameLoadoutWriteResult
 /// 把步兵配装（主武器、枪皮与瞄具、副武器/配备/手雷/近战、士兵角色与精英英雄、主武器专长）
 /// 以及载具外观与载具专长写回 TONGA 客户端存档 loadouts.json；保留未编辑记录与未知字段，绝不写 preset.txt / sync_trigger.txt。
 /// 槽号映射：TONGA slot 是 UISoldierWeaponSlot（0主/1副/2配1/3配2/4雷/5近战），BFL kit.Weapons key 是 CustomizationSlotType（0/1/2/3/5/6/7）。
-/// 安全规则：游戏运行中拒绝写；写前备份到 %LOCALAPPDATA%\BFL\LoadoutBackups；JsonNode 原地修改保留未知字段；原子替换。
+/// 安全规则：游戏运行中拒绝写；写前备份到 &lt;BFL根&gt;\BF5\Loadout\Backups；JsonNode 原地修改保留未知字段；原子替换。
 /// </summary>
 public static class GameLoadoutWriter
 {
@@ -738,8 +738,7 @@ public static class GameLoadoutWriter
     {
         try
         {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "BFL", "game_loadout_map.json");
+            var path = BflDataPaths.Bf5LoadoutMapPath;
             if (!File.Exists(path)) return [];
             using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
             if (!doc.RootElement.TryGetProperty("vehicles", out var vehs) || vehs.ValueKind != JsonValueKind.Object) return [];
@@ -1283,8 +1282,7 @@ public static class GameLoadoutWriter
     {
         try
         {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "BFL", "game_loadout_map.json");
+            var path = BflDataPaths.Bf5LoadoutMapPath;
             if (!File.Exists(path)) return [];
             using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
             if (!doc.RootElement.TryGetProperty("kits", out var kits) || kits.ValueKind != JsonValueKind.Object) return [];

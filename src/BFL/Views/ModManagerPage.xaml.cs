@@ -101,6 +101,7 @@ public partial class ModManagerPage : UserControl
         var all = CurrentPackages();
         var deployed = all.Any(p => p.DeployedFiles.Count > 0 || !string.IsNullOrWhiteSpace(p.BackupDirectory));
         DeployedBadgeText.Text = deployed ? "已部署" : "未部署";
+        DeployedBadgeText.SetResourceReference(ForegroundProperty, deployed ? "TextSecondary" : "TextSecondary");
 
         var opsForRows = ModDeploymentService.PreviewPlan(all);
         var conflicts = opsForRows.Where(o => o.ConflictWith is not null)
@@ -230,25 +231,19 @@ public partial class ModManagerPage : UserControl
             FontSize = 11.5,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        if (!package.Enabled)
-        {
-            checkText.Text = "未启用";
-            checkText.SetResourceReference(ForegroundProperty, "TextSecondary");
-        }
-        else if (!SourceExists(package))
+        if (package.Enabled && !SourceExists(package))
         {
             checkText.Text = "来源缺失";
             checkText.SetResourceReference(ForegroundProperty, "Warn");
         }
-        else if (conflicts.Contains(package.Name))
+        else if (package.Enabled && conflicts.Contains(package.Name))
         {
-            checkText.Text = "⚠ 重叠";
+            checkText.Text = "文件重叠";
             checkText.SetResourceReference(ForegroundProperty, "Warn");
         }
         else
         {
-            checkText.Text = "✓ 无重叠";
-            checkText.SetResourceReference(ForegroundProperty, "Success");
+            checkText.Text = "";
         }
         Grid.SetColumn(checkText, 4);
         grid.Children.Add(checkText);
@@ -386,18 +381,18 @@ public partial class ModManagerPage : UserControl
 
     private void SaveAsPlan_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new TextInputDialog("另存为新方案（将复制当前方案的条目列表）", $"{_activePlan} 副本");
-        dialog.Owner = Window.GetWindow(this);
+        var dialog = new TextInputDialog("另存为新方案（将复制当前方案的条目列表）", $"{_activePlan} 副本")
+        {
+            Owner = Window.GetWindow(this),
+            Validator = name => PlanNames().Contains(name, StringComparer.OrdinalIgnoreCase)
+                ? "已存在同名方案，请换一个名称。"
+                : null,
+        };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
         var newName = dialog.Value;
-        if (PlanNames().Contains(newName, StringComparer.OrdinalIgnoreCase))
-        {
-            MessageBox.Show("已存在同名方案，请换一个名称。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
         foreach (var source in CurrentPackages())
         {
             _modState.Packages.Add(new ModPackage

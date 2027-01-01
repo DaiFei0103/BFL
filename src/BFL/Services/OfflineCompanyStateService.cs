@@ -50,9 +50,7 @@ public static class OfflineCompanyStateService
     public static string LastLoadNote { get; private set; } = "";
 
     /// <summary>最近一次成功由引擎生成的目录快照，供引擎异常时只读兜底。</summary>
-    private static string LastGoodStatePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "BFL", "OfflineCompanyState", "state_cache.lastgood.json");
+    private static string LastGoodStatePath => BflDataPaths.Bf5OfflineCompanyLastGoodPath;
 
     /// <summary>
     /// 档案页专用读取：先走正常引擎；失败时依次回退到 OfflineCompany\state_cache.json 与最近一次成功快照，

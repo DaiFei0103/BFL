@@ -41,6 +41,8 @@ public partial class LaunchPage : UserControl
                 RefreshStateUi();
                 RefreshFeedback();
                 UpdateCurrentTeamBadge();
+                if (SquadPointsStatusText is not null)
+                    SquadPointsStatusText.Text = Bf5SquadPointsService.StatusText;
             }
         };
         _liveTimer.Start();
@@ -110,65 +112,28 @@ public partial class LaunchPage : UserControl
             LogPathText.Text = string.Empty;
             return;
         }
-        if (_lastResult is null)
+        // 正常状态（对局中 / 已连接 / 未运行）只由卡片顶部 SrvStateText 表达，避免反馈卡反复出现导致页面跳动；
+        // 这里仅在启动失败或需要打开日志时展开。
+        if (_lastResult is { Started: false } && !_failureSupersededByProcess)
         {
-            FeedbackCard.Visibility = Visibility.Collapsed;
-            return;
-        }
-        FeedbackCard.Visibility = Visibility.Visible;
-        LogPathText.Text = _lastResult.LogPath is null ? string.Empty : $"日志：{_lastResult.LogPath}";
-        var gameRunning = Bf5DirectLaunchService.GameProcessRunning();
-        var connected = Bf5Session.IsConnected && gameRunning;
-        var state = Bf5Session.State;
-        if (gameRunning && _launchFailedAt is not null)
-        {
-            // 启动编排曾报失败，但游戏进程随后真的起来了：那次失败已被现实推翻，游戏退出后不再翻出旧报错。
-            _failureSupersededByProcess = true;
-        }
-        if (connected)
-        {
-            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#22A06B"));
-            if (state?.InMatch == true)
+            FeedbackCard.Visibility = Visibility.Visible;
+            LogPathText.Text = _lastResult.LogPath is null ? string.Empty : $"日志：{_lastResult.LogPath}";
+            var gameRunningNow = Bf5DirectLaunchService.GameProcessRunning();
+            if (gameRunningNow && _launchFailedAt is not null)
             {
-                StatusTitle.Text = "战地 5 · 对局中";
-                var seconds = state.RoundTime > 36000 ? state.RoundTime / 1000.0 : state.RoundTime;
-                var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
-                StatusDetail.Text = $"{Bf5CatalogService.MapDisplayName(state.Level)} · {Bf5CatalogService.ModeDisplayName(state.Mode, state.ModeName)} · 回合 {time.Minutes:00}:{time.Seconds:00}";
+                _failureSupersededByProcess = true;
+                FeedbackCard.Visibility = Visibility.Collapsed;
+                return;
             }
-            else if (state?.InMainMenu == true)
+            if (_launchFailedAt is { } failedAt && DateTime.Now - failedAt < TimeSpan.FromSeconds(120))
             {
-                StatusTitle.Text = "战地 5 · 已连接（主菜单）";
-                StatusDetail.Text = "控制通道已连接，请选择地图与模式后点「开局 / 换图」。";
+                StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#D97706"));
+                StatusTitle.Text = "启动未成功";
+                StatusDetail.Text = _lastResult.Message;
+                return;
             }
-            else
-            {
-                StatusTitle.Text = "战地 5 · 已连接";
-                StatusDetail.Text = "控制通道已连接，正在加载游戏…";
-            }
-            return;
         }
-        if (gameRunning)
-        {
-            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
-            StatusTitle.Text = "战地 5 · 游戏运行中";
-            StatusDetail.Text = "已检测到 bfv.exe 进程，等待 Tonga 控制通道就绪…";
-            return;
-        }
-        if (_lastResult is { Started: false } && !_failureSupersededByProcess &&
-            _launchFailedAt is { } failedAt && DateTime.Now - failedAt < TimeSpan.FromSeconds(90))
-        {
-            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#E0A100"));
-            StatusTitle.Text = "战地 5 · 未能启动";
-            StatusDetail.Text = _lastResult.Message;
-        }
-        else
-        {
-            StatusDot.Fill = new SolidColorBrush(ThemeService.ColorFromHex("#8A94A6"));
-            StatusTitle.Text = "战地 5 · 未运行";
-            StatusDetail.Text = _lastResult.Started
-                ? "游戏已退出，当前没有运行中的对局。"
-                : "当前没有运行中的战地 5 进程。点击「启动游戏」启动，或自行启动游戏后由 BFL 自动连接。";
-        }
+        FeedbackCard.Visibility = Visibility.Collapsed;
     }
 
     // ---------- 会话事件 ----------
@@ -220,6 +185,12 @@ public partial class LaunchPage : UserControl
             DisablePreRoundCheck.IsChecked = config.DisablePreRound;
             SpectatorCheck.IsChecked = config.Spectator;
             ProxyCheck.IsChecked = config.UseProxy;
+            SyncBotsCheck.IsChecked = config.SyncBotsWithMaxPlayers;
+            SquadPointsLockCheck.IsChecked = config.SquadPointsLock;
+            SquadPointsLockValueBox.Text = config.SquadPointsLockValue.ToString();
+            SquadPointsNoDeductCheck.IsChecked = config.SquadPointsNoDeduct;
+            SquadPointsMultBox.Text = config.SquadPointsGainMultiplier.ToString("0.##");
+            Bf5SquadPointsService.ApplyConfig(config);
             SelectLevelAndMode(config.Level, config.Mode);
             SelectFactionPreference(config.FactionPreference);
             PlayerNameBox.Text = config.PlayerName ?? string.Empty;
@@ -306,16 +277,15 @@ public partial class LaunchPage : UserControl
         }
         else if (pref == Bf5TeamService.Team1Preference || pref == Bf5TeamService.Team2Preference)
         {
-            var t = pref == Bf5TeamService.Team1Preference ? 1 : 2;
-            note = $"已选「{Bf5TeamService.TeamOptionLabel(t, map?.Level)}」（队伍 #{t}）：已提前锁定该阵营，点「开局 / 换图」进图即按此阵营分队，也会阻止自动平衡把你换走；选「跟随地图默认」恢复游戏原生分队。";
+            note = "已锁定该阵营，开局或换图后进图生效。";
         }
         else if (!string.IsNullOrEmpty(t1) && t1 != "混战")
         {
-            note = $"当前地图：进攻方 {t1}（队伍 #1） / 防守方 {t2}（队伍 #2）。选「跟随地图默认」不自动换队；征服/死斗等无攻守模式分别对应队伍 #1 / #2。";
+            note = $"攻方 {t1} · 守方 {t2}";
         }
         else
         {
-            note = "火风暴等混战模式不区分进攻/防守阵营；对局中可随时点右侧「对局中换到另一方」。";
+            note = "该模式不区分攻防阵营。";
         }
         FactionHintText.Text = note;
     }
@@ -427,9 +397,8 @@ public partial class LaunchPage : UserControl
     {
         var map = MapBox.SelectedItem as Bf5MapInfo;
         var mode = ModeBox.SelectedItem as Bf5MapMode;
-        MapPathText.Text = map is null
-            ? string.Empty
-            : $"{map.Level}   ·   {mode?.Id ?? "（无可用模式）"}";
+        MapPathText.Text = string.Empty;
+        MapBox.ToolTip = map is null ? null : map.Level;
     }
 
     private void ModeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -448,6 +417,7 @@ public partial class LaunchPage : UserControl
         config.ServerName = ServerNameBox.Text.Trim();
         config.Password = PasswordBox.Text.Trim();
         config.MaxPlayers = (int)Math.Round(MaxPlayersSlider.Value);
+        config.SyncBotsWithMaxPlayers = SyncBotsCheck?.IsChecked != false;
         config.TicketCountScale = (int)Math.Round(TicketSlider.Value);
         config.RoundTimeLimit = (int)Math.Round(RoundTimeSlider.Value);
         config.Tickrate = (TickBox.SelectedItem as ComboBoxItem)?.Tag is string tag && int.TryParse(tag, out var tick) ? tick : 1;
@@ -466,6 +436,12 @@ public partial class LaunchPage : UserControl
         config.RotationEnabled = RotationEnabledCheck.IsChecked == true;
         config.FactionPreference = CurrentFactionPreference();
         config.PlayerName = PlayerNameBox?.Text.Trim() ?? config.PlayerName;
+        config.SquadPointsLock = SquadPointsLockCheck?.IsChecked == true;
+        config.SquadPointsNoDeduct = SquadPointsNoDeductCheck?.IsChecked == true;
+        if (SquadPointsLockValueBox is not null && int.TryParse(SquadPointsLockValueBox.Text.Trim(), out int lockVal))
+            config.SquadPointsLockValue = Math.Clamp(lockVal, 0, Bf5SquadPointsService.MaxEnginePoints);
+        if (SquadPointsMultBox is not null && double.TryParse(SquadPointsMultBox.Text.Trim(), out double mult))
+            config.SquadPointsGainMultiplier = Math.Clamp(mult, 1.0, 100.0);
         return config;
     }
 
@@ -479,15 +455,66 @@ public partial class LaunchPage : UserControl
         var config = BuildConfigFromUi();
         _profile.Bf5Server = config;
         SaveProfile?.Invoke(_profile);
+        Bf5SquadPointsService.ApplyConfig(config);
         if (Bf5Session.IsConnected)
         {
             Bf5Session.UpdateConfig(config);
         }
     }
 
+    private void SquadPoints_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi || !IsLoaded)
+        {
+            return;
+        }
+        PersistConfigFromUi();
+    }
+
+    private void SquadPoints_TextCommit(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi || !IsLoaded)
+        {
+            return;
+        }
+        PersistConfigFromUi();
+    }
+
+    private void SquadPoints_LockKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter && !_loadingUi && IsLoaded)
+        {
+            PersistConfigFromUi();
+            e.Handled = true;
+        }
+    }
+
     private void ServerValue_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         UpdateSliderLabels();
+        // 滑块吸附档位少、触发频率低，实时保存可保证拖完直接点左下「启动游戏」也带上新人数。
+        PersistConfigFromUi();
+    }
+
+    private void MaxPlayersPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag ||
+            !int.TryParse(tag, out var value))
+        {
+            return;
+        }
+        MaxPlayersSlider.Value = Math.Clamp(value, MaxPlayersSlider.Minimum, MaxPlayersSlider.Maximum);
+        UpdateSliderLabels();
+        PersistConfigFromUi();
+    }
+
+    private void SyncBots_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi || !IsLoaded)
+        {
+            return;
+        }
+        PersistConfigFromUi();
     }
 
     private void UpdateSliderLabels()
@@ -628,6 +655,31 @@ public partial class LaunchPage : UserControl
         var config = BuildConfigFromUi();
         _profile.Bf5Server = config;
         SaveProfile?.Invoke(_profile);
+        // 对局/主菜单已连接时：持久化人机上限供下次启动读取；人数槽位上限通过 server 消息的 m_MaxClientCount 即时下发。
+        string botSyncNote = string.Empty;
+        if (config.SyncBotsWithMaxPlayers)
+        {
+            try
+            {
+                var gameExe = !string.IsNullOrWhiteSpace(_profile.GameExecutable)
+                    ? _profile.GameExecutable
+                    : VersionScanner.ScanGameCandidates(GameFamily.BF5).FirstOrDefault();
+                var gameDir = gameExe is null ? null : System.IO.Path.GetDirectoryName(gameExe);
+                var botSync = Services.Bf5Mods.Bf5BotSyncService.SyncBots(gameDir, config.MaxPlayers);
+                if (!botSync.Ok)
+                {
+                    botSyncNote = "；" + botSync.Message;
+                }
+                else if (config.MaxPlayers > 64)
+                {
+                    botSyncNote = "；已启用 128 人模式（EA 认证通道保持 64，内存扩容到 134 槽位，需从 BFL 启动游戏）";
+                }
+            }
+            catch
+            {
+                // 插件配置写入失败不影响开局下发
+            }
+        }
         Bf5TeamService.CancelAutoTeam();
         SendServerButton.IsEnabled = false;
         try
@@ -641,11 +693,11 @@ public partial class LaunchPage : UserControl
             {
                 Bf5TeamService.StartAutoEnsureTeam(targetTeam, config.PlayerName, config.Level, startedAt, msg =>
                     Dispatcher.BeginInvoke(new Action(() => { if (_family == GameFamily.BF5) SetHint(msg); })));
-                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}；已预置「{Bf5TeamService.PreferenceLabel(config.FactionPreference, config.Level)}」，进图直接按该阵营分队。");
+                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}；已预置「{Bf5TeamService.PreferenceLabel(config.FactionPreference, config.Level)}」，进图直接按该阵营分队。{botSyncNote}");
             }
             else
             {
-                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}（跟随地图默认阵营）");
+                SetHint($"已下发开局 / 换图指令：{Bf5CatalogService.MapDisplayName(config.Level)} · {Bf5CatalogService.ModeDisplayName(config.Mode)}（跟随地图默认阵营）{botSyncNote}");
             }
         }
         catch (Exception ex)
